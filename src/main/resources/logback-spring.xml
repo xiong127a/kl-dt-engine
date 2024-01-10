@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 该配置记录debug、info、error -->
+<configuration debug="false" scan="true" scanPeriod="5 minutes">
+    <!-- 应用名称 -->
+    <!--    <springProperty scope="context" name="projectName" source="project.name" defaultValue="default"/>-->
+    <springProperty scope="context" name="projectName" source="spring.application.name" defaultValue="default"/>
+
+    <property name="app_name" value="${projectName}"/>
+    <!-- 日志文件存储路径 -->
+    <property name="log_home" value="./logs"/>
+
+    <contextName>${app_name}</contextName>
+
+    <!-- 控制台输出 -->
+    <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+        <!-- 格式化输出 -->
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%X{trace_id}]-%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %logger{15} | %class{20}.%method\(%line\) |  ${app_name} | ${ip} |%X{operateUser} | %X{env} | %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- Info -->
+    <appender name="info" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${log_home}/info/${app_name}-info.log</file>
+
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>INFO</level>
+        </filter>
+
+        <!-- 每天生成日志文件 -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${log_home}/info/${app_name}.%d{yyyy-MM-dd}-info.%i.log</fileNamePattern>
+            <!-- 日志文件保留天数 -->
+            <maxHistory>2</maxHistory>
+            <!--该滚动策略日志的总大小，超过的日志会被清除-->
+            <totalSizeCap>3GB</totalSizeCap>
+            <!--每个文件的大小限制-->
+            <maxFileSize>200MB</maxFileSize>
+            <!--启动时清理日志文件  此项置灰清理超过保留天数的  也会清理超过总大小的-->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+
+        <!-- 格式化输出 -->
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%X{trace_id}]-%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %logger{15} | %class{20}.%method\(%line\) |
+                ${app_name} |${ip}|%X{operateUser} | %X{env} | %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- Debug -->
+    <appender name="debug" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${log_home}/debug/${app_name}-debug.log</file>
+
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>DEBUG</level>
+        </filter>
+
+        <!-- 每天生成日志文件 -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${log_home}/debug/${app_name}.%d{yyyy-MM-dd}-debug.log.gz
+            </fileNamePattern>
+            <!-- 日志文件保留天数 -->
+            <maxHistory>2</maxHistory>
+        </rollingPolicy>
+
+        <!-- 格式化输出 -->
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%X{trace_id}]-%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %logger{15} | %class{20}.%method\(%line\) |
+                ${app_name} |${ip}|%X{operateUser} | %X{env} | %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- Error -->
+    <appender name="error" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${log_home}/error/${app_name}-error.log</file>
+
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>ERROR</level>
+        </filter>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${log_home}/error/${app_name}.%d{yyyy-MM-dd}-error.%i.log</fileNamePattern>
+            <!-- 日志文件保留天数 -->
+            <maxHistory>2</maxHistory>
+            <!--该滚动策略日志的总大小，超过的日志会被清除-->
+            <totalSizeCap>3GB</totalSizeCap>
+            <!--每个文件的大小限制-->
+            <maxFileSize>200MB</maxFileSize>
+            <!--启动时清理日志文件  此项置灰清理超过保留天数的  也会清理超过总大小的-->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+
+        <!-- 格式化输出 -->
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%X{trace_id}]-%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %logger{15} | %class{20}.%method\(%line\) |
+                ${app_name} |${ip}|%X{operateUser} | %X{env} | %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- 告警日志 -->
+    <appender name="alarmLogAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${log_home}/business/alarm/alarm.log</file>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>INFO</level>
+        </filter>
+        <!-- 每天生成日志文件 -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${log_home}/business/alarm/alarm.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <!-- 日志文件保留天数 -->
+            <maxHistory>2</maxHistory>
+            <!--该滚动策略日志的总大小，超过的日志会被清除-->
+            <totalSizeCap>3GB</totalSizeCap>
+            <!--每个文件的大小限制-->
+            <maxFileSize>200MB</maxFileSize>
+            <!--启动时清理日志文件  此项置灰清理超过保留天数的  也会清理超过总大小的-->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <!-- 格式化输出 -->
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%X{trace_id}]-%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %logger{15} | %class{20}.%method\(%line\) |
+                ${app_name} |${ip}|%X{operateUser} | %X{env} | %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- 异步日志配置 -->
+    <appender name="info_async" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>3000</discardingThreshold>
+        <queueSize>10000</queueSize>
+        <appender-ref ref="info"/>
+    </appender>
+
+    <appender name="debug_async" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>3000</discardingThreshold>
+        <queueSize>10000</queueSize>
+        <appender-ref ref="debug"/>
+    </appender>
+
+    <appender name="error_async" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>3000</discardingThreshold>
+        <queueSize>10000</queueSize>
+        <appender-ref ref="error"/>
+    </appender>
+
+    <!-- 使用kafka启用下面配置 -->
+    <springProperty scope="context" name="pKafkaServers" source="common-log.plume.kafka.bootstrap-servers" defaultValue="default"/>
+    <appender name="plog" class="com.plumelog.logback.appender.KafkaAppender">
+        <appName>${app_name}</appName>
+        <kafkaHosts>${pKafkaServers}</kafkaHosts>
+    </appender>
+
+    <!-- 日志输出级别 -->
+    <root level="INFO">
+        <appender-ref ref="stdout"/>
+        <!--<appender-ref ref="debug_async"/>-->
+        <appender-ref ref="info_async"/>
+        <appender-ref ref="error_async"/>
+        <appender-ref ref="plog"/>
+    </root>
+
+    <!-- 告警日志 -->
+    <logger name="alarmLog" additivity="false" level="INFO">
+        <appender-ref ref="alarmLogAppender"/>
+    </logger>
+
+    <logger name="org.apache.kafka.clients" level="error"/>
+
+</configuration>
+

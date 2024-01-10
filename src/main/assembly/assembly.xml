@@ -1,0 +1,52 @@
+<assembly>
+    <id>1.0-SNAPSHOT-bin</id>
+    <formats>
+        <format>tar</format>
+    </formats>
+
+    <!--第三方依赖设置-->
+    <dependencySets>
+        <dependencySet>
+            <!-- 不使用项目的artifact，第三方jar不要解压，打包进zip文件的lib目录 -->
+            <useProjectArtifact>false</useProjectArtifact>
+            <outputDirectory>lib</outputDirectory>
+            <unpack>false</unpack>
+        </dependencySet>
+    </dependencySets>
+    <fileSets>
+        <fileSet>
+            <directory>src/main/assembly/bin</directory>
+            <outputDirectory></outputDirectory>
+            <fileMode>0755</fileMode>
+        </fileSet>
+        <fileSet>
+            <directory>target/classes</directory>
+            <outputDirectory>config</outputDirectory>
+            <fileMode>0645</fileMode>
+            <includes>
+                <include>*.yml</include>
+                <include>*.xml</include>
+            </includes>
+        </fileSet>
+<!--        <fileSet>-->
+<!--            <directory>src/main/assembly/config</directory>-->
+<!--            <outputDirectory>config</outputDirectory>-->
+<!--            <fileMode>0644</fileMode>-->
+<!--        </fileSet>-->
+        <fileSet>
+            <directory>target</directory>
+            <outputDirectory>lib</outputDirectory>
+            <includes>
+                <include>*.jar</include>
+            </includes>
+        </fileSet>
+        <fileSet>
+            <directory>src/main/resources</directory>
+            <outputDirectory>logs</outputDirectory>
+            <fileMode>0755</fileMode>
+            <excludes>
+                <exclude>**/*</exclude>
+            </excludes>
+        </fileSet>
+    </fileSets>
+</assembly>

@@ -1,0 +1,86 @@
+spring:
+  profiles:
+   active : dev
+  jackson:
+    default-property-inclusion: non_null
+  datasource:
+    druid: # Druid 【监控】相关的全局配置
+      web-stat-filter:
+        enabled: true
+      stat-view-servlet:
+        enabled: true
+        allow: # 设置白名单，不填则允许所有访问
+        url-pattern: /druid/*
+        login-username: # 控制台管理用户名和密码
+        login-password:
+      filter:
+        stat:
+          enabled: true
+          log-slow-sql: true # 慢 SQL 记录
+          slow-sql-millis: 100
+          merge-sql: true
+        wall:
+          config:
+            multi-statement-allow: true
+    dynamic: # 多数据源配置
+      druid: # Druid 【连接池】相关的全局配置
+        initial-size: 10 # 初始连接数
+        min-idle: 10 # 最小连接池数量
+        max-active: 10 # 最大连接池数量
+        max-wait: 600000 # 配置获取连接等待超时的时间，单位：毫秒
+        time-between-eviction-runs-millis: 60000 # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位：毫秒
+        min-evictable-idle-time-millis: 300000 # 配置一个连接在池中最小生存的时间，单位：毫秒
+        max-evictable-idle-time-millis: 900000 # 配置一个连接在池中最大生存的时间，单位：毫秒
+        # test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+      ## 必须设置默认的库,默认master(如下可配置 master，slave,mysql,postgresql,oracle,DM8)
+      primary: master
+  messages:
+    encoding: UTF-8
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true # 虽然默认为 true ，但是还是显示去指定下。
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    #打印sql
+    #      log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    #mybatis resultType equal map void null value
+    call-setters-on-nulls: true
+    # mapper路径
+    mapper-locations: classpath:**/*.xml
+  global-config:
+    # 开启/关闭 banner 打印
+    banner: false
+    db-config:
+      id-type: ASSIGN_ID # “智能”模式，基于 IdTypeEnvironmentPostProcessor + 数据源的类型，自动适配成 AUTO、INPUT 模式。
+      #      id-type: AUTO # 自增 ID，适合 MySQL 等直接自增的数据库
+      #      id-type: INPUT # 用户输入 ID，适合 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库
+      #      id-type: ASSIGN_ID # 分配 ID，默认使用雪花算法。注意，Oracle、PostgreSQL、Kingbase、DB2、H2 数据库时，需要去除实体类上的 @KeySequence 注解
+      logic-delete-value: 1 # 逻辑已删除值(默认为 1)
+      logic-not-delete-value: 0 # 逻辑未删除值(默认为 0)
+  type-aliases-package: com.kd
+  ### 数据库 配置 end  ####################################################
+
+
+pagehelper:
+  helperDialect: mysql
+  params: count=countSql
+  reasonable: true
+  supportMethodsArguments: true
+  auto-runtime-dialect: true
+
+# 通用请求日志日志
+common-log:
+  plume:
+    kafka:
+      #日志发送到kafka的地址
+      bootstrap-servers: kafka11:9092,kafka12:9092,kafka13:9092,kafka14:9092
+  api-log:
+    enable: true  #mvc请求日志，日志打印开关 默认false（打印controller接收到的请求，打印内容为com.norintech.re.log.bean.ApiLog）
+server:
+  servlet:
+    context-path: /demo
+  port: 8080

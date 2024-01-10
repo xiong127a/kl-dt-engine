@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    dynamic: # 多数据源配置
+      datasource:
+        master:
+          url: jdbc:mysql://10.10.97.67:4000/runmonitor_data?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: root
+          password: Jd2022@597
+        dcdgdatainstance: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
+          url: jdbc:mysql://10.10.97.67:4000/dcdgdatainstance?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: root
+          password: Jd2022@597
+  redis:
+    cluster:
+      nodes: 10.10.97.66:6379,10.10.97.66:6380,10.10.97.66:6381
+    jedis:
+      pool:
+        enabled: true
+        max-active: 100
+        max-idle: 20
+        min-idle: 5
+    password: Gh@5792022
+    timeout: 1000
+
+#swagger 开关（生产系统请关闭）
+swagger-show: false
