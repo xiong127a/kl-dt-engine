@@ -7,6 +7,6 @@ import org.springframework.stereotype.Repository;
 
 @DS("master")
 @Repository
-public interface DemoMapper   extends BaseMapper<DemoEntity> {
+public interface DemoMapper extends BaseMapper<DemoEntity> {
 
 }

@@ -28,11 +28,11 @@
                 <include>*.xml</include>
             </includes>
         </fileSet>
-<!--        <fileSet>-->
-<!--            <directory>src/main/assembly/config</directory>-->
-<!--            <outputDirectory>config</outputDirectory>-->
-<!--            <fileMode>0644</fileMode>-->
-<!--        </fileSet>-->
+        <!--        <fileSet>-->
+        <!--            <directory>src/main/assembly/config</directory>-->
+        <!--            <outputDirectory>config</outputDirectory>-->
+        <!--            <fileMode>0644</fileMode>-->
+        <!--        </fileSet>-->
         <fileSet>
             <directory>target</directory>
             <outputDirectory>lib</outputDirectory>

@@ -1,6 +1,6 @@
 spring:
   profiles:
-   active : dev
+    active: dev
   jackson:
     default-property-inclusion: non_null
   datasource:

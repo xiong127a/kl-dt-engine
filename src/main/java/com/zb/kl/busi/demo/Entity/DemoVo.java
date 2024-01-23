@@ -10,7 +10,7 @@ import java.io.Serializable;
 @ApiModel("示例demo的接口交互实体")
 @Getter
 @Setter
-public class DemoVo  implements Serializable {
+public class DemoVo implements Serializable {
 
     private static final long serialVersionUID = -6515355025424622609L;
 

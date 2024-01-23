@@ -18,7 +18,7 @@ import java.util.Locale;
  * eg. 2022-04-24  -->  二零二二年四月二十四日
  *
  * @author qianyue
- * @since  2022-04-24
+ * @since 2022-04-24
  */
 public class DateUtil {
 
@@ -61,7 +61,6 @@ public class DateUtil {
     }
 
 
-
     private static String monthToUpper(int month) {
         if (month < 10) {
             return numToUpper(month);
@@ -93,7 +92,7 @@ public class DateUtil {
      * @return
      */
     public static String dateToString(Date date, String format) {
-        if (date == null){
+        if (date == null) {
             return "";
         }
         // 在Linux服务器下运行时，获取的结果会出现日期中的 " 星期二 " 变成了 " Monday "，这是因为linux的默认语言是英文的。
@@ -128,10 +127,9 @@ public class DateUtil {
      * @return
      */
     public static String stringToDate4(String str) {
-        Date date=stringToDate1(str);
-        return dateToString(date,"yyyy-MM-dd HH:mm:ss");
+        Date date = stringToDate1(str);
+        return dateToString(date, "yyyy-MM-dd HH:mm:ss");
     }
-
 
 
     public static Date stringToDate1(String str) {
@@ -168,18 +166,19 @@ public class DateUtil {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         return sdf.format(new Date());
     }
+
     public static String longTimeChangeToStandTime(String longtime) {
-        if(StringUtils.isEmpty(longtime)){
+        if (StringUtils.isEmpty(longtime)) {
             return "";
         }
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        if(StringUtils.isNumeric(longtime)){
+        if (StringUtils.isNumeric(longtime)) {
             String c = "1";
-            for(int i =0 ; i<(13-longtime.length());i++){
-                c=c+"0";
+            for (int i = 0; i < (13 - longtime.length()); i++) {
+                c = c + "0";
             }
-            Long datetime = Long.valueOf(longtime)*Long.valueOf(c);
-            Date data =  new Date(datetime);
+            Long datetime = Long.valueOf(longtime) * Long.valueOf(c);
+            Date data = new Date(datetime);
             return sdf.format(data);
         }
         return longtime;
@@ -191,18 +190,18 @@ public class DateUtil {
      * @param datePattern 要转换的日期格式
      * @return
      */
-    public static String longTimeChangeToDate(String longtime,String datePattern) {
-        if(StringUtils.isEmpty(longtime)){
+    public static String longTimeChangeToDate(String longtime, String datePattern) {
+        if (StringUtils.isEmpty(longtime)) {
             return "";
         }
         SimpleDateFormat sdf = new SimpleDateFormat(datePattern);
-        if(StringUtils.isNumeric(longtime)){
+        if (StringUtils.isNumeric(longtime)) {
             String c = "1";
-            for(int i =0 ; i<(13-longtime.length());i++){
-                c=c+"0";
+            for (int i = 0; i < (13 - longtime.length()); i++) {
+                c = c + "0";
             }
-            Long datetime = Long.valueOf(longtime)*Long.valueOf(c);
-            Date data =  new Date(datetime);
+            Long datetime = Long.valueOf(longtime) * Long.valueOf(c);
+            Date data = new Date(datetime);
             return sdf.format(data);
         }
         return longtime;
@@ -214,11 +213,11 @@ public class DateUtil {
      * @param localDateTime
      * @return
      */
-    public static String getLocalDateTimeConvertToDate(LocalDateTime localDateTime){
-        String date="";
-        if(localDateTime!=null){
+    public static String getLocalDateTimeConvertToDate(LocalDateTime localDateTime) {
+        String date = "";
+        if (localDateTime != null) {
             DateTimeFormatter localDateTimeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-            date=localDateTimeFormat.format(localDateTime);
+            date = localDateTimeFormat.format(localDateTime);
         }
         return date;
     }
@@ -227,7 +226,7 @@ public class DateUtil {
      * 返回LocalDateTime类型
      * @return
      */
-    public static LocalDateTime getDateToLocalDateTime(){
+    public static LocalDateTime getDateToLocalDateTime() {
         Date date = new Date();
         ZoneId zoneId = ZoneId.systemDefault();
         LocalDateTime localDateTime = date.toInstant().atZone(zoneId).toLocalDateTime();
@@ -238,8 +237,8 @@ public class DateUtil {
      * 返回当前系统时间
      * @return
      */
-    public static LocalDateTime getCurrentSystemTime(){
-        LocalDateTime time=cn.hutool.core.date.DateUtil.parseLocalDateTime(new DateTime().toString());
+    public static LocalDateTime getCurrentSystemTime() {
+        LocalDateTime time = cn.hutool.core.date.DateUtil.parseLocalDateTime(new DateTime().toString());
         return time;
     }
 
@@ -249,9 +248,9 @@ public class DateUtil {
      * @param minute 20
      * @return
      */
-    public static String getTotalTime(String date,int minute){
-        Date date1=stringToDate2(date);
-        DateTime dateTime=cn.hutool.core.date.DateUtil.offsetMinute(date1,minute);
+    public static String getTotalTime(String date, int minute) {
+        Date date1 = stringToDate2(date);
+        DateTime dateTime = cn.hutool.core.date.DateUtil.offsetMinute(date1, minute);
         return dateTime.toString();
     }
 
@@ -261,10 +260,10 @@ public class DateUtil {
      * @param hour 8 累加的小时
      * @return
      */
-    public static String getAddHourTime(String date,int hour){
-        String time= DateUtil.longTimeChangeToStandTime(date);
-        Date date1=stringToDate2(time);
-        DateTime dateTime=cn.hutool.core.date.DateUtil.offsetHour(date1,hour);
+    public static String getAddHourTime(String date, int hour) {
+        String time = DateUtil.longTimeChangeToStandTime(date);
+        Date date1 = stringToDate2(time);
+        DateTime dateTime = cn.hutool.core.date.DateUtil.offsetHour(date1, hour);
         return dateTime.toString();
     }
 
@@ -274,7 +273,7 @@ public class DateUtil {
      * @param datePattern 时间格式
      * @return
      */
-    public static long dateToTimestamp(String dateStr,String datePattern){
+    public static long dateToTimestamp(String dateStr, String datePattern) {
         long timestamp = 0;
         SimpleDateFormat sdf = new SimpleDateFormat(datePattern); //设置日期格式
         try {
@@ -292,7 +291,7 @@ public class DateUtil {
      * @param datePattern 时间格式
      * @return
      */
-    public static String timeStampToDate(long timestamp,String datePattern){
+    public static String timeStampToDate(long timestamp, String datePattern) {
         SimpleDateFormat sdf = new SimpleDateFormat(datePattern); //设置日期格式
         String dateStr = sdf.format(new Date(timestamp)); //将时间戳转换为指定格式的日期字符串
         return dateStr;
@@ -305,9 +304,9 @@ public class DateUtil {
      * @param minute 20
      * @return
      */
-    public static String getTotalTime3(String date,int minute){
-        Date date1=stringToDate1(date);
-        DateTime dateTime=cn.hutool.core.date.DateUtil.offsetMinute(date1,minute);
+    public static String getTotalTime3(String date, int minute) {
+        Date date1 = stringToDate1(date);
+        DateTime dateTime = cn.hutool.core.date.DateUtil.offsetMinute(date1, minute);
         return dateTime.toString();
     }
 
@@ -317,11 +316,11 @@ public class DateUtil {
      * @param minute 分钟
      * @return
      */
-    public static String getTotalTime2(String timestamp,int minute){
-       String date=longTimeChangeToStandTime(timestamp);
-       Date date1=stringToDate2(date);
-       DateTime dateTime= cn.hutool.core.date.DateUtil.offsetMinute(date1,minute);
-       return dateTime.toString();
+    public static String getTotalTime2(String timestamp, int minute) {
+        String date = longTimeChangeToStandTime(timestamp);
+        Date date1 = stringToDate2(date);
+        DateTime dateTime = cn.hutool.core.date.DateUtil.offsetMinute(date1, minute);
+        return dateTime.toString();
     }
 
     /**
@@ -329,8 +328,8 @@ public class DateUtil {
      * @param times 时间戳
      * @return
      */
-    public static Date timestampToDate(long times){
-        Date date=new Date(times);
+    public static Date timestampToDate(long times) {
+        Date date = new Date(times);
         return date;
     }
 
@@ -339,8 +338,8 @@ public class DateUtil {
      * @param date 日期
      * @return
      */
-    public static long dateToTimestamp(Date date){
-        long time=date.getTime();
+    public static long dateToTimestamp(Date date) {
+        long time = date.getTime();
         return time;
     }
 
@@ -351,7 +350,7 @@ public class DateUtil {
 //        LongTimeChangeToStandTime
 //        String date=getTotalTime("2022-10-24 16:58:40",20);
 //        System.out.println(date);
-        long time=System.currentTimeMillis();
+        long time = System.currentTimeMillis();
 //        System.out.println(time);
 //        System.out.println(new Date(time));
 //        Date date1=timestampToDate(time);

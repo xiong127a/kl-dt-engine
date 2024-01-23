@@ -20,9 +20,9 @@ public class DemoController {
     private DemoServiceImpl demoServiceImpl;
 
     @ApiOperation(value = "根据id查询")
-    @GetMapping (value = "/find")
-    public Response<DemoVo> find(@ApiParam(name = "id", value = "根据id加载详情", required = true)@RequestParam String  id) {
-        DemoVo vo  = new DemoVo();
+    @GetMapping(value = "/find")
+    public Response<DemoVo> find(@ApiParam(name = "id", value = "根据id加载详情", required = true) @RequestParam String id) {
+        DemoVo vo = new DemoVo();
         vo.setId(id);
         return Response.build(demoServiceImpl.find(vo));
     }
@@ -33,6 +33,7 @@ public class DemoController {
     public Response add(@RequestBody DemoVo demoVo) {
         return Response.build(demoServiceImpl.add(demoVo));
     }
+
     @ApiOperation(value = "分页查询")
     @PostMapping(value = "/selectPageList")
     public Response<MyPage<DemoVo>> selectPageList(@RequestBody RequestPage<DemoVo> param) {

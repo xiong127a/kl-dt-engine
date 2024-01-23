@@ -7,7 +7,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 @Data
-@ApiModel(value = "分页参数统一定义",description = "分页参数统一定义")
+@ApiModel(value = "分页参数统一定义", description = "分页参数统一定义")
 public class RequestPage<T> {
 
 
@@ -29,6 +29,7 @@ public class RequestPage<T> {
             dataType = "java.lang.Integer"
     )
     protected Integer pageNum = 1;
+
     @ApiModelProperty(
             value = "是否分页",
             example = "true"
@@ -49,7 +50,6 @@ public class RequestPage<T> {
 
         return this.pageNum;
     }
-    
 
 
     public void setKeyword(String keyword) {
@@ -61,12 +61,11 @@ public class RequestPage<T> {
     }
 
 
-
     public Page<Object> startPage() {
         return PageHelper.startPage(this.getPageNum(), this.getPageSize());
     }
 
-    public Page<Object> startPage(int pageNum,int pageSize) {
+    public Page<Object> startPage(int pageNum, int pageSize) {
         return PageHelper.startPage(pageNum, pageSize);
     }
 }
