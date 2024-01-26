@@ -1,0 +1,78 @@
+package com.zb.kl.webservice;
+
+import cn.hutool.core.convert.Convert;
+import com.zb.kl.common.Response;
+import com.zb.kl.handlers.IServiceHandler;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.types.DataType;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.managers.DigitalTwinManager;
+import com.zb.kl.skeleton.DigitalTwin;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * @date 2024/1/26 17:03
+ * @author chenghuikang
+ * @version 1.0
+ * @description 孪生体API服务
+ **/
+
+@Slf4j
+@RestController
+public class DigitalTwinApiService {
+
+    @PostMapping("/kunlun/dt/api/entity/{EntityName}/Services/{ServiceName}")
+    public Response invoke(@RequestBody Map<String, Object> request, HttpServletResponse response,
+                           @PathVariable("EntityName") String entityName, @PathVariable("ServiceName") String serviceName) {
+
+        log.info("EntityName [{}] ServiceName [{}] Invoke Start", entityName, serviceName);
+
+        DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
+
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity("1DigitalTwin-2");
+
+        ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceName);
+
+        List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
+
+        KVCollection kvCollection = new KVCollection();
+        for (FieldDefinition fieldDefinition : fieldDefinitions) {
+
+            String param = fieldDefinition.getName();
+            String value = Convert.toStr(request.get(param));
+
+            try {
+
+                kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
+            } catch (Exception e) {
+                log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", entityName, serviceName, e);
+
+                return Response.buildFalse("Set Param Error !");
+            }
+
+        }
+
+        try {
+            DataSet dataSet = digitalTwin.executeService(serviceName, kvCollection);
+
+            return Response.build(dataSet.getLastRow());
+        } catch (Exception e) {
+            log.error("Execute EntityName [{}] ServiceName [{}] Error!", entityName, serviceName);
+
+            return Response.buildFalse("Set Param Error !");
+        }
+
+    }
+}

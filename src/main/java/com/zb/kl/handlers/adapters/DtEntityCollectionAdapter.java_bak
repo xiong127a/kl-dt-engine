@@ -1,0 +1,74 @@
+package com.zb.kldtdemo.handlers.adapters;
+
+import org.mozilla.javascript.Context;
+import com.zb.kldtdemo.entities.collections.BaseEntityCollection;
+import org.mozilla.javascript.Scriptable;
+import org.slf4j.Logger;
+import org.mozilla.javascript.NativeJavaObject;
+
+public final class DtEntityCollectionAdapter extends NativeJavaObject
+{
+    private static Logger _logger;
+    
+    DtEntityCollectionAdapter(final Scriptable scope, final Object javaObject, final Class staticType) {
+        super(scope, javaObject, staticType);
+    }
+    
+    private BaseEntityCollection getList() {
+        return (BaseEntityCollection)this.javaObject;
+    }
+    
+    public Object get(final String name, final Scriptable start) {
+        final Context cx = Context.getCurrentContext();
+        try {
+            if (ThreadLocalContext.isTraceActive() && DtEntityCollectionAdapter._logger.isDebugEnabled()) {
+                DtEntityCollectionAdapter._logger.debug("Getting entity collection member " + name + " from " + this.getList().getClass().getSimpleName());
+            }
+            return cx.getWrapFactory().wrap(cx, (Scriptable)this, (Object)this.getList().get(name), (Class)null);
+        }
+        catch (Exception e) {
+            throw Context.throwAsScriptRuntimeEx((Throwable)e);
+        }
+    }
+    
+    public Object get(final int index, final Scriptable start) {
+        final Context cx = Context.getCurrentContext();
+        try {
+            if (ThreadLocalContext.isTraceActive() && DtEntityCollectionAdapter._logger.isDebugEnabled()) {
+                DtEntityCollectionAdapter._logger.debug("Getting entity collection member " + index + " from " + this.getList().getClass().getSimpleName());
+            }
+            return cx.getWrapFactory().wrap(cx, (Scriptable)this, (Object)this.getList().get(Integer.toString(index)), (Class)null);
+        }
+        catch (Exception e) {
+            throw Context.throwAsScriptRuntimeEx((Throwable)e);
+        }
+    }
+    
+    public String getClassName() {
+        return "DtThingCollectionObject";
+    }
+    
+    public Object[] getIds() {
+        return this.getList().keySet().toArray();
+    }
+    
+    public boolean has(final String name, final Scriptable start) {
+        return this.getList().containsKey((Object)name);
+    }
+    
+    public void put(final String name, final Scriptable start, final Object value) {
+        throw Context.throwAsScriptRuntimeEx((Throwable)new Exception("You cannot add to DT collections"));
+    }
+    
+    public void delete(final String name) {
+        throw Context.throwAsScriptRuntimeEx((Throwable)new Exception("You cannot delete from DT collections"));
+    }
+    
+    public String toString() {
+        return this.javaObject.toString();
+    }
+    
+    static {
+        DtEntityCollectionAdapter._logger = (Logger)LogUtilities.getInstance().getScriptLogger(DSLProcessor.class);
+    }
+}
