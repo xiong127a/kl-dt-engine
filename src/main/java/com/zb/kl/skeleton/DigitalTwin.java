@@ -569,7 +569,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
             AspectModelManager modelManager = AspectModelManager.getInstance();
             String aspectId = bindingDocument.getAspectId();
-            AspectModel aspectModel = modelManager.getEntity(aspectId);
+
+            AspectModel inputParam = new AspectModel();
+            inputParam.setId(aspectId);
+
+            AspectModel aspectModel = modelManager.getEntity(inputParam);
 
             //定义可公用
             AspectModel targetAspectModel = BeanUtil.copyProperties(aspectModel, AspectModel.class, "propertyCollection", "serviceHandlerCollection");

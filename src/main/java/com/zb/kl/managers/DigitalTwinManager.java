@@ -1,9 +1,15 @@
 package com.zb.kl.managers;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.skeleton.DigitalTwin;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  *
@@ -11,6 +17,8 @@ import com.zb.kl.skeleton.DigitalTwin;
  * @since 2024-01-09
  */
 public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningDefinition> {
+    private final Map<String, Map<String, DigitalTwin>> entityCollections = new ConcurrentHashMap<>();
+
     private DigitalTwinManager() {
         entityType = ModelType.DigitalTwin;
     }
@@ -34,29 +42,99 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
     @Override
     public void createEntityReally(DigitalTwin entity) throws Exception {
-        if (null == entity || StrUtil.isBlank(entity.getFlowId()) || StrUtil.isBlank(entity.getId())) {
-            LOGGER.warn("Lack Necessity Info Entity Or FlowId Or Id");
+        if (null == entity || StrUtil.isBlank(entity.getName()) || StrUtil.isBlank(entity.getFlowId()) || StrUtil.isBlank(entity.getId())) {
+            LOGGER.warn("Lack Necessity Info eg Entity, Name, FlowId, Id");
 
             return;
         }
 
-        if (null != getEntityCollection().get(entity.getFlowId() + entity.getId())) {
-            throw new Exception("unable to create Digital Twin because " + entity.getName() + " Already exist !");
+        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(entity.getName());
+
+        if (null != digitalTwinMap) {
+
+            if (null != digitalTwinMap.get(entity.getFlowId() + entity.getId())) {
+                throw new Exception("unable to create Digital Twin because entityName " + entity.getName() + ", flowId "
+                        + entity.getFlowId() + " id " + entity.getId() + " Already exist !");
+            }
         }
 
-        getEntityCollection().put(entity.getFlowId() + entity.getId(), entity);
+        digitalTwinMap = getEntityCollection().computeIfAbsent(entity.getName(), k -> Maps.newHashMap());
+
+        digitalTwinMap.put(entity.getFlowId() + entity.getId(), entity);
     }
 
     @Override
-    public DigitalTwin getEntityReally(String flag) {
-        if (StrUtil.isBlank(flag)) {
+    public DigitalTwin getEntityReally(DigitalTwin digitalTwin) {
+        if (StrUtil.isBlank(digitalTwin.getName())) {
+
+            LOGGER.error("Lack Necessity Info EntityName !");
 
             return null;
         }
 
-        DigitalTwin entity = getEntityCollection().get(flag);
+        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(digitalTwin.getName());
+        if (null != digitalTwinMap) {
 
-        return entity;
+            if (StrUtil.isNotBlank(digitalTwin.getFlowId()) && StrUtil.isNotBlank(digitalTwin.getId())) {
+                LOGGER.warn("Use DigitalTwin FlowId And DigitalTwin Id Get DigitalTwin !");
+
+                DigitalTwin result = digitalTwinMap.get(digitalTwin.getFlowId() + digitalTwin.getId());
+
+                if (null == result) {
+                    LOGGER.warn(digitalTwin.getName() + " DigitalTwin Not Found !");
+                }
+
+                return result;
+            }
+
+            Optional<DigitalTwin> digitalTwinOptional = digitalTwinMap.values().stream().findAny();
+
+            return digitalTwinOptional.orElse(null);
+
+        } else {
+            LOGGER.warn(digitalTwin.getName() + " DigitalTwin Not Found !");
+
+            return null;
+        }
     }
 
+    @Override
+    public void deleteEntityReally(DigitalTwin digitalTwin) {
+        if (StrUtil.isBlank(digitalTwin.getName()) || StrUtil.isBlank(digitalTwin.getFlowId()) || StrUtil.isBlank(digitalTwin.getId())) {
+
+            LOGGER.warn("Lack Necessity Info eg Entity, Name, FlowId, Id");
+
+            return;
+        }
+
+        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(digitalTwin.getName());
+
+        if (null != digitalTwinMap) {
+            digitalTwinMap.remove(digitalTwin.getFlowId() + digitalTwin.getId());
+
+            if (CollUtil.isEmpty(digitalTwinMap)) {
+                getEntityCollection().remove(digitalTwin.getName());
+            }
+        }
+    }
+
+    @Override
+    public void updateEntityReally(DigitalTwin digitalTwin) {
+        if (StrUtil.isBlank(digitalTwin.getName()) || StrUtil.isBlank(digitalTwin.getFlowId()) || StrUtil.isBlank(digitalTwin.getId())) {
+
+            LOGGER.warn("Lack Necessity Info eg Entity, Name, FlowId, Id");
+
+            return;
+        }
+
+        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(digitalTwin.getName());
+
+        if (null != digitalTwinMap) {
+            digitalTwinMap.put(digitalTwin.getFlowId() + digitalTwin.getId(), digitalTwin);
+        }
+    }
+
+    public Map<String, Map<String, DigitalTwin>> getEntityCollection() {
+        return entityCollections;
+    }
 }

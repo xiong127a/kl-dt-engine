@@ -29,9 +29,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
 
     protected ModelType entityType = ModelType.Unknown;
 
-    private final Map<String, T> entityCollections = new ConcurrentHashMap<>();
-
-    /**********************************API FOR LIFESTYLE*****************************START/
+    /**********************************API FOR LIFECYCLE*****************************START/
      /**
      * todo 初始化对象，目前是设置对象的属性值
      *
@@ -84,7 +82,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         }
     }
 
-    /**********************************API FOR LIFESTYLE*****************************END/
+    /**********************************API FOR LIFECYCLE*****************************END/
 
      /**
      * 使用定义信息构建对象
@@ -106,24 +104,37 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     /**
      * 创建对象交给管理器管理
      *
-     * @param flag
+     * @param baseSkeleton
+     * @return
      */
-    public abstract T getEntityReally(String flag);
+    public abstract T getEntityReally(T baseSkeleton);
+
+    /**
+     * 删除对象
+     *
+     * @param baseSkeleton
+     * @return
+     */
+    public abstract void deleteEntityReally(T baseSkeleton);
+
+    /**
+     * 更新对象
+     *
+     * @param baseSkeleton
+     * @return
+     */
+    public abstract void updateEntityReally(T baseSkeleton);
 
     public ModelType getModelType() {
         return this.entityType;
     }
 
-    public Map<String, T> getEntityCollection() {
-        return entityCollections;
-    }
-
-    public int getTotalCount() {
+   /* public int getTotalCount() {
 
         return getEntityCollection().size();
     }
 
-    /* public boolean hasEntity(String entityName) {
+    public boolean hasEntity(String entityName) {
         if (StringUtils.isBlank(entityName)) {
             return false;
         }
@@ -131,45 +142,43 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         return getEntityCollection().containsKey(entityName);
     }*/
 
-    public T getEntity(String flag) {
-        return getEntityReally(flag);
+    public T getEntity(T baseSkeleton) {
+        return getEntityReally(baseSkeleton);
     }
 
     public void createEntity(T entity) throws Exception {
         createEntityReally(entity);
     }
 
-    public T checkExists(String id) throws Exception {
-        T existingEntity = getEntity(id);
+    public T checkExists(T baseSkeleton) throws Exception {
+        T existingEntity = getEntity(baseSkeleton);
 
         if (existingEntity == null) {
-            throw new InvalidRequestException(getModelType().name() + " " + id + " Does Not Exist",
+            throw new InvalidRequestException(getModelType().name() + " " + baseSkeleton.getName() + " Does Not Exist",
                     RESTAPIConstants.StatusCode.STATUS_NOT_FOUND);
         }
 
         return existingEntity;
     }
 
-    public void deleteEntity(String id) throws Exception {
-        T entity = checkExists(id);
+    public void deleteEntity(T baseSkeleton) throws Exception {
+        T entity = checkExists(baseSkeleton);
 
         if (entity.isBuildIn()) {
-            throw new Exception("Cannot delete system entity [" + id + "]");
+            throw new Exception("Cannot delete system entity [" + baseSkeleton.getName() + "]");
         }
 
-        getEntityCollection().remove(id);
+        deleteEntityReally(baseSkeleton);
     }
 
-    /*public void updateEntity(T entity) throws Exception {
-
-        String entityName = entity.getName();
-        T oldEntity = checkExists(entityName);
+    public void updateEntity(T entity) throws Exception {
+        T oldEntity = checkExists(entity);
 
         if (oldEntity.isBuildIn()) {
-            throw new Exception("Cannot update system entity [" + entityName + "]");
+            throw new Exception("Cannot update system entity [" + entity.getName() + "]");
         }
 
-        getEntityCollection().put(entity.getName(), entity);
-    }*/
+        updateEntityReally(entity);
+    }
 
 }

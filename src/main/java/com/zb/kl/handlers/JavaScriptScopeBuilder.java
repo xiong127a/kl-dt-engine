@@ -1,6 +1,7 @@
 package com.zb.kl.handlers;
 
 import com.zb.kl.managers.AspectModelManager;
+import com.zb.kl.managers.DigitalTwinManager;
 import org.mozilla.javascript.Undefined;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
@@ -52,8 +53,8 @@ public final class JavaScriptScopeBuilder {
         ScriptableObject.putProperty(expandedScope, PARAMETERS, Undefined.instance);
         ScriptableObject.putProperty(expandedScope, LOGGER, Context.javaToJS(LOG, expandedScope));
 
-//    ScriptableObject.putProperty(expandedScope, DIGITAL_TWINS,
-//        Context.javaToJS(DigitalTwinManager.getInstance().getEntityCollection(), expandedScope));
+        ScriptableObject.putProperty(expandedScope, DIGITAL_TWINS,
+                Context.javaToJS(DigitalTwinManager.getInstance().getEntityCollection(), expandedScope));
 
         ScriptableObject.putProperty(expandedScope, ASPECT_MODELS,
                 Context.javaToJS(AspectModelManager.getInstance().getEntityCollection(), expandedScope));

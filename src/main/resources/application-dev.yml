@@ -3,10 +3,10 @@ spring:
     dynamic: # 多数据源配置
       datasource:
         master:
+          url: jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
-          url: jdbc:mysql://192.168.1.165:4000/base_model_object?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           username: root
-          password: 1qaz!QAZ
+          password: Jd2019
 
     redis:
       host: 192.168.5.41
@@ -49,3 +49,11 @@ spring:
 
 #swagger 开关（生产系统请关闭）
 swagger-show: true
+
+minio:
+  endpoint: http://192.168.5.224 # http://192.168.1.44
+  endpointNginx: http://192.168.5.224 # http://192.168.1.44
+  accessKey: root
+  secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
+  secure: false
+  bucketName: digital-twin

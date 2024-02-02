@@ -6,6 +6,9 @@ import com.zb.kl.kldtcommons.metadata.AspectDefinition;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.skeleton.AspectModel;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * 数字模型管理器
  *
@@ -13,6 +16,8 @@ import com.zb.kl.skeleton.AspectModel;
  * @since 2024-01-09
  */
 public final class AspectModelManager extends BaseManager<AspectModel, AspectDefinition> {
+    private final Map<String, AspectModel> entityCollections = new ConcurrentHashMap<>();
+
     private AspectModelManager() {
         entityType = ModelType.AspectModel;
     }
@@ -40,22 +45,53 @@ public final class AspectModelManager extends BaseManager<AspectModel, AspectDef
             return;
         }
 
+        //todo 测试是否需要校验容器为空
         if (null != getEntityCollection().get(entity.getId())) {
-            throw new Exception("unable to create aspectModel because " + entity.getName() + " already exist !");
+            throw new Exception("unable to create aspectModel because " + entity.getId() + " already exist !");
         }
 
         getEntityCollection().put(entity.getId(), entity);
     }
 
     @Override
-    public AspectModel getEntityReally(String flag) {
-        if (StrUtil.isBlank(flag)) {
+    public AspectModel getEntityReally(AspectModel aspectModel) {
+        if (StrUtil.isBlank(aspectModel.getId())) {
+
+            LOGGER.error("Lack Necessity Info Id");
 
             return null;
         }
 
-        return getEntityCollection().get(flag);
+        return getEntityCollection().get(aspectModel.getId());
 
+    }
+
+    @Override
+    public void deleteEntityReally(AspectModel aspectModel) {
+        if (StrUtil.isBlank(aspectModel.getId())) {
+
+            LOGGER.error("Lack Necessity Info Id");
+
+            return;
+        }
+
+        getEntityCollection().remove(aspectModel.getId());
+    }
+
+    @Override
+    public void updateEntityReally(AspectModel aspectModel) {
+        if (StrUtil.isBlank(aspectModel.getId())) {
+
+            LOGGER.error("Lack Necessity Info Id");
+
+            return;
+        }
+
+        getEntityCollection().put(aspectModel.getId(), aspectModel);
+    }
+
+    public Map<String, AspectModel> getEntityCollection() {
+        return entityCollections;
     }
 
 

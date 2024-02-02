@@ -62,7 +62,8 @@ public class KlDtCommonsApplication {
 
         //执行方法
 //        DigitalTwin digitalTwin2 = digitalTwinManager.getEntity(modelTwin2.getName());
-        DigitalTwin digitalTwin2 = digitalTwinManager.getEntity(modelTwin2.getId());
+
+        DigitalTwin digitalTwin2 = digitalTwinManager.getEntity(new DigitalTwin());
 
         String intProp1 = "intProp";
         KVCollection setParams = new KVCollection();
@@ -151,7 +152,7 @@ public class KlDtCommonsApplication {
 
         //4.执行测试用例
 //        AspectModel aspectRun = manager.getEntity(model.getName());
-        AspectModel aspectRun = manager.getEntity(model.getId());
+        AspectModel aspectRun = manager.getEntity(new AspectModel());
 
         String propertyName = "strProp";
         KVCollection setParams = new KVCollection();
