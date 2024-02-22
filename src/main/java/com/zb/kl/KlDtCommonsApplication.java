@@ -1,17 +1,6 @@
 package com.zb.kl;
 
-import cn.hutool.json.JSONUtil;
-import com.zb.kl.kldtcommons.metadata.AspectDefinition;
-import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.managers.AspectModelManager;
-import com.zb.kl.managers.DigitalTwinManager;
-import com.zb.kl.parser.AspectParser;
-import com.zb.kl.parser.TwinningParser;
-import com.zb.kl.skeleton.AspectModel;
-import com.zb.kl.skeleton.DigitalTwin;
+
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -33,7 +22,7 @@ public class KlDtCommonsApplication {
 //        executeDigitalTwin();
     }
 
-    private static void executeDigitalTwin() throws Exception {
+   /* private static void executeDigitalTwin() throws Exception {
         //构建孪生体document实例
         TwinningParser twinningParser = TwinningParser.getInstance();
         twinningParser.init();
@@ -165,6 +154,6 @@ public class KlDtCommonsApplication {
         getParams.setValue("propertyName", propertyName, DataType.STRING);
         DataSet result = aspectRun.executeService("GetStringPropertyValue", getParams);
         System.out.println(result.getRow(0).getValue("result"));
-    }
+    }*/
 
 }

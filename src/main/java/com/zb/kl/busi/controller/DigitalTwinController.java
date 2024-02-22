@@ -27,17 +27,16 @@ public class DigitalTwinController {
 
     @RequestMapping("/create")
     public Response<Boolean> createDigitalTwin(@RequestBody Map<String, Object> map) {
-        Object twinName = map.get("twinName");
         Object flowId = map.get("flowId");
         Object twinId = map.get("twinId");
 
-        if (null == twinName || null == flowId || null == twinId) {
+        if (null == flowId || null == twinId) {
             return Response.buildFalse("Lack Necessary Params !");
         }
 
-        log.info("dolphin create digital twin, digitalTwinName = [{}], flowId = [{}], modelId = [{}]", twinName, flowId, twinId);
+        log.info("dolphin create digital twin, flowId = [{}], modelId = [{}]", flowId, twinId);
 
-        boolean result = digitalTwinService.createDigitalTwin(Convert.toStr(twinName), Convert.toStr(flowId), Convert.toStr(twinId));
+        boolean result = digitalTwinService.createDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId));
 
         log.info("dolphin create digital twin finished !");
 
@@ -46,17 +45,16 @@ public class DigitalTwinController {
 
     @RequestMapping("/destroy")
     public Response<Boolean> destroyDigitalTwin(@RequestBody Map<String, Object> map) {
-        Object twinName = map.get("twinName");
         Object flowId = map.get("flowId");
         Object twinId = map.get("twinId");
 
-        if (null == twinName || null == flowId || null == twinId) {
+        if (null == flowId || null == twinId) {
             return Response.buildFalse("Lack Necessary Params !");
         }
 
-        log.info("dolphin destroy digital twin, twinName = [{}], flowId = [{}], modelId = [{}]", twinName, flowId, twinId);
+        log.info("dolphin destroy digital twin, flowId = [{}], modelId = [{}]", flowId, twinId);
 
-        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(twinName), Convert.toStr(flowId), Convert.toStr(twinId));
+        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId));
 
         log.info("dolphin create digital twin finished, digital twin id = {} provider service url = {}", twinId, "url");
 

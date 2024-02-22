@@ -3,13 +3,13 @@ package com.zb.kl.webservice;
 import cn.hutool.core.convert.Convert;
 import com.zb.kl.common.Response;
 import com.zb.kl.exception.CommonException;
+import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.managers.DigitalTwinManager;
-import com.zb.kl.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,16 +32,16 @@ import java.util.Map;
 @RestController
 public class DigitalTwinApiService {
 
-    @PostMapping("/dt/api/entity/{EntityName}/Services/{ServiceName}")
+    @PostMapping("/dt/api/entity/{EntityId}/Services/{ServiceName}")
     public Response invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
-                           @PathVariable("EntityName") String entityName, @PathVariable("ServiceName") String serviceName) {
+                           @PathVariable("EntityId") String entityId, @PathVariable("ServiceName") String serviceName) {
 
-        log.info("EntityName [{}] ServiceName [{}] Invoke Start", entityName, serviceName);
+        log.info("EntityName [{}] ServiceName [{}] Invoke Start", entityId, serviceName);
 
         DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
 
         DigitalTwin inputParam = new DigitalTwin();
-        inputParam.setName(entityName);
+        inputParam.setId(entityId);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
 
@@ -59,7 +59,7 @@ public class DigitalTwinApiService {
 
                 kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", entityName, serviceName, e);
+                log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", entityId, serviceName, e);
 
                 return Response.buildFalse("Set Param Error !");
             }
@@ -70,7 +70,7 @@ public class DigitalTwinApiService {
 
             return Response.buildSuccess(dataSet.getLastRow());
         } catch (Exception e) {
-            log.error("Execute EntityName [{}] ServiceName [{}] Error!", entityName, serviceName);
+            log.error("Execute EntityName [{}] ServiceName [{}] Error!", entityId, serviceName);
 
             throw CommonException.error("Execute ServiceName Error!");
         }

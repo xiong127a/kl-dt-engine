@@ -177,37 +177,16 @@ public class MinioComponent {
      * @param objectName 存储桶里的对象名称
      * @return 文件流
      */
-//    @SneakyThrows
+    @SneakyThrows
     public InputStream getObject(String bucketName, String objectName) {
         if (bucketExists(bucketName)) {
             return null;
         }
         StatObjectResponse resp = statObject(bucketName, objectName);
-        try {
+
             return resp == null
                     ? null
                     : minio.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
-        } catch (ErrorResponseException e) {
-            e.printStackTrace();
-        } catch (InsufficientDataException e) {
-            e.printStackTrace();
-        } catch (InternalException e) {
-            e.printStackTrace();
-        } catch (InvalidKeyException e) {
-            e.printStackTrace();
-        } catch (InvalidResponseException e) {
-            e.printStackTrace();
-        } catch (IOException e) {
-            e.printStackTrace();
-        } catch (NoSuchAlgorithmException e) {
-            e.printStackTrace();
-        } catch (ServerException e) {
-            e.printStackTrace();
-        } catch (XmlParserException e) {
-            e.printStackTrace();
-        }
-
-        return null;
     }
 
     public void downLoadFile() {

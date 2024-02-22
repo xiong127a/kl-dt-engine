@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.lang.reflect.Method;
 
+import com.zb.kl.kldtcommons.handlers.JavaProcessor;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
@@ -22,13 +23,12 @@ import org.slf4j.LoggerFactory;
 /**
  * java具体执行器
  */
-final class JavaProcessor {
+public final class JavaProcessorImpl implements JavaProcessor {
     private static final Logger LOG = LoggerFactory.getLogger(JavaProcessor.class);
 
-    private static final Map<Class<?>, Method[]> METHODS_MAP;
-    private static final Map<Class<?>, Map<String, JavaProcessor>> REFLECTION_PROCESSOR_MAP;
-
-    private final Class<?> clazz;
+    private static final Map<Class<?>, Method[]> METHODS_MAP = new HashMap<>();
+    private static final Map<Class<?>, Map<String, JavaProcessor>> REFLECTION_PROCESSOR_MAP = new ConcurrentHashMap<>();
+    private Class<?> clazz;
     private Class<?>[] parameterTypes;
     private String[] parameterNames;
     private DataType[] dataTypes;
@@ -37,12 +37,10 @@ final class JavaProcessor {
     private String resultName;
     private Method method;
 
-    static {
-        METHODS_MAP = new HashMap<>();
-        REFLECTION_PROCESSOR_MAP = new ConcurrentHashMap<>();
+    public JavaProcessorImpl() {
     }
 
-    private JavaProcessor(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
+    private JavaProcessorImpl(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
         parameterTypes = null;
         parameterNames = new String[0];
         dataTypes = new DataType[0];
@@ -56,7 +54,8 @@ final class JavaProcessor {
         init(clazz, serviceDefinition);
     }
 
-    public static JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
+    @Override
+    public JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
         initAndCache(clazz, serviceDefinition, null);
 
         return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getName());
@@ -77,7 +76,7 @@ final class JavaProcessor {
                     }
 
                     if (processor == null) {
-                        processor = new JavaProcessor(clazz, serviceDefinition);
+                        processor = new JavaProcessorImpl(clazz, serviceDefinition);
                     }
 
                     classMap.put(serviceName, processor);
@@ -184,6 +183,7 @@ final class JavaProcessor {
         return METHODS_MAP.get(clazz);
     }
 
+    @Override
     public DataSet processService(Object serviceProvider, KVCollection params) throws Exception {
         if (LOG.isDebugEnabled()) {
             LOG.debug("Execute method[{}] on Object[{}]--is instanceof [{}].", method, serviceProvider, clazz);

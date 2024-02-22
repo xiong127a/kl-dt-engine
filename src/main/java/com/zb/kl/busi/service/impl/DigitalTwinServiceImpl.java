@@ -5,13 +5,14 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
+import com.zb.kl.kldtcommons.managers.AspectModelManager;
+import com.zb.kl.kldtcommons.managers.BaseManager;
+import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.AspectDefinition;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
-import com.zb.kl.managers.AspectModelManager;
-import com.zb.kl.managers.DigitalTwinManager;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.redis.RedisUtil;
-import com.zb.kl.skeleton.AspectModel;
-import com.zb.kl.skeleton.DigitalTwin;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +36,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private final DigitalTwinJsonUtil twinJsonUtil;
 
     @Override
-    public boolean createDigitalTwin(String twinName, String flowId, String twinId) {
+    public boolean createDigitalTwin(String flowId, String twinId) {
         boolean created = RedisUtil.isMember(Constant.DIGITAL_TWIN_CREATED_PREFIX, flowId + twinId);
 
         if (created) {
@@ -47,22 +48,47 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         boolean addSuccess = RedisUtil.addSetValues(Constant.DIGITAL_TWIN_CREATED_PREFIX, flowId + twinId);
 
         if (!addSuccess) {
-            log.error("Add DigitalTwin Name [{}], FlowId [{}] ,TwinId [{}] To Redis Error !", twinName, flowId, twinId);
+            log.error("Add DigitalTwin FlowId [{}] ,TwinId [{}] To Redis Error !", flowId, twinId);
 
             return false;
         }
 
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
 
-        AspectModelManager aspectModelManager = AspectModelManager.getInstance();
+        BaseManager<DigitalTwin,TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+        TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+
+        if (!twinId.equals(twinningDefinition.getId())) {
+            log.error("Transfer twinId with define twinId is different ! Transfer TwinId [{}] define TwinId [{}]", twinId, twinningDefinition.getId());
+
+            return false;
+        }
+
+        DigitalTwin twin = new DigitalTwin();
+        twin.setId(twinId);
+        twin.setFlowId(flowId);
+        if (digitalTwinManager.hasEntity(twin)){
+            log.error("The twin [{}] already exist !",twinId);
+
+            return false;
+        }
+
+        BaseManager<AspectModel,AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
         });
 
         if (CollUtil.isNotEmpty(aspectDefinitions)) {
 
+            AspectModel aspectModel;
             for (AspectDefinition aspectDefinition : aspectDefinitions) {
                 try {
-                    AspectModel aspectModel = aspectModelManager.fromDocument(aspectDefinition);
+                    aspectModel = new AspectModel();
+                    aspectModel.setId(aspectModel.getId());
+                    if (aspectModelManager.hasEntity(aspectModel)){
+                        continue;
+                    }
+
+                    aspectModel = aspectModelManager.fromDocument(aspectDefinition);
 
                     aspectModelManager.createEntity(aspectModel);
                     aspectModelManager.initializeEntity(aspectModel);
@@ -71,15 +97,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     log.error("From json define to create AspectModel error !", e);
                 }
             }
-        }
-
-        DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
-        TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
-
-        if (!twinId.equals(twinningDefinition.getId())) {
-            log.error("Transfer twinId with define twinId is different ! Transfer TwinId [{}] define TwinId [{}]", twinId, twinningDefinition.getId());
-
-            return false;
         }
 
         try {
@@ -99,18 +116,17 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @Override
-    public boolean destroyDigitalTwin(String twinName, String flowId, String twinId) {
+    public boolean destroyDigitalTwin(String flowId, String twinId) {
         DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
 
         DigitalTwin inputParam = new DigitalTwin();
-        inputParam.setName(twinName);
         inputParam.setFlowId(flowId);
         inputParam.setId(twinId);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
 
         if (null == digitalTwin) {
-            log.error("DigitalTwin Name [{}] FlowId [{}] twinId [{}] no exist !", twinName, flowId, twinId);
+            log.error("DigitalTwin FlowId [{}] twinId [{}] no exist !", flowId, twinId);
 
             return false;
         }
