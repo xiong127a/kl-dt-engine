@@ -7,6 +7,7 @@ import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
@@ -23,7 +24,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.function.Predicate;
 
 /**
  * @date 2024/1/24 16:20
@@ -60,7 +60,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
 
-        BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+        BaseManager<DigitalTwin,TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
         if (!twinId.equals(twinningDefinition.getId())) {
@@ -78,16 +78,76 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
+        BaseManager<DigitalSystem,DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
         List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
         });
 
-        if (CollUtil.isEmpty(digitalSystemDefinitions)) {
+        //todo 暂时注释
+        /*if (CollUtil.isEmpty(digitalSystemDefinitions)) {
             log.error("Lack digitalSystem definition info !");
 
             throw CommonException.error("Lack digitalSystem definition info !");
         }
 
+        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);*/
+
+        BaseManager<AspectModel,AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
+        List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
+        });
+
+        if (CollUtil.isEmpty(aspectDefinitions)) {
+            log.error("Lack aspectModel definition info !");
+
+            throw CommonException.error("Lack aspectModel definition info !");
+        }
+
+        buildAspectModels(digitalSystemManager, digitalSystemDefinitions, aspectModelManager, aspectDefinitions);
+
+        try {
+            DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
+
+            digitalTwin.setFlowId(flowId);
+            digitalTwinManager.createEntity(digitalTwin);
+            digitalTwinManager.initializeEntity(digitalTwin);
+            digitalTwinManager.initializeDigitalTwin(digitalTwin);
+        } catch (Exception e) {
+            log.error("From json define to create DigitalTwin error !", e);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private void buildAspectModels(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions, BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
+        AspectModel aspectModel;
+        for (AspectDefinition aspectDefinition : aspectDefinitions) {
+            try {
+                aspectModel = new AspectModel();
+                aspectModel.setId(aspectModel.getId());
+                if (aspectModelManager.hasEntity(aspectModel)) {
+                    continue;
+                }
+
+                aspectModel = aspectModelManager.fromDocument(aspectDefinition);
+
+                aspectModelManager.createEntity(aspectModel);
+                aspectModelManager.initializeEntity(aspectModel);
+                aspectModelManager.initializeDigitalTwin(aspectModel);
+
+                if (null != aspectDefinition.getDigitalSystemCode()) {
+                    TestDigitalSystem testDigitalSystem = new TestDigitalSystem();
+                    testDigitalSystem.setDigitalSystemCode(aspectDefinition.getDigitalSystemCode());
+
+                    aspectModel.setDigitalSystem(digitalSystemManager.getEntity(testDigitalSystem));
+                }
+            } catch (Exception e) {
+                log.error("From json define to create AspectModel error !", e);
+            }
+        }
+    }
+
+    private void buildDigitalSystem(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions) {
         for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
 
             DigitalSystem digitalSystem = null;
@@ -109,70 +169,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 log.error(e.getMessage());
             }
         }
-
-        BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
-        List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
-        });
-
-        if (CollUtil.isEmpty(aspectDefinitions)) {
-            log.error("Lack aspectModel definition info !");
-
-            throw CommonException.error("Lack aspectModel definition info !");
-        }
-
-        AspectModel aspectModel;
-        String aspectModelName;
-        for (AspectDefinition aspectDefinition : aspectDefinitions) {
-            try {
-                aspectModel = new AspectModel();
-                aspectModel.setId(aspectModel.getId());
-                if (aspectModelManager.hasEntity(aspectModel)) {
-                    continue;
-                }
-
-                aspectModel = aspectModelManager.fromDocument(aspectDefinition);
-
-                aspectModelManager.createEntity(aspectModel);
-                aspectModelManager.initializeEntity(aspectModel);
-                aspectModelManager.initializeDigitalTwin(aspectModel);
-
-                aspectModelName = aspectModel.getName();
-                String finalAspectModelName = aspectModelName;
-                Optional<DigitalSystemDefinition> optional = digitalSystemDefinitions.stream().filter(digitalSystemDefinition -> finalAspectModelName.equals(digitalSystemDefinition.getDigitalSystemData().getDigitalSystemCode())).findAny();
-
-                if (optional.isPresent()) {
-                    DigitalSystemDefinition definition = optional.get();
-
-                    try {
-                        Class<? extends DigitalSystem> aClass = Class.forName(definition.getDigitalSystemData().getDigitalSystemPath()).asSubclass(DigitalSystem.class);
-
-                        DigitalSystem digitalSystem = aClass.newInstance();
-
-                        aspectModel.setDigitalSystem(digitalSystemManager.getEntity(digitalSystem));
-                    } catch (ClassNotFoundException | InstantiationException | IllegalAccessException e) {
-                        log.error("Class for name error !");
-                    }
-                }
-
-            } catch (Exception e) {
-                log.error("From json define to create AspectModel error !", e);
-            }
-        }
-
-        try {
-            DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
-
-            digitalTwin.setFlowId(flowId);
-            digitalTwinManager.createEntity(digitalTwin);
-            digitalTwinManager.initializeEntity(digitalTwin);
-            digitalTwinManager.initializeDigitalTwin(digitalTwin);
-        } catch (Exception e) {
-            log.error("From json define to create DigitalTwin error !", e);
-
-            return false;
-        }
-
-        return true;
     }
 
     @Override

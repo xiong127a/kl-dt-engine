@@ -56,8 +56,6 @@ public class DigitalTwinJsonUtil {
 
         String str = new String(IoUtil.readBytes(inputStream));
 
-        minioComponent.removeObject(bucketName, twinId);
-
         try {
             return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
             });
