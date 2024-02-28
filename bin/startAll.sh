@@ -9,7 +9,7 @@ for NODE in "${CLUSTER_NODES[@]}"; do
     echo "正在启动节点 $NODE ..."  
       
     # 使用SSH连接到节点，并执行start.sh脚本 
-    ssh "$NODE" "cd /opt/apps/kl-dt-engine && sh start.sh"
+    ssh "$NODE" "cd /opt/apps/dolphinscheduler/kl-dt-engine && sh start.sh"
 done  
   
 echo "集群启动完成。"
