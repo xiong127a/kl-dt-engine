@@ -3,13 +3,16 @@ package com.zb.kl.webservice;
 import cn.hutool.core.convert.Convert;
 import com.zb.kl.common.Response;
 import com.zb.kl.exception.CommonException;
+import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +33,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 public class DigitalTwinApiService {
 
     @PostMapping("/dt/api/entity/{EntityId}/Services/{ServiceName}")
@@ -38,12 +42,25 @@ public class DigitalTwinApiService {
 
         log.info("EntityName [{}] ServiceName [{}] Invoke Start", entityId, serviceName);
 
-        DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
+        BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setId(entityId);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
+
+        if (null == digitalTwin) {
+            log.error("current engine has no [{}] digitalTwin", entityId);
+
+            throw CommonException.error("current engine has no " + entityId + " digitalTwin");
+        }
+
+        //todo 暂时注释
+        /*if (!digitalTwin.isOutsideService()){
+            log.warn("current digital [{}] twin not provide outside service", entityId);
+
+            throw CommonException.error("current digital " + entityId+" twin not provide outside service");
+        }*/
 
         ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceName);
 
@@ -67,6 +84,8 @@ public class DigitalTwinApiService {
 
         try {
             DataSet dataSet = digitalTwin.executeService(serviceName, kvCollection);
+
+            log.warn("Output data = {}", dataSet.getLastRow());
 
             return Response.buildSuccess(dataSet.getLastRow());
         } catch (Exception e) {

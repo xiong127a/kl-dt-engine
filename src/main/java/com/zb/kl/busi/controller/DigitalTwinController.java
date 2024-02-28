@@ -1,6 +1,7 @@
 package com.zb.kl.busi.controller;
 
 import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.common.Response;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,8 @@ public class DigitalTwinController {
 
     @RequestMapping("/create")
     public Response<Boolean> createDigitalTwin(@RequestBody Map<String, Object> map) {
+        log.info("Create digitalTwin info = {}", JSON.toJSON(map));
+
         Object flowId = map.get("flowId");
         Object twinId = map.get("twinId");
 
@@ -38,7 +41,7 @@ public class DigitalTwinController {
 
         boolean result = digitalTwinService.createDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId));
 
-        log.info("dolphin create digital twin finished !");
+        log.info("dolphin create digital twin finished ,result = {}!", result);
 
         return Response.build(result);
     }

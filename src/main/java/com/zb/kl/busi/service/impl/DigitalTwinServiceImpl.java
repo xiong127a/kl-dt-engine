@@ -5,10 +5,15 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
+import com.zb.kl.exception.CommonException;
+import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
+import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.AspectDefinition;
+import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
@@ -67,37 +72,36 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwin twin = new DigitalTwin();
         twin.setId(twinId);
         twin.setFlowId(flowId);
-        if (digitalTwinManager.hasEntity(twin)){
-            log.error("The twin [{}] already exist !",twinId);
+        if (digitalTwinManager.hasEntity(twin)) {
+            log.error("The twin [{}] already exist !", twinId);
 
             return false;
         }
+
+        BaseManager<DigitalSystem,DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
+        List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
+        });
+
+        //todo 暂时注释
+        /*if (CollUtil.isEmpty(digitalSystemDefinitions)) {
+            log.error("Lack digitalSystem definition info !");
+
+            throw CommonException.error("Lack digitalSystem definition info !");
+        }
+
+        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);*/
 
         BaseManager<AspectModel,AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
         });
 
-        if (CollUtil.isNotEmpty(aspectDefinitions)) {
+        if (CollUtil.isEmpty(aspectDefinitions)) {
+            log.error("Lack aspectModel definition info !");
 
-            AspectModel aspectModel;
-            for (AspectDefinition aspectDefinition : aspectDefinitions) {
-                try {
-                    aspectModel = new AspectModel();
-                    aspectModel.setId(aspectModel.getId());
-                    if (aspectModelManager.hasEntity(aspectModel)){
-                        continue;
-                    }
-
-                    aspectModel = aspectModelManager.fromDocument(aspectDefinition);
-
-                    aspectModelManager.createEntity(aspectModel);
-                    aspectModelManager.initializeEntity(aspectModel);
-                    aspectModelManager.initializeDigitalTwin(aspectModel);
-                } catch (Exception e) {
-                    log.error("From json define to create AspectModel error !", e);
-                }
-            }
+            throw CommonException.error("Lack aspectModel definition info !");
         }
+
+        buildAspectModels(digitalSystemManager, digitalSystemDefinitions, aspectModelManager, aspectDefinitions);
 
         try {
             DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
@@ -113,6 +117,58 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
 
         return true;
+    }
+
+    private void buildAspectModels(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions, BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
+        AspectModel aspectModel;
+        for (AspectDefinition aspectDefinition : aspectDefinitions) {
+            try {
+                aspectModel = new AspectModel();
+                aspectModel.setId(aspectModel.getId());
+                if (aspectModelManager.hasEntity(aspectModel)) {
+                    continue;
+                }
+
+                aspectModel = aspectModelManager.fromDocument(aspectDefinition);
+
+                aspectModelManager.createEntity(aspectModel);
+                aspectModelManager.initializeEntity(aspectModel);
+                aspectModelManager.initializeDigitalTwin(aspectModel);
+
+                if (null != aspectDefinition.getDigitalSystemCode()) {
+                    TestDigitalSystem testDigitalSystem = new TestDigitalSystem();
+                    testDigitalSystem.setDigitalSystemCode(aspectDefinition.getDigitalSystemCode());
+
+                    aspectModel.setDigitalSystem(digitalSystemManager.getEntity(testDigitalSystem));
+                }
+            } catch (Exception e) {
+                log.error("From json define to create AspectModel error !", e);
+            }
+        }
+    }
+
+    private void buildDigitalSystem(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions) {
+        for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
+
+            DigitalSystem digitalSystem = null;
+            try {
+                digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
+            } catch (Exception e) {
+                log.error(e.getMessage());
+            }
+
+            if (digitalSystemManager.hasEntity(digitalSystem)) {
+                log.warn("digitalSystemManager already had this digitalSystem, definition = {}", systemDefinition);
+
+                continue;
+            }
+
+            try {
+                digitalSystemManager.createEntity(digitalSystem);
+            } catch (Exception e) {
+                log.error(e.getMessage());
+            }
+        }
     }
 
     @Override
