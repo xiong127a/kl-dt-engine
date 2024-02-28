@@ -6,8 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
 import com.zb.kl.exception.CommonException;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.instance.test.TestDigitalSystem;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
@@ -23,7 +23,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2024/1/24 16:20

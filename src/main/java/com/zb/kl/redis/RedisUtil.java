@@ -2,8 +2,15 @@ package com.zb.kl.redis;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * @date 2024/1/25 15:09
@@ -74,4 +81,43 @@ public class RedisUtil {
     }
 
     /***************************************Set********************************************end**/
+
+    /**
+     * 根据前缀批量删除
+     */
+    public static void delPrefix(String prefix) {
+        Set<String> keys = scan(prefix + "*");
+        redisTemplate.delete(keys);
+    }
+
+    /**
+     * scan模糊查询
+     * @param pattern
+     * @return
+     */
+    public static Set<String> scan(String pattern) {
+        Set<String> keys = new HashSet<>();
+        Cursor<byte[]> cursor = null;
+        try {
+            cursor = (Cursor) redisTemplate.execute((RedisCallback) redisConnection -> redisConnection.scan(ScanOptions.scanOptions().match(pattern).count(10000).build()));
+            if (cursor == null){
+                return Collections.emptySet();
+            }
+            while (cursor.hasNext()) {
+                keys.add(new String(cursor.next()));
+            }
+        } catch (Exception e) {
+
+        } finally {
+            if (cursor != null) {
+                try {
+                    cursor.close();
+                } catch (Exception e) {
+                    //....
+                }
+            }
+        }
+        return keys;
+    }
+
 }

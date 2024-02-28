@@ -1,0 +1,32 @@
+package com.zb.kl.service;
+
+import com.zb.kl.constant.Constant;
+import com.zb.kl.redis.RedisUtil;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.PostConstruct;
+
+/**
+ * 初始化方法
+ **/
+@Slf4j
+@Service
+public class InitService {
+
+    /**
+     * 初始化配置
+     */
+    @PostConstruct
+    public void initSettings(){
+        this.delGatewayTwinRela();
+    }
+
+    /**
+     * 删除网关和孪生体关联关系
+     */
+    void delGatewayTwinRela(){
+        RedisUtil.delPrefix(Constant.DT_GATEWAY_CLUSTER);
+    }
+
+}
