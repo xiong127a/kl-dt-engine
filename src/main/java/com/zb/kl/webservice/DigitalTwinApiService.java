@@ -1,6 +1,7 @@
 package com.zb.kl.webservice;
 
 import cn.hutool.core.convert.Convert;
+import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.common.Response;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.managers.BaseManager;
@@ -35,6 +36,7 @@ import java.util.Map;
 @RestController
 @RequiredArgsConstructor
 public class DigitalTwinApiService {
+    private final DigitalTwinService digitalTwinService;
 
     @PostMapping("/dt/api/entity/{EntityId}/Services/{ServiceName}")
     public Response invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
@@ -50,9 +52,16 @@ public class DigitalTwinApiService {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
 
         if (null == digitalTwin) {
-            log.error("current engine has no [{}] digitalTwin", entityId);
+            Object flowId = request.get("flowId");
+            Object twinId = request.get("twinId");
 
-            throw CommonException.error("current engine has no " + entityId + " digitalTwin");
+            if (null == flowId && null == twinId) {
+                log.error("current engine has no [{}] digitalTwin", entityId);
+
+                throw CommonException.error("current engine has no " + entityId + " digitalTwin");
+            }
+
+            digitalTwinService.createDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId));
         }
 
         //todo 暂时注释
@@ -85,9 +94,17 @@ public class DigitalTwinApiService {
         try {
             DataSet dataSet = digitalTwin.executeService(serviceName, kvCollection);
 
-            log.warn("Output data = {}", dataSet.getLastRow());
+            KVCollection lastRow = dataSet.getLastRow();
 
-            return Response.buildSuccess(dataSet.getLastRow());
+            if (null != lastRow) {
+                String result = dataSet.getLastRow().get("result").getStringValue();
+
+                log.warn("Output data = {}", result);
+
+                return Response.buildSuccess(result);
+            }
+
+            return Response.buildSuccess("successful");
         } catch (Exception e) {
             log.error("Execute EntityName [{}] ServiceName [{}] Error!", entityId, serviceName);
 

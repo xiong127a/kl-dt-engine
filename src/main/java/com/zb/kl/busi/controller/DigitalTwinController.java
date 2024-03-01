@@ -59,7 +59,25 @@ public class DigitalTwinController {
 
         boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId));
 
-        log.info("dolphin create digital twin finished, digital twin id = {} provider service url = {}", twinId, "url");
+        log.info("dolphin destroy digital twin finished, digital twin id = {} flowId = {}", twinId, flowId);
+
+        return Response.build(result);
+    }
+
+    @RequestMapping("/offLine")
+    public Response<Boolean> offLine(@RequestBody Map<String, Object> map) {
+        Object flowId = map.get("flowId");
+        Object twinId = map.get("twinId");
+
+        if (null == flowId || null == twinId) {
+            return Response.buildFalse("Lack Necessary Params !");
+        }
+
+        log.info("dolphin offLine digital twin, flowId = [{}], modelId = [{}]", flowId, twinId);
+
+        boolean result = digitalTwinService.offLineDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId));
+
+        log.info("dolphin offLine digital twin finished, result = [{}] !", result);
 
         return Response.build(result);
     }

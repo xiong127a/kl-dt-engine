@@ -13,14 +13,14 @@ public class Student {
     private String name;
     private String age;
 
-    public String ok(){
+    public String ok() {
         return "ok student !";
     }
 }
 
-class Student1 extends Student{
+class Student1 extends Student {
     @Override
-    public String ok(){
+    public String ok() {
         return "ok student1 !";
     }
 }

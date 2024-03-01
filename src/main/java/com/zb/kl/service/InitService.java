@@ -18,14 +18,14 @@ public class InitService {
      * 初始化配置
      */
     @PostConstruct
-    public void initSettings(){
+    public void initSettings() {
         this.delGatewayTwinRela();
     }
 
     /**
      * 删除网关和孪生体关联关系
      */
-    void delGatewayTwinRela(){
+    void delGatewayTwinRela() {
         RedisUtil.delPrefix(Constant.DT_GATEWAY_CLUSTER);
     }
 

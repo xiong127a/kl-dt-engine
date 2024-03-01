@@ -184,9 +184,9 @@ public class MinioComponent {
         }
         StatObjectResponse resp = statObject(bucketName, objectName);
 
-            return resp == null
-                    ? null
-                    : minio.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
+        return resp == null
+                ? null
+                : minio.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
     }
 
     public void downLoadFile() {

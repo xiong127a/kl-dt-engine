@@ -25,4 +25,13 @@ public interface DigitalTwinService {
      * @return
      */
     boolean destroyDigitalTwin(String flowId, String twinId);
+
+    /**
+     * 下线孪生体,孪生体状态改为不可用
+     *
+     * @param flowId 流程id
+     * @param twinId 孪生体id
+     * @return
+     */
+    boolean offLineDigitalTwin(String flowId, String twinId);
 }

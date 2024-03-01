@@ -100,7 +100,7 @@ public class RedisUtil {
         Cursor<byte[]> cursor = null;
         try {
             cursor = (Cursor) redisTemplate.execute((RedisCallback) redisConnection -> redisConnection.scan(ScanOptions.scanOptions().match(pattern).count(10000).build()));
-            if (cursor == null){
+            if (cursor == null) {
                 return Collections.emptySet();
             }
             while (cursor.hasNext()) {

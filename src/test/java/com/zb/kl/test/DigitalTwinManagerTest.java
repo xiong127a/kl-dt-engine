@@ -64,7 +64,7 @@ public class DigitalTwinManagerTest {
     public void testUpdateDigitalTwin() throws Exception {
         create();
 
-        digitalTwinJsonUtil.uploadDigitalTwinDefine(twinId,updateDigitalTwin);
+        digitalTwinJsonUtil.uploadDigitalTwinDefine(twinId, updateDigitalTwin);
         Map<String, Object> twinDefine = digitalTwinJsonUtil.getDigitalTwinDefine(twinId);
 
         TwinningDefinition twin = objectMapper.convertValue(twinDefine.get("twin"), new TypeReference<TwinningDefinition>() {
@@ -92,7 +92,7 @@ public class DigitalTwinManagerTest {
     }
 
     private void create() throws Exception {
-        digitalTwinJsonUtil.uploadDigitalTwinDefine(twinId,json);
+        digitalTwinJsonUtil.uploadDigitalTwinDefine(twinId, json);
         Map<String, Object> twinDefine = digitalTwinJsonUtil.getDigitalTwinDefine(twinId);
 
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(twinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {

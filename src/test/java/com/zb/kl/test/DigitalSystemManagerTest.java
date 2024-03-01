@@ -2,7 +2,7 @@ package com.zb.kl.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.KlDtCommonsApplication;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
@@ -21,7 +21,7 @@ import org.springframework.test.context.junit4.SpringRunner;
 @RunWith(SpringRunner.class)
 @SpringBootTest(classes = KlDtCommonsApplication.class)
 public class DigitalSystemManagerTest {
-    private final BaseManager<DigitalSystem,DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
+    private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 
     private String digitalSystemJson = "{\"digitalSystemData\":{\"digitalSystemCode\":\"test\",\"digitalSystemPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem\",\"digitalSystemConnectionPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystemConnParam\"},\"digitalSystemConnParam\":{\"id\":\"1\",\"name\":\"noah\",\"host\":\"127.0.0.1\",\"port\":\"8080\"}}";
 
