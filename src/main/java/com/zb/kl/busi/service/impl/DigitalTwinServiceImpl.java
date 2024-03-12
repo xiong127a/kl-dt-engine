@@ -6,8 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
 import com.zb.kl.exception.CommonException;
+import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.instance.test.TestDigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
@@ -84,14 +85,13 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
         });
 
-        //todo 暂时注释
-        /*if (CollUtil.isEmpty(digitalSystemDefinitions)) {
+        if (CollUtil.isEmpty(digitalSystemDefinitions)) {
             log.error("Lack digitalSystem definition info !");
 
             throw CommonException.error("Lack digitalSystem definition info !");
         }
 
-        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);*/
+        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);
 
         BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
@@ -103,7 +103,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             throw CommonException.error("Lack aspectModel definition info !");
         }
 
-        buildAspectModels(digitalSystemManager, digitalSystemDefinitions, aspectModelManager, aspectDefinitions);
+        buildAspectModels(digitalSystemManager, aspectModelManager, aspectDefinitions);
 
         try {
             DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
@@ -121,7 +121,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         return true;
     }
 
-    private void buildAspectModels(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions, BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
+    private void buildAspectModels(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
         AspectModel aspectModel;
         for (AspectDefinition aspectDefinition : aspectDefinitions) {
             try {
@@ -138,10 +138,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 aspectModelManager.initializeDigitalTwin(aspectModel);
 
                 if (null != aspectDefinition.getDigitalSystemCode()) {
-                    TestDigitalSystem testDigitalSystem = new TestDigitalSystem();
-                    testDigitalSystem.setDigitalSystemCode(aspectDefinition.getDigitalSystemCode());
+                    NoahDigitalSystem param = new NoahDigitalSystem();
+                    param.setDigitalSystemCode(aspectDefinition.getDigitalSystemCode());
 
-                    aspectModel.setDigitalSystem(digitalSystemManager.getEntity(testDigitalSystem));
+                    aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
                 }
             } catch (Exception e) {
                 log.error("From json define to create AspectModel error !", e);
@@ -175,6 +175,13 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Override
     public boolean destroyDigitalTwin(String flowId, String twinId) {
+        boolean removeSuccess = RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED_PREFIX, flowId + twinId);
+        if (!removeSuccess) {
+            log.error("Remove Digital twin from redis failed !");
+
+            return false;
+        }
+
         DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
 
         DigitalTwin inputParam = new DigitalTwin();
@@ -204,13 +211,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        boolean removeSuccess = RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED_PREFIX, flowId + twinId);
-        if (!removeSuccess) {
-            log.error("Remove Digital twin from redis failed !");
-
-            return false;
-        }
-
         return true;
     }
 
@@ -231,6 +231,24 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
 
         return false;
+    }
+
+    @Override
+    public boolean destroyAspectModel(String aspectModelId) {
+        AspectModelManager aspectModelManager = AspectModelManager.getInstance();
+
+        AspectModel param = new AspectModel();
+        param.setId(aspectModelId);
+
+        try {
+            aspectModelManager.deleteEntity(param);
+
+            return true;
+        } catch (Exception e) {
+            log.error("destroy aspect model error !", e);
+
+            throw CommonException.error("destroy aspect model error !");
+        }
     }
 
 }

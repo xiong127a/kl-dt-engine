@@ -4,6 +4,8 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
+import com.zb.kl.kldtcommons.enums.DbType;
+import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,43 +20,10 @@ import java.util.ArrayList;
  * @description
  **/
 public class MainTest {
+    private static final String json = "{\"digitalSystemData\":{\"digitalSystemCode\":\"NOAH\",\"digitalSystemPath\":\"com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem\",\"digitalSystemConnectionPath\":\"com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam\"},\"digitalSystemConnParam\":{\"host\":\"192.168.1.214\",\"port\":\"39080\",\"connectionParams\":\"{\\\"address\\\":\\\"http://192.168.1.214:39080\\\",\\\"systemKey\\\":\\\"d6ed2c7d43ef4ac0bab87c890343f616\\\"}\",\"dbType\":{\"code\":\"24\",\"name\":\"noah\"}}}";
 
     public static void main(String[] args) throws Exception {
-        Student student1 = new Student();
-        Student student2 = new Student();
-
-//        JSONArray jsonArray = new JSONArray();
-//
-//        jsonArray.add(student1);
-//        jsonArray.add(student2);
-
-        ArrayList<Student> objects = Lists.newArrayList();
-        objects.add(student1);
-        objects.add(student1);
-
-        System.out.println(JSON.toJSON(objects));
-
-//        System.out.println(jsonArray.toJSONString());
-
-
-//        test1();
-
-//        String json = "{\"name\":\"lilei\",\"age\":\"16\"}";
-//
-//        ObjectMapper objectMapper = new ObjectMapper();
-//        Student student = objectMapper.readValue(json, Student.class);
-//        Class<? extends Student> aClass = Class.forName("com.zb.kl.test.Student1").asSubclass(Student.class);
-//        Student o2 = objectMapper.convertValue(student, aClass);
-//        System.out.println(o2.ok());
-//        System.out.println(o2);
-//
-//        Object o1 = objectMapper.readValue(json, aClass);
-//        System.out.println(o1);
-//
-//
-//        Object o = aClass.newInstance();
-//
-//        System.out.println(o);
+        B b = new B();
 
     }
 

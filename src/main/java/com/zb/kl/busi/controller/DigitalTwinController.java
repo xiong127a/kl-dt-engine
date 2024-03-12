@@ -64,6 +64,22 @@ public class DigitalTwinController {
         return Response.build(result);
     }
 
+    @RequestMapping("/destroyAspectModel")
+    public Response<Boolean> destroyAspectModel(String aspectModelId) {
+
+        if (null == aspectModelId) {
+            return Response.buildFalse("Lack Necessary Params !");
+        }
+
+        log.info("dolphin destroy aspect model, aspectModelId = [{}]", aspectModelId);
+
+        boolean result = digitalTwinService.destroyAspectModel(aspectModelId);
+
+        log.info("dolphin destroy aspect model finished, aspectModelId id = {} ", aspectModelId);
+
+        return Response.build(result);
+    }
+
     @RequestMapping("/offLine")
     public Response<Boolean> offLine(@RequestBody Map<String, Object> map) {
         Object flowId = map.get("flowId");

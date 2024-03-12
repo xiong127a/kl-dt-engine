@@ -34,4 +34,12 @@ public interface DigitalTwinService {
      * @return
      */
     boolean offLineDigitalTwin(String flowId, String twinId);
+
+    /**
+     * 根据数字模型id销毁数字模型
+     *
+     * @param aspectModelId
+     * @return
+     */
+    boolean destroyAspectModel(String aspectModelId);
 }
