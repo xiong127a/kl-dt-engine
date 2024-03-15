@@ -13,6 +13,26 @@ spring:
       port: 6379
       password:
 
+
+  kafka:
+    bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
+    producer:
+      retries: 3
+      acks: 1
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      enable-auto-commit: true
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-commit-interval: 2000
+      auto-offset-reset: latest
+      group-id: base-group
+      max-poll-records: 500
+    listener:
+      type: batch
+
+
   #        master:
   #          url: jdbc:mysql://10.10.97.67:4000/runmonitor_data?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
   #          driver-class-name: com.mysql.cj.jdbc.Driver

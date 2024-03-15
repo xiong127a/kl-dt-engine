@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
 import com.zb.kl.exception.CommonException;
-import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -19,7 +18,7 @@ import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
-import com.zb.kl.redis.RedisUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -103,7 +102,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             throw CommonException.error("Lack aspectModel definition info !");
         }
 
-        buildAspectModels(digitalSystemManager, aspectModelManager, aspectDefinitions);
+        buildAspectModels(aspectModelManager, aspectDefinitions);
 
         try {
             DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
@@ -112,6 +111,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             digitalTwinManager.createEntity(digitalTwin);
             digitalTwinManager.initializeEntity(digitalTwin);
             digitalTwinManager.initializeDigitalTwin(digitalTwin);
+            digitalTwinManager.startDigitalTwin(digitalTwin);
         } catch (Exception e) {
             log.error("From json define to create DigitalTwin error !", e);
 
@@ -121,7 +121,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         return true;
     }
 
-    private void buildAspectModels(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
+    private void buildAspectModels(BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
         AspectModel aspectModel;
         for (AspectDefinition aspectDefinition : aspectDefinitions) {
             try {
@@ -136,13 +136,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 aspectModelManager.createEntity(aspectModel);
                 aspectModelManager.initializeEntity(aspectModel);
                 aspectModelManager.initializeDigitalTwin(aspectModel);
-
-                if (null != aspectDefinition.getDigitalSystemCode()) {
-                    NoahDigitalSystem param = new NoahDigitalSystem();
-                    param.setDigitalSystemCode(aspectDefinition.getDigitalSystemCode());
-
-                    aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
-                }
             } catch (Exception e) {
                 log.error("From json define to create AspectModel error !", e);
             }
@@ -151,18 +144,19 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     private void buildDigitalSystem(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions) {
         for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
-
-            DigitalSystem digitalSystem = null;
-            try {
-                digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
-            } catch (Exception e) {
-                log.error(e.getMessage());
-            }
+            DigitalSystem digitalSystem = new NoahDigitalSystem();
+            digitalSystem.setDigitalSystemCode(systemDefinition.getDigitalSystemData().getDigitalSystemCode());
 
             if (digitalSystemManager.hasEntity(digitalSystem)) {
                 log.warn("digitalSystemManager already had this digitalSystem, definition = {}", systemDefinition);
 
                 continue;
+            }
+
+            try {
+                digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
+            } catch (Exception e) {
+                log.error(e.getMessage());
             }
 
             try {

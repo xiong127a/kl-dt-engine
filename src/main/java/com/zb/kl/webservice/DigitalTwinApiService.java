@@ -15,6 +15,7 @@ import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.request.RequestContextHolder;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -42,6 +42,8 @@ import java.util.Map;
 public class DigitalTwinApiService {
     private final DigitalTwinService digitalTwinService;
 
+    private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITAL:TWIN:ENTITY:ID";
+
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
     public Response invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
                            @PathVariable("DigitalTwin") String dtId, @PathVariable("ServiceName") String serviceName) {
@@ -52,7 +54,6 @@ public class DigitalTwinApiService {
 
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setId(dtId);
-
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
         if (null == digitalTwin) {
@@ -75,6 +76,13 @@ public class DigitalTwinApiService {
         }
 
         String entityId = (String) entityIdObj;
+
+        if (!RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
+            log.error("No have this [{}] digitalTwinEntityId !", entityId);
+
+            throw CommonException.error("No have this [" + entityId + "] digitalTwinEntityId !");
+        }
+
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).build());
 
         try {
@@ -96,7 +104,6 @@ public class DigitalTwinApiService {
                 String value = Convert.toStr(request.get(param));
 
                 try {
-
                     kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
                 } catch (Exception e) {
                     log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", entityId, serviceName, e);

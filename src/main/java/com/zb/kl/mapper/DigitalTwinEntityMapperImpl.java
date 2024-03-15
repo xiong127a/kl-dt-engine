@@ -1,0 +1,39 @@
+package com.zb.kl.mapper;
+
+import com.mysql.cj.jdbc.MysqlDataSource;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+
+/**
+ * @date 2024/3/5 17:55
+ * @author chenghuikang
+ * @version 1.0
+ * @description 孪生体实体持久化接口
+ **/
+public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper {
+    private static final JdbcTemplate jdbcTemplate;
+
+    static {
+        jdbcTemplate = new JdbcTemplate();
+        MysqlDataSource mysqlDataSource = new MysqlDataSource();
+        mysqlDataSource.setURL("jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8");
+        mysqlDataSource.setUser("root");
+        mysqlDataSource.setPassword("Jd2019");
+        mysqlDataSource.setDatabaseName("kl-dt-models");
+        jdbcTemplate.setDataSource(mysqlDataSource);
+    }
+
+    @Override
+    public void save(DigitalTwinEntity digitalTwinEntity) {
+        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id) value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
+                + "'" + digitalTwinEntity.getDigitalTwinName() + "',"
+                + "'" + digitalTwinEntity.getDigitalTwinEntityId() + "',"
+                + "'" + digitalTwinEntity.getDigitalTwinEntityName() + "',"
+                + "'" + digitalTwinEntity.getDigitalTwinEntityShowName() + "',"
+                + "'" + digitalTwinEntity.getCapacityCenterId() + "')";
+
+        jdbcTemplate.execute(sql);
+    }
+}

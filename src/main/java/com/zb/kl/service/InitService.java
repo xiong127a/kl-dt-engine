@@ -1,11 +1,12 @@
 package com.zb.kl.service;
 
 import com.zb.kl.constant.Constant;
-import com.zb.kl.redis.RedisUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
+import javax.annotation.Resource;
 
 /**
  * 初始化方法
@@ -13,6 +14,8 @@ import javax.annotation.PostConstruct;
 @Slf4j
 @Service
 public class InitService {
+    @Resource
+    private RedisUtil redisUtil;
 
     /**
      * 初始化配置
