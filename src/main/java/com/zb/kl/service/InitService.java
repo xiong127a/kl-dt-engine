@@ -29,6 +29,10 @@ public class InitService {
      * 删除网关和孪生体关联关系
      */
     void delGatewayTwinRela() {
+        RedisUtil.delete(Constant.DIGITAL_TWIN_CREATED);
+
+        RedisUtil.delete(Constant.DIGITAL_TWIN_ENTITY_ID);
+
         RedisUtil.delPrefix(Constant.DT_GATEWAY_CLUSTER);
     }
 

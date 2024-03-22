@@ -1,11 +1,11 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
-import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -63,7 +63,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
 
         BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
-        TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+
+        //objectMapper 解析失败
+//        TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+        TwinningDefinition twinningDefinition = JSON.parseObject(JSON.toJSONString(digitalTwinDefine.get("twin")), TwinningDefinition.class);
 
         if (!twinId.equals(twinningDefinition.getId())) {
             log.error("Transfer twinId with define twinId is different ! Transfer TwinId [{}] define TwinId [{}]", twinId, twinningDefinition.getId());
@@ -87,7 +90,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         if (CollUtil.isEmpty(digitalSystemDefinitions)) {
             log.error("Lack digitalSystem definition info !");
 
-            throw CommonException.error("Lack digitalSystem definition info !");
+            return false;
         }
 
         buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);
@@ -99,7 +102,66 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         if (CollUtil.isEmpty(aspectDefinitions)) {
             log.error("Lack aspectModel definition info !");
 
-            throw CommonException.error("Lack aspectModel definition info !");
+            return false;
+        }
+
+        buildAspectModels(aspectModelManager, aspectDefinitions);
+
+        try {
+            DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
+
+            digitalTwin.setFlowId(flowId);
+            digitalTwinManager.createEntity(digitalTwin);
+            digitalTwinManager.initializeEntity(digitalTwin);
+            digitalTwinManager.initializeDigitalTwin(digitalTwin);
+            digitalTwinManager.startDigitalTwin(digitalTwin);
+        } catch (Exception e) {
+            log.error("From json define to create DigitalTwin error !", e);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    @Override
+    public boolean createDigitalTwin(Map<String, Object> digitalTwinDefine,String flowId) {
+        BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
+        TwinningDefinition twinningDefinition = JSON.parseObject(JSON.toJSONString(digitalTwinDefine.get("twin")), TwinningDefinition.class);
+
+        String twinId = twinningDefinition.getId();
+
+
+        DigitalTwin twin = new DigitalTwin();
+        twin.setId(twinId);
+        twin.setFlowId(flowId);
+        if (digitalTwinManager.hasEntity(twin)) {
+            log.error("The twin [{}] already exist !", twinId);
+
+            return false;
+        }
+
+        BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
+        List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
+        });
+
+        if (CollUtil.isEmpty(digitalSystemDefinitions)) {
+            log.error("Lack digitalSystem definition info !");
+
+            return false;
+        }
+
+        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);
+
+        BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
+        List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
+        });
+
+        if (CollUtil.isEmpty(aspectDefinitions)) {
+            log.error("Lack aspectModel definition info !");
+
+            return false;
         }
 
         buildAspectModels(aspectModelManager, aspectDefinitions);
@@ -135,7 +197,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 aspectModelManager.createEntity(aspectModel);
                 aspectModelManager.initializeEntity(aspectModel);
-                aspectModelManager.initializeDigitalTwin(aspectModel);
             } catch (Exception e) {
                 log.error("From json define to create AspectModel error !", e);
             }
@@ -145,7 +206,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private void buildDigitalSystem(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions) {
         for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
             DigitalSystem digitalSystem = new NoahDigitalSystem();
-            digitalSystem.setDigitalSystemCode(systemDefinition.getDigitalSystemData().getDigitalSystemCode());
+            digitalSystem.setId(systemDefinition.getDigitalSystemData().getId());
 
             if (digitalSystemManager.hasEntity(digitalSystem)) {
                 log.warn("digitalSystemManager already had this digitalSystem, definition = {}", systemDefinition);
@@ -241,7 +302,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         } catch (Exception e) {
             log.error("destroy aspect model error !", e);
 
-            throw CommonException.error("destroy aspect model error !");
+            return false;
         }
     }
 

@@ -27,7 +27,7 @@ public class RedisController {
     @GetMapping("setStringValue")
     public Response<Boolean> setStringValue(String key, String value) {
         redisService.setStringValue(key, value);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -37,7 +37,7 @@ public class RedisController {
      */
     @GetMapping("getStringValue")
     public Response<String> getStringValue(String key) {
-        return Response.buildSuccess(redisService.getStringValue(key));
+        return Response.success(redisService.getStringValue(key));
     }
 
     /**
@@ -48,7 +48,7 @@ public class RedisController {
     @GetMapping("pushToList")
     public Response<Boolean> pushToList(String key, String value) {
         redisService.pushToList(key, value);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -58,7 +58,7 @@ public class RedisController {
      */
     @GetMapping("popFromList")
     public Response<String> popFromList(String key) {
-        return Response.buildSuccess(redisService.popFromList(key));
+        return Response.success(redisService.popFromList(key));
     }
 
     /**
@@ -70,7 +70,7 @@ public class RedisController {
      */
     @GetMapping("getListRange")
     public Response<List<String>> getListRange(String key, long start, long end) {
-        return Response.buildSuccess(redisService.getListRange(key, start, end));
+        return Response.success(redisService.getListRange(key, start, end));
     }
 
     /**
@@ -80,7 +80,7 @@ public class RedisController {
      */
     @GetMapping("getListSize")
     public Response<Long> getListSize(String key) {
-        return Response.buildSuccess(redisService.getListSize(key));
+        return Response.success(redisService.getListSize(key));
     }
 
     /**
@@ -92,7 +92,7 @@ public class RedisController {
     @GetMapping("setHashField")
     public Response<Boolean> setHashField(String key, String field, String value) {
         redisService.setHashField(key, field, value);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -103,7 +103,7 @@ public class RedisController {
      */
     @GetMapping("getHashField")
     public Response<String> getHashField(String key, String field) {
-        return Response.buildSuccess(redisService.getHashField(key, field));
+        return Response.success(redisService.getHashField(key, field));
     }
 
     /**
@@ -113,7 +113,7 @@ public class RedisController {
      */
     @GetMapping("getAllHashFields")
     public Response<Map<String, String>> getAllHashFields(String key) {
-        return Response.buildSuccess(redisService.getAllHashFields(key));
+        return Response.success(redisService.getAllHashFields(key));
     }
 
     /**
@@ -124,7 +124,7 @@ public class RedisController {
     @GetMapping("deleteHashField")
     public Response<Boolean> deleteHashField(String key, String... fields) {
         redisService.deleteHashField(key, fields);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -135,7 +135,7 @@ public class RedisController {
     @GetMapping("addToSet")
     public Response<Boolean> addToSet(String key, String value) {
         redisService.addToSet(key, value);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -145,7 +145,7 @@ public class RedisController {
      */
     @GetMapping("getSetMembers")
     public Response<Set<String>> getSetMembers(String key) {
-        return Response.buildSuccess(redisService.getSetMembers(key));
+        return Response.success(redisService.getSetMembers(key));
     }
 
     /**
@@ -156,7 +156,7 @@ public class RedisController {
      */
     @GetMapping("isMemberOfSet")
     public Response<Boolean> isMemberOfSet(String key, String value) {
-        return Response.buildSuccess(redisService.isMemberOfSet(key, value));
+        return Response.success(redisService.isMemberOfSet(key, value));
     }
 
     /**
@@ -167,7 +167,7 @@ public class RedisController {
     @GetMapping("removeFromSet")
     public Response<Boolean> removeFromSet(String key, String value) {
         redisService.removeFromSet(key, value);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -177,7 +177,7 @@ public class RedisController {
     @GetMapping("deleteKey")
     public Response<Boolean> deleteKey(String key) {
         redisService.deleteKey(key);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 
     /**
@@ -189,6 +189,6 @@ public class RedisController {
     @GetMapping("expireKey")
     public Response<Boolean> expireKey(String key, long timeout) {
         redisService.expireKey(key, timeout, TimeUnit.SECONDS);
-        return Response.buildSuccess(true);
+        return Response.success(true);
     }
 }

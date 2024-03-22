@@ -1,82 +1,89 @@
 package com.zb.kl.common;
 
-import cn.hutool.json.JSONUtil;
+import com.zb.kl.kldtcommons.types.DataSet;
 import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-
+import lombok.Data;
+import org.json.JSONObject;
 
 @ApiModel(value = "接口统一返回值", description = "接口统一返回值")
+@Data
 public class Response<T> {
-    @ApiModelProperty(value = "返回值码0成功 1失败")
-    private String code;
+    public static final int COMMON_SUCCESS = 100000;
+    public static final int COMMON_FAILED = 200500;
+
+    private int code;
+
+    private String message;
 
     private T data;
 
-    @ApiModelProperty(value = "code非零时候失败提示消息")
-    private String msg;
-
-    public Response() {
+    public Response(int code, String message) {
+        this(code, message, null);
     }
 
-    public Response(String code, String msg, T data) {
+    public Response(int code, String message, T data) {
         this.code = code;
-        this.msg = msg;
+        this.message = message;
         this.data = data;
     }
 
-
-    public String toJsonString() {
-        return JSONUtil.parse(this).toString();
+    public static <T> Response<T> success() {
+        return success("请求成功！");
     }
 
-    public String getCode() {
-        return code;
+    public static <T> Response<T> success(T data) {
+        return success(COMMON_SUCCESS, "请求成功", data);
     }
 
-    public void setCode(String code) {
-        this.code = code;
+    public static <T> Response<T> success(String message) {
+        return success(COMMON_SUCCESS, message);
     }
 
-    public T getData() {
-        return data;
+    public static <T> Response<T> success(int code, String message) {
+        return success(code, message, null);
     }
 
-    public void setData(T data) {
-        this.data = data;
+    public static <T> Response<T> success(String message, T data) {
+        return success(COMMON_SUCCESS, message, data);
     }
 
-    public String getMsg() {
-        return msg;
+    public static <T> Response<T> success(int code, String message, T data) {
+        return new Response<>(code, message, data);
     }
 
-    public void setMsg(String msg) {
-        this.msg = msg;
+    public static <T> Response<T> failure() {
+        return failure("请求失败！");
     }
 
-    public static Response buildSuccess(Object data) {
-        return new Response("0", "", data);
+    public static <T> Response<T> failure(String message) {
+        return failure(COMMON_FAILED, message);
     }
 
-    public static Response buildFalse(String msg) {
-        return new Response("1", msg, "");
+    public static <T> Response<T> failure(int code, String message) {
+        return failure(code, message, null);
     }
 
-    public static Response build(boolean flag, Object data) {
-        String code = flag ? "0" : "1";
-        String msg = flag ? "" : String.valueOf(data);
-        Object obj = flag ? data : null;
-        return new Response(code, msg, obj);
+    public static <T> Response<T> failure(int code, String message, T data) {
+        return new Response<>(code, message, data);
     }
 
-    public static Response build(Object flag) {
-        if (flag instanceof Boolean) {
-            return (Boolean) flag ? build(true, "true") : build(false, "");
+    public JSONObject toJSON() {
+        JSONObject jsonObj = new JSONObject();
+        jsonObj.put("code", code);
+        jsonObj.put("message", message);
+        if (null != data) {
+
+            if (data instanceof DataSet) {
+                try {
+                    jsonObj.put("data", ((DataSet) data).toJSON());
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                jsonObj.put("data", data);
+            }
+
         }
-        return flag == null ? build(false, "") : build(true, flag);
-    }
-
-    public static void main(String[] args) {
-        Object term = null;
-        System.out.println(String.valueOf(term));
+        return jsonObj;
     }
 }

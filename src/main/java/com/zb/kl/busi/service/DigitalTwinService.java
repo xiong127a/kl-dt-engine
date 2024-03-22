@@ -1,5 +1,7 @@
 package com.zb.kl.busi.service;
 
+import java.util.Map;
+
 /**
  * @date 2024/1/24 16:20
  * @author chenghuikang
@@ -16,6 +18,15 @@ public interface DigitalTwinService {
      * @return
      */
     boolean createDigitalTwin(String flowId, String twinId);
+
+    /**
+     * 创建孪生体
+     *
+     * @param map
+     * @param flowId
+     * @return
+     */
+    boolean createDigitalTwin(Map<String,Object> map,String flowId);
 
     /**
      * 根据 数字线程实例id+孪生体id 销毁孪生体

@@ -2,7 +2,7 @@ package com.zb.kl.mapper;
 
 import com.mysql.cj.jdbc.MysqlDataSource;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 
@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * @version 1.0
  * @description 孪生体实体持久化接口
  **/
-public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper {
+public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     private static final JdbcTemplate jdbcTemplate;
 
     static {
@@ -27,12 +27,13 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper {
 
     @Override
     public void save(DigitalTwinEntity digitalTwinEntity) {
-        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id) value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
+        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id, flow_id) value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinName() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityId() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityName() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityShowName() + "',"
-                + "'" + digitalTwinEntity.getCapacityCenterId() + "')";
+                + "'" + digitalTwinEntity.getCapacityCenterId() + "',"
+                + "'" + digitalTwinEntity.getFlowId() + "')";
 
         jdbcTemplate.execute(sql);
     }

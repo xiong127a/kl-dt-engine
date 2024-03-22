@@ -1,9 +1,12 @@
 package com.zb.kl.webservice;
 
 import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSON;
+import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.common.Response;
 import com.zb.kl.exception.CommonException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.managers.BaseManager;
@@ -45,8 +48,8 @@ public class DigitalTwinApiService {
     private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITAL:TWIN:ENTITY:ID";
 
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
-    public Response invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
-                           @PathVariable("DigitalTwin") String dtId, @PathVariable("ServiceName") String serviceName) {
+    public Object invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
+                             @PathVariable("DigitalTwin") String dtId, @PathVariable("ServiceName") String serviceName) {
 
         log.info("DigitalTwin [{}] ServiceName [{}] Invoke Start", dtId, serviceName);
 
@@ -55,24 +58,29 @@ public class DigitalTwinApiService {
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setId(dtId);
 
+        Object flowId = request.get("flowId");
+        if (null != flowId){
+            inputParam.setFlowId(Convert.toStr(flowId));
+        }
+
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", dtId);
 
-            throw CommonException.error("current engine has no " + dtId + " digitalTwin");
+            return Response.failure("current engine has no this digitalTwin");
         }
 
         if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
             log.error("The digitalTwin is null or digitalTwin status = [{}], no provide outside service !", digitalTwin.getStatus());
 
-            throw CommonException.error("The digitalTwin is null or digitalTwin status = " + digitalTwin.getStatus() + ", no provide outside service !");
+            return Response.failure("The digitalTwin is null or digitalTwin no provide outside service !");
         }
 
         Object entityIdObj = request.get("entityId");
         if (null == entityIdObj) {
             log.error("Lack entityId info !");
 
-            throw CommonException.error("Lack entityId info !");
+            return Response.failure("Lack entityId info !");
         }
 
         String entityId = (String) entityIdObj;
@@ -80,7 +88,7 @@ public class DigitalTwinApiService {
         if (!RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
             log.error("No have this [{}] digitalTwinEntityId !", entityId);
 
-            throw CommonException.error("No have this [" + entityId + "] digitalTwinEntityId !");
+            return Response.failure(String.format("No have this [%s] digitalTwinEntityId !",entityId));
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).build());
@@ -101,37 +109,39 @@ public class DigitalTwinApiService {
             for (FieldDefinition fieldDefinition : fieldDefinitions) {
 
                 String param = fieldDefinition.getName();
-                String value = Convert.toStr(request.get(param));
+                Object value = request.get(param);
+                if (null == value) {
+                    value = fieldDefinition.getDefaultValue();
+                }
+
+                if (null == value && fieldDefinition.isRequired()) {
+
+                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceName, entityId));
+                }
 
                 try {
                     kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
                 } catch (Exception e) {
+
                     log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", entityId, serviceName, e);
 
-                    return Response.buildFalse("Set Param Error !");
+                    if (e instanceof StatusCodeException) {
+                        StatusCodeException sce = (StatusCodeException) e;
+                        return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
+                    }
+
+                    return Response.failure("Set Param Error !").toJSON().toMap();
                 }
             }
 
             try {
-                kvCollection.setStringValue("entityId", entityId);
-
                 DataSet dataSet = digitalTwin.executeService(serviceName, kvCollection);
 
-                KVCollection lastRow = dataSet.getLastRow();
-
-                if (null != lastRow) {
-                    String result = dataSet.getLastRow().get("result").getStringValue();
-
-                    log.warn("Output data = {}", result);
-
-                    return Response.buildSuccess(result);
-                }
-
-                return Response.buildSuccess("successful");
+                return Response.success(dataSet).toJSON().toMap();
             } catch (Exception e) {
                 log.error("Execute EntityName [{}] ServiceName [{}] Error!", entityId, serviceName);
 
-                throw CommonException.error("Execute ServiceName Error!");
+                return Response.failure("Execute ServiceName Error!").toJSON().toMap();
             }
         } finally {
             ThreadLocalUtil.clear();

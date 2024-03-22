@@ -6,6 +6,7 @@ import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.common.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,7 +35,7 @@ public class DigitalTwinController {
         Object twinId = map.get("twinId");
 
         if (null == flowId || null == twinId) {
-            return Response.buildFalse("Lack Necessary Params !");
+            return Response.failure("Lack Necessary Params !");
         }
 
         log.info("dolphin create digital twin, flowId = [{}], modelId = [{}]", flowId, twinId);
@@ -43,7 +44,7 @@ public class DigitalTwinController {
 
         log.info("dolphin create digital twin finished ,result = {}!", result);
 
-        return Response.build(result);
+        return Response.success(result);
     }
 
     @RequestMapping("/destroy")
@@ -52,7 +53,7 @@ public class DigitalTwinController {
         Object twinId = map.get("twinId");
 
         if (null == flowId || null == twinId) {
-            return Response.buildFalse("Lack Necessary Params !");
+            return Response.failure("Lack Necessary Params !");
         }
 
         log.info("dolphin destroy digital twin, flowId = [{}], modelId = [{}]", flowId, twinId);
@@ -61,14 +62,14 @@ public class DigitalTwinController {
 
         log.info("dolphin destroy digital twin finished, digital twin id = {} flowId = {}", twinId, flowId);
 
-        return Response.build(result);
+        return Response.success(result);
     }
 
     @RequestMapping("/destroyAspectModel")
     public Response<Boolean> destroyAspectModel(String aspectModelId) {
 
         if (null == aspectModelId) {
-            return Response.buildFalse("Lack Necessary Params !");
+            return Response.failure("Lack Necessary Params !");
         }
 
         log.info("dolphin destroy aspect model, aspectModelId = [{}]", aspectModelId);
@@ -77,7 +78,7 @@ public class DigitalTwinController {
 
         log.info("dolphin destroy aspect model finished, aspectModelId id = {} ", aspectModelId);
 
-        return Response.build(result);
+        return Response.success(result);
     }
 
     @RequestMapping("/offLine")
@@ -86,7 +87,7 @@ public class DigitalTwinController {
         Object twinId = map.get("twinId");
 
         if (null == flowId || null == twinId) {
-            return Response.buildFalse("Lack Necessary Params !");
+            return Response.failure("Lack Necessary Params !");
         }
 
         log.info("dolphin offLine digital twin, flowId = [{}], modelId = [{}]", flowId, twinId);
@@ -95,6 +96,13 @@ public class DigitalTwinController {
 
         log.info("dolphin offLine digital twin finished, result = [{}] !", result);
 
-        return Response.build(result);
+        return Response.success(result);
+    }
+
+    @RequestMapping("/testCreate/{flowId}")
+    public Response<Boolean> testCreateDigitalTwin(@RequestBody Map<String, Object> map, @PathVariable("flowId")String flowId) {
+        boolean result = digitalTwinService.createDigitalTwin(map,flowId);
+
+        return Response.success(result);
     }
 }

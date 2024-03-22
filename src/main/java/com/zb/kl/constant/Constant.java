@@ -21,4 +21,14 @@ public class Constant {
     //redis,存储初始化后的孪生体服务所在机器IP
     public static final String DT_GATEWAY_CLUSTER = "dt_gateway_cluster_";
 
+    /**
+     * 创建孪生体实体id
+     */
+    public static final String DIGITAL_TWIN_ENTITY_ID = "DIGITAL:TWIN:ENTITY:ID";
+
+    /**
+     * 创建孪生体id
+     */
+    public static final String DIGITAL_TWIN_CREATED = "DIGITAL:TWIN:CREATED";
+
 }

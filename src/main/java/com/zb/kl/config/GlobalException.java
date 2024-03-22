@@ -17,6 +17,6 @@ public class GlobalException {
 
     @ExceptionHandler(CommonException.class)
     public Response handleCommonException(Exception e) {
-        return Response.build(e.getMessage());
+        return Response.failure(Response.COMMON_FAILED, e.getMessage());
     }
 }
