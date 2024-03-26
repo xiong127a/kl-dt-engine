@@ -8,6 +8,7 @@ import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.constant.Constant;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
+import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
@@ -19,6 +20,7 @@ import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -83,7 +85,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
         List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
         });
 
@@ -93,9 +94,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);
+        buildDigitalSystem(digitalSystemDefinitions);
 
-        BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
         });
 
@@ -105,7 +105,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        buildAspectModels(aspectModelManager, aspectDefinitions);
+        buildAspectModels(aspectDefinitions);
 
         try {
             DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
@@ -132,7 +132,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         String twinId = twinningDefinition.getId();
 
-
         DigitalTwin twin = new DigitalTwin();
         twin.setId(twinId);
         twin.setFlowId(flowId);
@@ -142,7 +141,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
         List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
         });
 
@@ -152,9 +150,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        buildDigitalSystem(digitalSystemManager, digitalSystemDefinitions);
+        buildDigitalSystem(digitalSystemDefinitions);
 
-        BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
         });
 
@@ -164,7 +161,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        buildAspectModels(aspectModelManager, aspectDefinitions);
+        buildAspectModels(aspectDefinitions);
 
         try {
             DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
@@ -183,7 +180,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         return true;
     }
 
-    private void buildAspectModels(BaseManager<AspectModel, AspectDefinition> aspectModelManager, List<AspectDefinition> aspectDefinitions) {
+    private void buildAspectModels(List<AspectDefinition> aspectDefinitions) {
+        BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
+
         AspectModel aspectModel;
         for (AspectDefinition aspectDefinition : aspectDefinitions) {
             try {
@@ -203,7 +202,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
     }
 
-    private void buildDigitalSystem(BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager, List<DigitalSystemDefinition> digitalSystemDefinitions) {
+    private void buildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) {
+        BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
+
         for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
             DigitalSystem digitalSystem = new NoahDigitalSystem();
             digitalSystem.setId(systemDefinition.getDigitalSystemData().getId());
@@ -250,6 +251,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             return false;
         }
+
+        digitalTwin.getPropertyCollection().values().forEach(aspectProperty -> {
+            ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().digitalTwinName(digitalTwin.getId()).build());
+
+            aspectProperty.getAspectModel().cleanupDigitalTwin();
+        });
 
         digitalTwin.setPropertyDefinitionMap(null);
         digitalTwin.setPropertyBindingDefinitionMap(null);

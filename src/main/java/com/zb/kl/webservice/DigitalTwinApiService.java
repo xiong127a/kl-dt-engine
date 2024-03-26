@@ -1,11 +1,8 @@
 package com.zb.kl.webservice;
 
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson.JSON;
-import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.common.Response;
-import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -49,7 +46,7 @@ public class DigitalTwinApiService {
 
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
     public Object invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
-                             @PathVariable("DigitalTwin") String dtId, @PathVariable("ServiceName") String serviceName) {
+                         @PathVariable("DigitalTwin") String dtId, @PathVariable("ServiceName") String serviceName) {
 
         log.info("DigitalTwin [{}] ServiceName [{}] Invoke Start", dtId, serviceName);
 
@@ -59,7 +56,7 @@ public class DigitalTwinApiService {
         inputParam.setId(dtId);
 
         Object flowId = request.get("flowId");
-        if (null != flowId){
+        if (null != flowId) {
             inputParam.setFlowId(Convert.toStr(flowId));
         }
 
@@ -88,10 +85,10 @@ public class DigitalTwinApiService {
         if (!RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
             log.error("No have this [{}] digitalTwinEntityId !", entityId);
 
-            return Response.failure(String.format("No have this [%s] digitalTwinEntityId !",entityId));
+            return Response.failure(String.format("No have this [%s] digitalTwinEntityId !", entityId));
         }
 
-        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).build());
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).digitalTwinName(dtId).build());
 
         try {
             //todo 暂时注释

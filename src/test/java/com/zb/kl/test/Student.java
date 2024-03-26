@@ -12,6 +12,7 @@ import lombok.Data;
 public class Student {
     private String name;
     private String age;
+    private Address ess;
 
     public String ok() {
         return "ok student !";
@@ -23,4 +24,9 @@ class Student1 extends Student {
     public String ok() {
         return "ok student1 !";
     }
+}
+
+class Address{
+    private String longitude;
+    private String latitude;
 }
