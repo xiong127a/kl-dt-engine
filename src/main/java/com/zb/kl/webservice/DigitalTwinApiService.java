@@ -2,12 +2,14 @@ package com.zb.kl.webservice;
 
 import cn.hutool.core.convert.Convert;
 import com.zb.kl.busi.service.DigitalTwinService;
-import com.zb.kl.common.Response;
+import com.zb.kl.kldtcommons.common.Response;
+import com.zb.kl.kldtcommons.common.RedisKeyConstant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
+import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -42,12 +45,21 @@ import java.util.Map;
 public class DigitalTwinApiService {
     private final DigitalTwinService digitalTwinService;
 
-    private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITAL:TWIN:ENTITY:ID";
+    private static DigitalTwinEntityMapper2 digitalTwinEntityMapper;
+
+    static {
+        try {
+            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
+        } catch (Exception e) {
+            log.error("Initialize digitalTwinEntityMapper error !");
+        }
+    }
 
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
     public Object invoke(@RequestBody Map<String, Object> request, HttpServletRequest r, HttpServletResponse response,
                          @PathVariable("DigitalTwin") String dtId, @PathVariable("ServiceName") String serviceName) {
 
+        //todo dtId 改为 dtName
         log.info("DigitalTwin [{}] ServiceName [{}] Invoke Start", dtId, serviceName);
 
         BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
@@ -56,6 +68,8 @@ public class DigitalTwinApiService {
         inputParam.setId(dtId);
 
         Object flowId = request.get("flowId");
+        Object center = request.get("center") == null ? "15" : request.get("center");
+        inputParam.setCenter(String.valueOf(center));
         if (null != flowId) {
             inputParam.setFlowId(Convert.toStr(flowId));
         }
@@ -81,14 +95,33 @@ public class DigitalTwinApiService {
         }
 
         String entityId = (String) entityIdObj;
+        String digitalSystemEntityId;
 
-        if (!RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
+        if (RedisUtil.hasKey(entityId)) {
+            //获取数字系统孪生体实体id
+            digitalSystemEntityId = RedisUtil.getValue(entityId);
+        } else {
+            if (null == digitalTwinEntityMapper) {
+                log.error("digitalTwinEntityMapper is null !");
+
+                return Response.failure("Initialize digitalTwinEntityMapper error !");
+            }
+
+            digitalSystemEntityId = digitalTwinEntityMapper.getDigitalSystemEntityId(entityId);
+
+            RedisUtil.addValue(entityId, digitalSystemEntityId, Duration.ofDays(1));
+        }
+
+        if (!RedisUtil.isMember(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId)) {
             log.error("No have this [{}] digitalTwinEntityId !", entityId);
 
             return Response.failure(String.format("No have this [%s] digitalTwinEntityId !", entityId));
         }
 
-        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).digitalTwinName(dtId).build());
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().
+                entityId(digitalSystemEntityId).
+                digitalTwinName(dtId).
+                build());
 
         try {
             //todo 暂时注释
@@ -113,14 +146,14 @@ public class DigitalTwinApiService {
 
                 if (null == value && fieldDefinition.isRequired()) {
 
-                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceName, entityId));
+                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceName, digitalSystemEntityId));
                 }
 
                 try {
                     kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
                 } catch (Exception e) {
 
-                    log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", entityId, serviceName, e);
+                    log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", digitalSystemEntityId, serviceName, e);
 
                     if (e instanceof StatusCodeException) {
                         StatusCodeException sce = (StatusCodeException) e;
@@ -136,7 +169,7 @@ public class DigitalTwinApiService {
 
                 return Response.success(dataSet).toJSON().toMap();
             } catch (Exception e) {
-                log.error("Execute EntityName [{}] ServiceName [{}] Error!", entityId, serviceName);
+                log.error("Execute EntityName [{}] ServiceName [{}] Error!", digitalSystemEntityId, serviceName);
 
                 return Response.failure("Execute ServiceName Error!").toJSON().toMap();
             }

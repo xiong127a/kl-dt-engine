@@ -27,14 +27,26 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public void save(DigitalTwinEntity digitalTwinEntity) {
-        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id, flow_id) value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
+        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id, digital_system_entity_id, digital_system_entity_column_name, flow_id) " +
+                " value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinName() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityId() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityName() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityShowName() + "',"
                 + "'" + digitalTwinEntity.getCapacityCenterId() + "',"
+                + "'" + digitalTwinEntity.getDigitalSystemEntityId() + "',"
+                + "'" + digitalTwinEntity.getDigitalSystemEntityColumnName() + "',"
                 + "'" + digitalTwinEntity.getFlowId() + "')";
 
         jdbcTemplate.execute(sql);
     }
+
+    @Override
+    public String getDigitalSystemEntityId(String digitalTwinEntityId) {
+        String sql = "SELECT digital_system_entity_id FROM `digital_twin_entity` where digital_twin_entity_id = '" + digitalTwinEntityId + "'";
+
+        return jdbcTemplate.queryForObject(sql,String.class);
+    }
+
+
 }

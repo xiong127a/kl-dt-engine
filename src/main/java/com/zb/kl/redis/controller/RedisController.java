@@ -1,6 +1,6 @@
 package com.zb.kl.redis.controller;
 
-import com.zb.kl.common.Response;
+import com.zb.kl.kldtcommons.common.Response;
 import com.zb.kl.redis.service.IRedisService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
