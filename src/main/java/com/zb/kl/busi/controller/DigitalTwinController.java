@@ -29,24 +29,24 @@ public class DigitalTwinController {
     private final DigitalTwinService digitalTwinService;
 
     @RequestMapping("/create")
-    public Response<Boolean> createDigitalTwin(@RequestBody Map<String, Object> map) {
+    public Response<Object> createDigitalTwin(@RequestBody Map<String, Object> map) {
         log.info("Create digitalTwin info = {}", JSON.toJSON(map));
 
+        Object center = map.get("center");
         Object flowId = map.get("flowId");
         Object twinId = map.get("twinId");
-        Object center = map.get("center") == null ? "15" : map.get("center");
 
-        if (null == flowId || null == twinId || null == center) {
+        if (null == center || null == flowId || null == twinId) {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("dolphin create digital twin, flowId = [{}], modelId = [{}], center = [{}]", flowId, twinId, center);
+        log.info("dolphin create digital twin, center = [{}], flowId = [{}], modelId = [{}], ", center, flowId, twinId);
 
-        boolean result = digitalTwinService.createDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId), Convert.toStr(center));
+        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId), Convert.toStr(center));
 
         log.info("dolphin create digital twin finished ,result = {}!", result);
 
-        return Response.success(result);
+        return result;
     }
 
     @RequestMapping("/preCreate")
@@ -118,7 +118,7 @@ public class DigitalTwinController {
     public Response<Boolean> offLine(@RequestBody Map<String, Object> map) {
         Object flowId = map.get("flowId");
         Object twinId = map.get("twinId");
-        Object center = map.get("center") == null ? "15" : map.get("center");
+        Object center = map.get("center");
 
         if (null == flowId || null == twinId || null == center) {
             return Response.failure("Lack Necessary Params !");
@@ -129,13 +129,6 @@ public class DigitalTwinController {
         boolean result = digitalTwinService.offLineDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId), Convert.toStr(center));
 
         log.info("dolphin offLine digital twin finished, result = [{}] !", result);
-
-        return Response.success(result);
-    }
-
-    @RequestMapping("/testCreate/{flowId}/{center}")
-    public Response<Boolean> testCreateDigitalTwin(@RequestBody Map<String, Object> map, @PathVariable("flowId") String flowId, @PathVariable("center") String center) {
-        boolean result = digitalTwinService.createDigitalTwin(map, flowId, center);
 
         return Response.success(result);
     }

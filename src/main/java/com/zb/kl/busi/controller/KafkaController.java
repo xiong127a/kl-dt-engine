@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,8 +27,8 @@ public class KafkaController {
 
     @RequestMapping("/sendMsg/{topic}")
     @ResponseBody
-    public String sendMsg(@PathVariable("topic") String topic, @RequestBody Map<String,Object> msg) throws JsonProcessingException {
-        kafkaTemplate.send(topic, objectMapper.writeValueAsString(msg));
+    public String sendMsg(@PathVariable("topic") String topic, @RequestBody List<Map<String, Object>> list) throws JsonProcessingException {
+        kafkaTemplate.send(topic, objectMapper.writeValueAsString(list));
 
         log.info("send successful !");
 

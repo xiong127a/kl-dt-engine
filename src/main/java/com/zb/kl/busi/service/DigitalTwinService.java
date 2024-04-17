@@ -1,5 +1,7 @@
 package com.zb.kl.busi.service;
 
+import com.zb.kl.kldtcommons.common.Response;
+
 import java.util.List;
 import java.util.Map;
 
@@ -19,17 +21,7 @@ public interface DigitalTwinService {
      * @param center 能力中心id
      * @return
      */
-    boolean createDigitalTwin(String flowId, String twinId, String center);
-
-    /**
-     * 创建孪生体
-     *
-     * @param map
-     * @param flowId
-     * @param center
-     * @return
-     */
-    boolean createDigitalTwin(Map<String, Object> map, String flowId,String center);
+    Response<Object> createDigitalTwin(String flowId, String twinId, String center);
 
     /**
      * 根据 数字线程实例id+孪生体id 销毁孪生体

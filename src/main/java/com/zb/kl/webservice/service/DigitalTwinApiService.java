@@ -1,0 +1,21 @@
+package com.zb.kl.webservice.service;
+
+import java.util.Map;
+
+/**
+ * @date 2024/4/11 15:25
+ * @author chenghuikang
+ * @version 1.0
+ * @description
+ **/
+public interface DigitalTwinApiService {
+    /**
+     * 执行孪生体服务
+     *
+     * @param params
+     * @param dtName
+     * @param serviceName
+     * @return
+     */
+    Object invoke(Map<String, Object> params, String dtName, String serviceName);
+}
