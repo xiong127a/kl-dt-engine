@@ -76,9 +76,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
-            log.error("The digitalTwin is null or digitalTwin status = [{}], no provide outside service !", digitalTwin.getStatus());
+            log.error("The digitalTwin status = [{}], It's Off-line state  !", digitalTwin.getStatus());
 
-            return Response.failure("The digitalTwin is null or digitalTwin no provide outside service !");
+            return Response.failure("The digitalTwin is Off-line state !");
         }
 
         String entityId = (String) entityIdObj;
@@ -127,7 +127,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
 
                 if (null == value && fieldDefinition.isRequired()) {
-                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceName, digitalSystemEntityId));
+                    return Response.failure(String.format("Argument[%s] is required when invoke com.zb.kl.kldtcommons.service[%s] in Entity[%s].", param, serviceName, digitalSystemEntityId));
                 }
 
                 try {

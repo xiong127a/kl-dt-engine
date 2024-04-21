@@ -58,15 +58,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Response<Object> createDigitalTwin(String flowId, String twinId, String center) {
-        String uniquerId = getUniquerId(flowId, twinId, center);
+    public Response<Object> createDigitalTwin(String flowId, String twinId, String abilityId) {
+        String uniquerId = getUniquerId(flowId, twinId, abilityId);
 
         boolean created = RedisUtil.isMember(Constant.DIGITAL_TWIN_CREATED_PREFIX, uniquerId);
 
         if (created) {
-            log.warn("Center [{}] FlowId [{}] TwinId [{}] Already Exist !", center, flowId, twinId);
+            log.warn("AbilityId [{}] FlowId [{}] TwinId [{}] Already Exist !", abilityId, flowId, twinId);
 
-            return Response.failure("Center [" + center + "] FlowId [" + flowId + "] TwinId [" + twinId + "] Already Exist !");
+            return Response.failure("AbilityId [" + abilityId + "] FlowId [" + flowId + "] TwinId [" + twinId + "] Already Exist !");
         }
 
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
@@ -79,13 +79,17 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
 
         DigitalTwin twin = new DigitalTwin();
-        twin.setCenter(center);
+        twin.setCenter(abilityId);
         twin.setFlowId(flowId);
         twin.setName(twinningDefinition.getName());
-        if (digitalTwinManager.hasEntity(twin)) {
-            log.error("The twin [{}] already exist !", twinningDefinition.getName());
 
-            return Response.failure("The twin " + twinningDefinition.getName() + " already exist !");
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity(twin);
+        if (null != digitalTwin) {
+            digitalTwin.startDigitalTwin();
+
+            log.info("Digital twin enabled completed !");
+
+            return Response.success("Digital twin enabled completed !");
         }
 
         List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
@@ -132,9 +136,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             for (Map<String, Object> map : digitalTwinList) {
                 Object flowId = map.get("flowId");
                 Object twinId = map.get("twinId");
-                Object centerId = map.get("center");
+                Object abilityId = map.get("abilityId");
 
-                if (null == centerId || null == flowId || null == twinId) {
+                if (null == abilityId || null == flowId || null == twinId) {
                     throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Necessary request argument lack !");
                 }
 
@@ -211,15 +215,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             for (Map<String, Object> map : digitalTwinList) {
                 Object flowId = map.get("flowId");
                 Object twinName = map.get("twinName");
-                Object center = map.get("center");
+                Object abilityId = map.get("abilityId");
 
-                if (null == flowId || null == twinName || null == center) {
+                if (null == flowId || null == twinName || null == abilityId) {
                     log.error("Lack necessary require argument !");
 
                     throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Lack necessary require argument !");
                 }
 
-                digitalTwin.setCenter(String.valueOf(center));
+                digitalTwin.setCenter(String.valueOf(abilityId));
                 digitalTwin.setFlowId(String.valueOf(flowId));
                 digitalTwin.setName(String.valueOf(twinName));
 
@@ -294,8 +298,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @NotNull
-    private String getUniquerId(String flowId, String twinId, String center) {
-        return center + "_" + flowId + "_" + twinId;
+    private String getUniquerId(String flowId, String twinId, String abilityId) {
+        return abilityId + "_" + flowId + "_" + twinId;
     }
 
     private void buildDigitalTwin(String flowId, TwinningDefinition twinningDefinition) throws Exception {
@@ -341,8 +345,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @Override
-    public boolean destroyDigitalTwin(String flowId, String twinId, String center) {
-        boolean removeSuccess = RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED_PREFIX, getUniquerId(flowId, twinId, center));
+    public boolean destroyDigitalTwin(String flowId, String twinId, String abilityId) {
+        boolean removeSuccess = RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED_PREFIX, getUniquerId(flowId, twinId, abilityId));
         if (!removeSuccess) {
             log.error("Remove Digital twin from redis failed !");
 
@@ -352,7 +356,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setFlowId(flowId);
         inputParam.setId(twinId);
-        inputParam.setCenter(center);
+        inputParam.setCenter(abilityId);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
 
@@ -381,21 +385,23 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @Override
-    public boolean offLineDigitalTwin(String flowId, String twinId, String center) {
+    public boolean updateStatus(String flowId, String twinId, String abilityId, String status) {
         DigitalTwin param = new DigitalTwin();
         param.setFlowId(flowId);
         param.setId(twinId);
-        param.setCenter(center);
+        param.setCenter(abilityId);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(param);
 
-        if (null != digitalTwin) {
+        if (null != digitalTwin && String.valueOf(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode()).equals(status)) {
             digitalTwin.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
             return true;
-        }
+        } else {
+            log.error("DigitalTwinService offLineDigitalTwin error ! Digital Twin not exist !");
 
-        return false;
+            return false;
+        }
     }
 
     @Override
