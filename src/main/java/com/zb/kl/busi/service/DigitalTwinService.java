@@ -16,33 +16,33 @@ public interface DigitalTwinService {
      * 根据 数字线程实例id+孪生体id 创建孪生体
      *
      *
-     * @param flowId 流程id
+     * @param processCode 流程id
      * @param twinId 孪生体id
      * @param abilityId 能力中心id
      * @return
      */
-    Response<Object> createDigitalTwin(String flowId, String twinId, String abilityId);
+    Response<Object> createDigitalTwin(String processCode, String twinId, String abilityId);
 
     /**
      * 根据 数字线程实例id+孪生体id 销毁孪生体
      *
-     * @param flowId 流程id
+     * @param processCode 流程id
      * @param twinId 孪生体id
      * @param abilityId 能力中心id
      * @return
      */
-    boolean destroyDigitalTwin(String flowId, String twinId, String abilityId);
+    boolean destroyDigitalTwin(String processCode, String twinId, String abilityId);
 
     /**
      * 下线孪生体,孪生体状态改为不可用
      *
-     * @param flowId 流程id
+     * @param processCode 流程id
      * @param twinId 孪生体id
      * @param abilityId 能力中心
      * @param status 状态:1-可用;2-不可用
      * @return
      */
-    boolean updateStatus(String flowId, String twinId, String abilityId,String status);
+    boolean updateStatus(String processCode, String twinId, String abilityId,String status);
 
     /**
      * 根据数字模型id销毁数字模型

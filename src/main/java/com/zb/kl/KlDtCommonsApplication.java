@@ -1,6 +1,7 @@
 package com.zb.kl;
 
 
+import com.zb.kl.kldtcommons.entity.EventRouter;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -17,10 +18,14 @@ public class KlDtCommonsApplication {
     public static void main(String[] args) throws Exception {
         SpringApplication.run(KlDtCommonsApplication.class, args);
 
+        EventRouter.getInstance().initialize();
+
 //        executeAspectModel();
 
 //        executeDigitalTwin();
     }
+
+
 
    /* private static void executeDigitalTwin() throws Exception {
         //构建孪生体document实例

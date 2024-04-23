@@ -31,7 +31,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public void save(DigitalTwinEntity digitalTwinEntity) {
-        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id, digital_system_entity_id, digital_system_entity_column_name, digital_twin_prop_name, flow_id) " +
+        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id, digital_system_entity_id, digital_system_entity_column_name, digital_twin_prop_name, process_code) " +
                 " value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinName() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinEntityId() + "',"
@@ -41,7 +41,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
                 + "'" + digitalTwinEntity.getDigitalSystemEntityId() + "',"
                 + "'" + digitalTwinEntity.getDigitalSystemEntityColumnName() + "',"
                 + "'" + digitalTwinEntity.getDigitalTwinPropName() + "',"
-                + "'" + digitalTwinEntity.getFlowId() + "')";
+                + "'" + digitalTwinEntity.getProcessCode() + "')";
 
         jdbcTemplate.execute(sql);
     }

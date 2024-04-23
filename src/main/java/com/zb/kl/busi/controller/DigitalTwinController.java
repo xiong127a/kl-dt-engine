@@ -35,16 +35,16 @@ public class DigitalTwinController {
         log.info("Create digitalTwin info = {}", JSON.toJSON(map));
 
         Object abilityId = map.get("abilityId");
-        Object flowId = map.get("flowId");
+        Object processCode = map.get("processCode");
         Object twinId = map.get("twinId");
 
-        if (null == abilityId || null == flowId || null == twinId) {
+        if (null == abilityId || null == processCode || null == twinId) {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("dolphin create digital twin, abilityId = [{}], flowId = [{}], modelId = [{}], ", abilityId, flowId, twinId);
+        log.info("dolphin create digital twin, abilityId = [{}], processCode = [{}], modelId = [{}], ", abilityId, processCode, twinId);
 
-        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId), Convert.toStr(abilityId));
+        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
 
         log.info("dolphin create digital twin finished ,result = {}!", result);
 
@@ -54,19 +54,19 @@ public class DigitalTwinController {
     @ApiOperation("销毁孪生体")
     @RequestMapping("/destroyDigitalTwin")
     public Response<Boolean> destroyDigitalTwin(@RequestBody Map<String, Object> map) {
-        Object flowId = map.get("flowId");
+        Object processCode = map.get("processCode");
         Object twinId = map.get("twinId");
         Object abilityId = map.get("abilityId");
 
-        if (null == flowId || null == twinId || null == abilityId) {
+        if (null == processCode || null == twinId || null == abilityId) {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("dolphin destroy digital twin, flowId = [{}], modelId = [{}], abilityId [{}]", flowId, twinId, abilityId);
+        log.info("dolphin destroy digital twin, processCode = [{}], modelId = [{}], abilityId [{}]", processCode, twinId, abilityId);
 
-        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(flowId), Convert.toStr(twinId), Convert.toStr(abilityId));
+        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
 
-        log.info("dolphin destroy digital twin finished, digital twin id = {} flowId = {} abilityId = {}", twinId, flowId, abilityId);
+        log.info("dolphin destroy digital twin finished, digital twin id = {} processCode = {} abilityId = {}", twinId, processCode, abilityId);
 
         return Response.success(result);
     }
@@ -91,23 +91,27 @@ public class DigitalTwinController {
     @RequestMapping("/updateStatus")
     @ApiOperation("更新孪生体状态")
     public Response<Boolean> updateStatus(@RequestBody Map<String, Object> map) {
-        Object flowId = map.get("flowId");
+        Object processCode = map.get("processCode");
         Object twinId = map.get("twinId");
         Object abilityId = map.get("abilityId");
         Object status = map.get("status");
 
 
-        if (null == flowId || null == twinId || null == abilityId || null == status) {
+        if (null == processCode || null == twinId || null == abilityId || null == status) {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("Dolphin updateStatus digital twin, flowId = [{}], modelId = [{}], abilityId = [{}], status = [{}] ", flowId, twinId, abilityId, status);
+        log.info("Dolphin updateStatus digital twin, processCode = [{}], modelId = [{}], abilityId = [{}], status = [{}] ", processCode, twinId, abilityId, status);
 
-        boolean result = digitalTwinService.updateStatus(Convert.toStr(flowId), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status));
+        boolean result = digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status));
 
         log.info("Dolphin updateStatus digital twin finished, result = [{}] !", result);
 
-        return Response.success(result);
+        if (result){
+            return Response.success("Dolphin updateStatus successful !");
+        }else {
+            return Response.failure("Dolphin updateStatus failed !");
+        }
     }
 
     /****更新开始****/

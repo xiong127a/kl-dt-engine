@@ -86,7 +86,7 @@ public class DigitalTwinManagerTest {
 
         DigitalTwin digitalTwin = new DigitalTwin();
         digitalTwin.setId(twinId);
-        digitalTwin.setFlowId("test");
+        digitalTwin.setProcessCode("test");
 
         digitalTwinManager.deleteEntity(digitalTwin);
     }
@@ -109,7 +109,7 @@ public class DigitalTwinManagerTest {
         });
 
         DigitalTwin digitalTwin = DigitalTwin.fromDocument(twin);
-        digitalTwin.setFlowId("test");
+        digitalTwin.setProcessCode("test");
         digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
         digitalTwinManager.initializeDigitalTwin(digitalTwin);

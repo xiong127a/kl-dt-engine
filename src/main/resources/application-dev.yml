@@ -65,7 +65,7 @@ spring:
         max-idle: 20
         min-idle: 5
     password: zb@123
-    timeout: 1000
+    timeout: 3000
 
 #swagger 开关（生产系统请关闭）
 swagger-show: true
