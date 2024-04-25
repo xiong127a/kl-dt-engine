@@ -113,7 +113,5 @@ public class DigitalTwinManagerTest {
         digitalTwin.setProcessCode("test");
         digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
-//        digitalTwinManager.initializeDigitalTwin(digitalTwin);
-        digitalTwin.initializeDigitalTwin();
     }
 }

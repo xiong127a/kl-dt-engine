@@ -189,8 +189,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         digitalTwin.setProcessCode(processCode);
         digitalTwinManager.preCreateEntity(digitalTwin);
         digitalTwin.preInitializeEntity();
-//        digitalTwinManager.initializeDigitalTwin(digitalTwin);
-        digitalTwin.initializeDigitalTwin();
     }
 
     private void preBuildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) throws Exception {
@@ -207,8 +205,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             aspectModelManager.preCreateEntity(aspectModel);
             aspectModelManager.initializeEntity(aspectModel);
-//            aspectModelManager.initializeDigitalTwin(aspectModel);
-            aspectModel.initializeEntity();
         }
     }
 
@@ -252,7 +248,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 DigitalTwin preDigitalTwin = digitalTwinManager.getPreEntity(digitalTwin);
 
                 //替换线上孪生体管理器中的孪生体
-//                digitalTwinManager.startDigitalTwin(preDigitalTwin);
                 preDigitalTwin.startDigitalTwin();
                 digitalTwinManager.replaceEntity(preDigitalTwin);
 //                digitalTwinManager.cleanupDigitalTwin(originDigitalTwin);
@@ -327,8 +322,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         digitalTwin.setProcessCode(processCode);
         digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
-//        digitalTwinManager.initializeDigitalTwin(digitalTwin);
-//        digitalTwinManager.startDigitalTwin(digitalTwin);
         digitalTwin.startDigitalTwin();
     }
 
@@ -344,9 +337,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             aspectModel = aspectModelManager.fromDocument(aspectDefinition);
 
             aspectModelManager.createEntity(aspectModel);
-//            aspectModelManager.initializeEntity(aspectModel);
-//            aspectModelManager.initializeDigitalTwin(aspectModel);
-//            aspectModel.initializeSubscriptions();
         }
     }
 

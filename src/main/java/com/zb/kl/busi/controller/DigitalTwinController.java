@@ -35,10 +35,12 @@ public class DigitalTwinController {
         log.info("Create digitalTwin info = {}", JSON.toJSON(map));
 
         Object abilityId = map.get("abilityId");
-        Object processCode = map.get("processCode");
+        Object processCode = map.get("processCode") == null ? map.get("flowId") : map.get("processCode");
         Object twinId = map.get("twinId");
 
         if (null == abilityId || null == processCode || null == twinId) {
+            log.error("Lack Necessary Params !");
+
             return Response.failure("Lack Necessary Params !");
         }
 
