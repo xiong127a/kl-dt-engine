@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -10,8 +11,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.Response;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.*;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -20,6 +20,7 @@ import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.*;
+import com.zb.kl.kldtcommons.parser.DigitalSystemParser;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwinProperty;
@@ -55,6 +56,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private final BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
 
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
+
+    private final DigitalSystemParser digitalSystemParser;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -186,7 +189,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         digitalTwin.setProcessCode(processCode);
         digitalTwinManager.preCreateEntity(digitalTwin);
         digitalTwin.preInitializeEntity();
-        digitalTwinManager.initializeDigitalTwin(digitalTwin);
+//        digitalTwinManager.initializeDigitalTwin(digitalTwin);
+        digitalTwin.initializeDigitalTwin();
     }
 
     private void preBuildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) throws Exception {
@@ -203,7 +207,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             aspectModelManager.preCreateEntity(aspectModel);
             aspectModelManager.initializeEntity(aspectModel);
-            aspectModelManager.initializeDigitalTwin(aspectModel);
+//            aspectModelManager.initializeDigitalTwin(aspectModel);
+            aspectModel.initializeEntity();
         }
     }
 
@@ -231,7 +236,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 //销毁该数字模型关联适配器上的kafka消费者
                 DigitalTwin originDigitalTwin = digitalTwinManager.getEntity(digitalTwin);
 
-                TwinningDefinition originDefinition = originDigitalTwin.getTwinningDefinition();
+                 TwinningDefinition originDefinition = originDigitalTwin.getTwinningDefinition();
                 for (PropertyBindingDefinition propertyBinding : originDefinition.getPropertyBindings()) {
                     String digitalSystemId = propertyBinding.getDigitalSystemID();
 
@@ -247,8 +252,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 DigitalTwin preDigitalTwin = digitalTwinManager.getPreEntity(digitalTwin);
 
                 //替换线上孪生体管理器中的孪生体
-                digitalTwinManager.startDigitalTwin(preDigitalTwin);
+//                digitalTwinManager.startDigitalTwin(preDigitalTwin);
+                preDigitalTwin.startDigitalTwin();
                 digitalTwinManager.replaceEntity(preDigitalTwin);
+//                digitalTwinManager.cleanupDigitalTwin(originDigitalTwin);
+                originDigitalTwin.cleanupDigitalTwin();
 
                 twinningDefinition = preDigitalTwin.getTwinningDefinition();
 
@@ -269,9 +277,16 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "Pre update digital twin lack aspect model !, pre update digital twin = " + JSON.toJSONString(preDigitalTwin));
                     }
 
+                    AspectModel inputAspectModel = new AspectModel();
+                    inputAspectModel.setId(aspectId);
+
+                    AspectModel originAspectModel = aspectModelManager.getEntity(inputAspectModel);
                     AspectModel preAspectModel = twinProperty.get().getAspectModel();
                     //替换线上数字模型管理器中的数字模型
                     aspectModelManager.replaceEntity(preAspectModel);
+                    preAspectModel.initializeSubscriptions();
+//                    aspectModelManager.cleanupDigitalTwin(originAspectModel);
+                    originAspectModel.cleanupEntity();
 
                     //设置数字系统实例
                     String digitalSystemId = propertyBinding.getDigitalSystemID();
@@ -279,6 +294,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         digitalSystem.setId(digitalSystemId);
 
                         DigitalSystem preDigitalSystem = digitalSystemManager.getPreEntity(digitalSystem);
+                        DigitalSystem originDigitalSystem = digitalSystemManager.getEntity(digitalSystem);
 
                         preAspectModel.setDigitalTwin(preDigitalTwin);
                         preAspectModel.setDigitalTwinPropertyId(propertyBinding.getId());
@@ -286,6 +302,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                         //替换线上数字系统管理器中的数字系统实例
                         digitalSystemManager.replaceEntity(preDigitalSystem);
+//                        digitalSystemManager.cleanupDigitalTwin(originDigitalSystem);
+                        originDigitalSystem.cleanupEntity();
                     }
                 }
             }
@@ -309,8 +327,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         digitalTwin.setProcessCode(processCode);
         digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
-        digitalTwinManager.initializeDigitalTwin(digitalTwin);
-        digitalTwinManager.startDigitalTwin(digitalTwin);
+//        digitalTwinManager.initializeDigitalTwin(digitalTwin);
+//        digitalTwinManager.startDigitalTwin(digitalTwin);
+        digitalTwin.startDigitalTwin();
     }
 
     private void buildAspectModels(List<AspectDefinition> aspectDefinitions, TwinningDefinition twinningDefinition) throws Exception {
@@ -325,23 +344,48 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             aspectModel = aspectModelManager.fromDocument(aspectDefinition);
 
             aspectModelManager.createEntity(aspectModel);
-            aspectModelManager.initializeEntity(aspectModel);
-            aspectModelManager.initializeDigitalTwin(aspectModel);
+//            aspectModelManager.initializeEntity(aspectModel);
+//            aspectModelManager.initializeDigitalTwin(aspectModel);
+//            aspectModel.initializeSubscriptions();
         }
     }
 
     private void buildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) throws Exception {
         for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
-            DigitalSystem digitalSystem = new NoahDigitalSystem();
-            digitalSystem.setId(systemDefinition.getDigitalSystemData().getId());
+            DigitalSystem inputParam = new NoahDigitalSystem();
+            Map<String, Object> digitalSystemConnParam = systemDefinition.getDigitalSystemConnParam();
 
-            if (digitalSystemManager.hasEntity(digitalSystem)) {
+            Object id = digitalSystemConnParam.get("id");
+            Object dbType = digitalSystemConnParam.get("dbType");
+            Object connectionParams = digitalSystemConnParam.get("connectionParams");
+
+            if (null == id || null == dbType || null == connectionParams){
+                log.error("Digital system definition lack id or dbType or connectionParams !");
+
+                continue;
+            }
+
+            inputParam.setId(Convert.toStr(id));
+
+            if (digitalSystemManager.hasEntity(inputParam)) {
                 log.warn("digitalSystemManager already had this digitalSystem, definition = {}", systemDefinition);
 
                 continue;
             }
 
-            digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
+            String dbTypeStr = Convert.toStr(dbType);
+            DigitalSystemData digitalSystemData = new DigitalSystemData();
+
+            digitalSystemData.setDigitalSystemCode(dbTypeStr);
+            DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.getCacheMap().get(dbTypeStr);
+            String digitalSystemPath = digitalSystemDefinition.getSkeleton();
+            digitalSystemData.setDigitalSystemPath(digitalSystemPath);
+            digitalSystemData.setDigitalSystemConnectionPath(Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).newInstance().getTypeClass().getName());
+            digitalSystemData.setId(Convert.toStr(id));
+
+            systemDefinition.setDigitalSystemData(digitalSystemData);
+
+            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
             digitalSystemManager.createEntity(digitalSystem);
         }
     }

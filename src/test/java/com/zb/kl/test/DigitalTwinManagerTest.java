@@ -102,7 +102,8 @@ public class DigitalTwinManagerTest {
             AspectModel aspectModel = AspectModel.fromDocument(aspectDefinition);
             aspectModelManager.createEntity(aspectModel);
             aspectModelManager.initializeEntity(aspectModel);
-            aspectModelManager.initializeDigitalTwin(aspectModel);
+//            aspectModelManager.initializeDigitalTwin(aspectModel);
+            aspectModel.initializeEntity();
         }
 
         TwinningDefinition twin = objectMapper.convertValue(twinDefine.get("twin"), new TypeReference<TwinningDefinition>() {
@@ -112,6 +113,7 @@ public class DigitalTwinManagerTest {
         digitalTwin.setProcessCode("test");
         digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
-        digitalTwinManager.initializeDigitalTwin(digitalTwin);
+//        digitalTwinManager.initializeDigitalTwin(digitalTwin);
+        digitalTwin.initializeDigitalTwin();
     }
 }
