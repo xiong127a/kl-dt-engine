@@ -2,6 +2,7 @@ package com.zb.kl;
 
 
 import com.zb.kl.kldtcommons.entity.EventRouter;
+import com.zb.kl.kldtcommons.managers.ResourceManager;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -19,6 +20,9 @@ public class KlDtCommonsApplication {
         SpringApplication.run(KlDtCommonsApplication.class, args);
 
         EventRouter.getInstance().initialize();
+
+        /*TODO：Need revmove when refactor*/
+        ResourceManager.getInstance().initializeAllEntities();
 
 //        executeAspectModel();
 

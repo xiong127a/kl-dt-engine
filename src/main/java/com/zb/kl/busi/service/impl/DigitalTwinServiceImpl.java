@@ -20,7 +20,7 @@ import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.*;
-import com.zb.kl.kldtcommons.parser.DigitalSystemParser;
+import com.zb.kl.kldtcommons.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwinProperty;
@@ -32,9 +32,12 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import javax.annotation.Resource;
 
 /**
  * @date 2024/1/24 16:20
@@ -57,7 +60,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 
-    private final DigitalSystemParser digitalSystemParser;
+    @Resource
+    private final InternalDigitalSystemManager digitalSystemParser;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -367,7 +371,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             DigitalSystemData digitalSystemData = new DigitalSystemData();
 
             digitalSystemData.setDigitalSystemCode(dbTypeStr);
-            DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.getCacheMap().get(dbTypeStr);
+            DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(dbTypeStr);
             String digitalSystemPath = digitalSystemDefinition.getSkeleton();
             digitalSystemData.setDigitalSystemPath(digitalSystemPath);
             digitalSystemData.setDigitalSystemConnectionPath(Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).newInstance().getTypeClass().getName());
