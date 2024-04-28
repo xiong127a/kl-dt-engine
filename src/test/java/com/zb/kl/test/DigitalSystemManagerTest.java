@@ -1,7 +1,7 @@
 package com.zb.kl.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.KlDtCommonsApplication;
+import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
@@ -19,7 +19,7 @@ import org.springframework.test.context.junit4.SpringRunner;
  **/
 
 @RunWith(SpringRunner.class)
-@SpringBootTest(classes = KlDtCommonsApplication.class)
+@SpringBootTest(classes = KlDtEngineApplication.class)
 public class DigitalSystemManagerTest {
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 

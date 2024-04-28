@@ -77,3 +77,13 @@ minio:
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
   bucketName: digital-twin
+
+# zk注册中心
+zookeeper:
+  curator:
+    ip: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    sessionTimeOut: 50000
+    sleepMsBetweenRetry: 1000
+    maxRetries: 3
+    namespace: kl-dt-engine
+    connectionTimeoutMs: 50000

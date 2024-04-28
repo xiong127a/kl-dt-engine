@@ -11,13 +11,13 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
 /**
  * @author lenovo
  */
-@MapperScan(basePackages = {"com.zb.kl.busi.demo.mapper"})
+@MapperScan(basePackages = {"com.zb.kl.mapper"})
 @SpringBootApplication
 @EnableSwagger2
-public class KlDtCommonsApplication {
+public class KlDtEngineApplication {
 
     public static void main(String[] args) throws Exception {
-        SpringApplication.run(KlDtCommonsApplication.class, args);
+        SpringApplication.run(KlDtEngineApplication.class, args);
 
         EventRouter.getInstance().initialize();
 
@@ -27,6 +27,7 @@ public class KlDtCommonsApplication {
 //        executeAspectModel();
 
 //        executeDigitalTwin();
+        System.out.println("KlDtEngineApplication启动成功！");
     }
 
 

@@ -1,6 +1,6 @@
 package com.zb.kl.test;
 
-import com.zb.kl.KlDtCommonsApplication;
+import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -18,7 +18,7 @@ import java.util.Map;
  **/
 
 @RunWith(SpringRunner.class)//要导入的测试类
-@SpringBootTest(classes = KlDtCommonsApplication.class)//启动时需要加载的主类
+@SpringBootTest(classes = KlDtEngineApplication.class)//启动时需要加载的主类
 public class DigitalTwinJsonUtilTest {
 
     @Resource

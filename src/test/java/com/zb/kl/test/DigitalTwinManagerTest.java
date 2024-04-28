@@ -2,7 +2,7 @@ package com.zb.kl.test;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.KlDtCommonsApplication;
+import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
@@ -29,7 +29,7 @@ import java.util.Map;
  **/
 
 @RunWith(SpringRunner.class)
-@SpringBootTest(classes = KlDtCommonsApplication.class)
+@SpringBootTest(classes = KlDtEngineApplication.class)
 @Slf4j
 public class DigitalTwinManagerTest {
     @Resource
