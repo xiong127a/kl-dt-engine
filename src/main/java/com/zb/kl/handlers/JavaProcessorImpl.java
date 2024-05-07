@@ -115,7 +115,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
         method.setAccessible(true);
 
-        FieldDefinition result = serviceDefinition.getResults();
+        FieldDefinition result = serviceDefinition.getResult();
 
         if (null != result) {
             resultType = DataType.fromFriendlyName(result.getDataType());
