@@ -78,6 +78,11 @@ minio:
   secure: false
   bucketName: digital-twin
 
+# 数字线程相关
+digitaltwin:
+  # 网关地址
+  gatewayUrl: http://192.168.6.104:8081/kl-dt-gateway
+
 # zk注册中心
 zookeeper:
   curator:
