@@ -1,5 +1,7 @@
 package com.zb.kl.webservice;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +25,8 @@ import java.util.Map;
 public class DigitalTwinApiController {
     private final DigitalTwinApiService digitalTwinApiService;
 
+    private final ObjectMapper objectMapper;
+
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
     public Object invoke(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String dtName, @PathVariable("ServiceName") String serviceName) {
 
@@ -30,7 +34,11 @@ public class DigitalTwinApiController {
 
         Object result = digitalTwinApiService.invoke(params, dtName, serviceName);
 
-        log.info("DigitalTwinApiController invoke completed ! result = [{}]", result);
+        try {
+            log.info("DigitalTwinApiController invoke completed ! result = [{}]", objectMapper.writeValueAsString(result));
+        } catch (JsonProcessingException e) {
+            log.error("ObjectMapper writeValueAsString error !");
+        }
 
         return result;
     }

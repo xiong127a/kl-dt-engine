@@ -39,6 +39,8 @@ import java.util.Map;
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
+    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
     static {
         try {
             digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
@@ -65,9 +67,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setName(dtName);
-        inputParam.setCenter(String.valueOf(center));
+        inputParam.setAbility(String.valueOf(center));
 
-        BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", dtName);
@@ -88,12 +89,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             //获取数字系统孪生体实体id
             digitalSystemEntityId = RedisUtil.getValue(entityId);
         } else {
-            if (null == digitalTwinEntityMapper) {
-                log.error("digitalTwinEntityMapper is null !");
-
-                return Response.failure("Initialize digitalTwinEntityMapper error !");
-            }
-
             digitalSystemEntityId = digitalTwinEntityMapper.getDigitalSystemEntityId(entityId);
 
             RedisUtil.addValue(entityId, digitalSystemEntityId, Duration.ofDays(1));
@@ -112,6 +107,10 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 .digitalTwinName(dtName)
                 .build());
 
+        return executeService(params, serviceName, digitalTwin, digitalSystemEntityId);
+    }
+
+    private Object executeService(Map<String, Object> params, String serviceName, DigitalTwin digitalTwin, String digitalSystemEntityId) {
         try {
             ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceName);
 
@@ -119,7 +118,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             KVCollection kvCollection = new KVCollection();
             for (FieldDefinition fieldDefinition : fieldDefinitions) {
-
                 String param = fieldDefinition.getName();
                 Object value = params.get(param);
                 if (null == value) {
@@ -127,7 +125,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
 
                 if (null == value && fieldDefinition.isRequired()) {
-                    return Response.failure(String.format("Argument[%s] is required when invoke com.zb.kl.kldtcommons.service[%s] in Entity[%s].", param, serviceName, digitalSystemEntityId));
+                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceName, digitalSystemEntityId));
                 }
 
                 try {

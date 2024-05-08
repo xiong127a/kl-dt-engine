@@ -2,13 +2,13 @@ package com.zb.kl.busi.controller;
 
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSON;
-import com.zb.kl.busi.dto.RequestParamDto;
+import com.alibaba.fastjson.JSONObject;
+import com.zb.kl.busi.dto.ServiceExecuteDto;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Response;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,7 +36,7 @@ public class DigitalTwinController {
         log.info("Create digitalTwin info = {}", JSON.toJSON(map));
 
         Object abilityId = map.get("abilityId");
-        Object processCode = map.get("processCode") == null ? map.get("flowId") : map.get("processCode");
+        Object processCode = map.get("processCode");
         Object twinId = map.get("twinId");
 
         if (null == abilityId || null == processCode || null == twinId) {
@@ -45,7 +45,7 @@ public class DigitalTwinController {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("dolphin create digital twin, abilityId = [{}], processCode = [{}], modelId = [{}], ", abilityId, processCode, twinId);
+        log.info("dolphin create digital twin, abilityId = [{}], processCode = [{}], twinId = [{}], ", abilityId, processCode, twinId);
 
         Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
 
@@ -60,14 +60,15 @@ public class DigitalTwinController {
         Object processCode = map.get("processCode");
         Object twinId = map.get("twinId");
         Object abilityId = map.get("abilityId");
+        Object twinName = map.get("twinName");
 
-        if (null == processCode || null == twinId || null == abilityId) {
+        if (null == processCode || null == twinId || null == abilityId || null == twinName) {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("dolphin destroy digital twin, processCode = [{}], modelId = [{}], abilityId [{}]", processCode, twinId, abilityId);
+        log.info("dolphin destroy digital twin, processCode = [{}], twinId = [{}], abilityId [{}], twinName = [{}]", processCode, twinId, abilityId, twinName);
 
-        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
+        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(twinName));
 
         log.info("dolphin destroy digital twin finished, digital twin id = {} processCode = {} abilityId = {}", twinId, processCode, abilityId);
 
@@ -77,7 +78,6 @@ public class DigitalTwinController {
     @ApiOperation("销毁数字模型,待验证")
     @RequestMapping("/destroyAspectModel")
     public Response<Boolean> destroyAspectModel(String aspectModelId) {
-
         if (null == aspectModelId) {
             return Response.failure("Lack Necessary Params !");
         }
@@ -98,21 +98,21 @@ public class DigitalTwinController {
         Object twinId = map.get("twinId");
         Object abilityId = map.get("abilityId");
         Object status = map.get("status");
+        Object twinName = map.get("twinName");
 
-
-        if (null == processCode || null == twinId || null == abilityId || null == status) {
+        if (null == processCode || null == twinId || null == abilityId || null == status || null == twinName) {
             return Response.failure("Lack Necessary Params !");
         }
 
-        log.info("Dolphin updateStatus digital twin, processCode = [{}], modelId = [{}], abilityId = [{}], status = [{}] ", processCode, twinId, abilityId, status);
+        log.info("Dolphin updateStatus digital twin, processCode = [{}], twinId = [{}], abilityId = [{}], status = [{}], twinName = [{}]", processCode, twinId, abilityId, status, twinName);
 
-        boolean result = digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status));
+        boolean result = digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status), Convert.toStr(twinName));
 
         log.info("Dolphin updateStatus digital twin finished, result = [{}] !", result);
 
-        if (result){
+        if (result) {
             return Response.success("Dolphin updateStatus successful !");
-        }else {
+        } else {
             return Response.failure("Dolphin updateStatus failed !");
         }
     }
@@ -153,16 +153,16 @@ public class DigitalTwinController {
 
     /**
      * 执行孪生体方法
-     * @param requestParamDto
-     * 入参：{"method":"kunlun/dt/api/entity/ck_0508_01/Services/add_service01","twinId":"2f180a0512ab4eee8791a7255ad9977d_12771259453344","params":"{\"abilityId\":\"12771259453344\",\"entityId\":\"g\",\"input\":\"hello\"}","port":7667,"requestType":"POST"}
+     * @param serviceExecuteDto
+     * 入参：{"abilityId":12771259453344,"method":"/kunlun/dt/api/entity/ck_0508_01/Services/getAspectValues","params":"{\"abilityId\":\"12771259453344\",\"entityId\":\"g\",\"propertyName\":\"ck_0508_01_prop1\"}","port":7667,"processCode":1304960181056,"requestType":"POST","twinId":"2f180a0512ab4eee8791a7255ad9977d_12771259453344"}
      * @return
      */
-    @RequestMapping("/executeTwinbody")
+    @RequestMapping("/executeTwinBody")
     @ApiOperation("执行孪生体方法")
-    public Response<String> executeTwinbody(@RequestBody RequestParamDto requestParamDto) {
-        log.info("executeTwinbody info = {}", JSON.toJSON(requestParamDto));
+    public Response<JSONObject> executeTwinBody(@RequestBody ServiceExecuteDto serviceExecuteDto) {
+        log.info("serviceExecuteDto info = {}", JSON.toJSON(serviceExecuteDto));
 
-        return digitalTwinService.executeTwinbody(requestParamDto);
+        return digitalTwinService.executeTwinBody(serviceExecuteDto);
 
     }
 

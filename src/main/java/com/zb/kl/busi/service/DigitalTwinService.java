@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service;
 
-import com.zb.kl.busi.dto.RequestParamDto;
+import com.alibaba.fastjson.JSONObject;
+import com.zb.kl.busi.dto.ServiceExecuteDto;
 import com.zb.kl.kldtcommons.common.Response;
 
 import java.util.List;
@@ -30,9 +31,10 @@ public interface DigitalTwinService {
      * @param processCode 流程id
      * @param twinId 孪生体id
      * @param abilityId 能力中心id
+     * @param twinName 孪生体名称
      * @return
      */
-    boolean destroyDigitalTwin(String processCode, String twinId, String abilityId);
+    boolean destroyDigitalTwin(String processCode, String twinId, String abilityId, String twinName);
 
     /**
      * 下线孪生体,孪生体状态改为不可用
@@ -41,9 +43,10 @@ public interface DigitalTwinService {
      * @param twinId 孪生体id
      * @param abilityId 能力中心
      * @param status 状态:1-可用;2-不可用
+     * @param twinName 孪生体名称
      * @return
      */
-    boolean updateStatus(String processCode, String twinId, String abilityId,String status);
+    boolean updateStatus(String processCode, String twinId, String abilityId, String status, String twinName);
 
     /**
      * 根据数字模型id销毁数字模型
@@ -71,9 +74,9 @@ public interface DigitalTwinService {
 
     /**
      * 执行孪生体方法
-     * @param requestParamDto
+     * @param serviceExecuteDto
      * @return
      */
-    Response<String> executeTwinbody(RequestParamDto requestParamDto);
+    Response<JSONObject> executeTwinBody(ServiceExecuteDto serviceExecuteDto);
 
 }
