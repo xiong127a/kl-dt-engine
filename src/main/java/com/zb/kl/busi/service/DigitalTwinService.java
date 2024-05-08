@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service;
 
+import com.zb.kl.busi.dto.RequestParamDto;
 import com.zb.kl.kldtcommons.common.Response;
 
 import java.util.List;
@@ -67,4 +68,12 @@ public interface DigitalTwinService {
      * @return
      */
     boolean activeDigitalTwin(List<Map<String, Object>> digitalTwinList);
+
+    /**
+     * 执行孪生体方法
+     * @param requestParamDto
+     * @return
+     */
+    Response<String> executeTwinbody(RequestParamDto requestParamDto);
+
 }

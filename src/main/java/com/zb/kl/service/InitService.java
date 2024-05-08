@@ -39,23 +39,30 @@ public class InitService {
         this.delGatewayTwinRela();
 
         this.recoverDigitalTwinEntityIds();
+
+        //引擎重启后恢复创建的孪生体服务
+        //this.recoverDigitalService();
     }
 
     /**
      * 删除网关和孪生体关联关系
      */
     void delGatewayTwinRela() {
+        //孪生体id
         RedisUtil.delete(Constant.DIGITAL_TWIN_CREATED);
 
+        //孪生体实体id
         RedisUtil.delete(Constant.DIGITAL_TWIN_ENTITY_ID);
 
-        RedisUtil.delPrefix(Constant.DT_GATEWAY_CLUSTER);
-
+        //孪生体更新时刘成使用的数据
         RedisUtil.delPrefix(Constant.DIGITAL_TWIN_UPDATE);
 
-//        RedisUtil.delPrefix(Constant.DIGITAL_TWIN_ENTITY_PRE);
+        //RedisUtil.delPrefix(Constant.DIGITAL_TWIN_ENTITY_PRE);
     }
 
+    /**
+     * 恢复孪生体实体id
+     */
     void recoverDigitalTwinEntityIds() {
         List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntityIds();
 
@@ -64,6 +71,13 @@ public class InitService {
                 RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, digitalTwinEntity.getDigitalTwinEntityId());
             }
         }
+    }
+
+    /**
+     * 引擎重启后恢复创建的孪生体服务
+     */
+    private void recoverDigitalService() {
+
     }
 
 }

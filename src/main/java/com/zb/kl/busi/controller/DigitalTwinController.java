@@ -2,6 +2,7 @@ package com.zb.kl.busi.controller;
 
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSON;
+import com.zb.kl.busi.dto.RequestParamDto;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Response;
 import io.swagger.annotations.ApiOperation;
@@ -149,4 +150,20 @@ public class DigitalTwinController {
         }
     }
     /****更新结束****/
+
+    /**
+     * 执行孪生体方法
+     * @param requestParamDto
+     * 入参：{"method":"kunlun/dt/api/entity/ck_0508_01/Services/add_service01","twinId":"2f180a0512ab4eee8791a7255ad9977d_12771259453344","params":"{\"abilityId\":\"12771259453344\",\"entityId\":\"g\",\"input\":\"hello\"}","port":7667,"requestType":"POST"}
+     * @return
+     */
+    @RequestMapping("/executeTwinbody")
+    @ApiOperation("执行孪生体方法")
+    public Response<String> executeTwinbody(@RequestBody RequestParamDto requestParamDto) {
+        log.info("executeTwinbody info = {}", JSON.toJSON(requestParamDto));
+
+        return digitalTwinService.executeTwinbody(requestParamDto);
+
+    }
+
 }

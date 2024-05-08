@@ -3,9 +3,12 @@ package com.zb.kl.busi.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.busi.dto.RequestParamDto;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.Response;
@@ -25,10 +28,12 @@ import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.mapper.DigitalTwinMapper;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +58,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private final ObjectMapper objectMapper;
 
     private final DigitalTwinJsonUtil twinJsonUtil;
+    private final DigitalTwinMapper digitalTwinMapper;
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
@@ -62,6 +68,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Resource
     private final InternalDigitalSystemManager digitalSystemParser;
+    @Value("${digitaltwin.gatewayUrl}")
+    private String gatewayUrl;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -459,4 +467,36 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
     }
+
+    /**
+     * 执行孪生体方法
+     *
+     * @param requestParamDto
+     * @return
+     */
+    @Override
+    public Response<String> executeTwinbody(RequestParamDto requestParamDto) {
+        String resultStr = null;
+        try {
+            String twinId = requestParamDto.getTwinId();
+            //通过twin尖查询已上线的数字线程code
+            List<Long> processCodeList = digitalTwinMapper.getRunningProcessCodeByTwinId(twinId);
+            if (CollUtil.isEmpty(processCodeList)) {
+                return Response.failure("没有使用该孪生体节点且已上线的数字线程,twinId=" + twinId);
+            }
+            /**
+             *  一个孪生体可能在多个数字线程中编排，查询出后取一条数字线程code进行网关调用
+             */
+            requestParamDto.setProcessCode(processCodeList.get(0));
+            String url = gatewayUrl + "/gateway/invoke";
+            log.info("通过网关调用孪生体执行引擎服务开始,url={},入参={}", url, JSON.toJSON(requestParamDto));
+            resultStr = HttpUtil.post(url, JSON.toJSONString(requestParamDto));
+            JSONObject resultObj = JSONObject.parseObject(resultStr);
+            log.info("通过网关调用孪生体执行引擎服务结束,出参={}", resultObj);
+            return Response.success(resultStr);
+        } catch (Exception e) {
+            return Response.failure("执行失败,原因为：" + resultStr);
+        }
+    }
+
 }
