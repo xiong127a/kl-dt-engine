@@ -520,20 +520,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             /*
              *  一个孪生体可能在多个数字线程中编排，查询出后取一条数字线程code进行网关调用
              */
-            Map<String, Object> engineParams = serviceExecuteDto.getEngineParams();
-            engineParams.put("abilityId",serviceExecuteDto.getAbilityId());
-            engineParams.put("entityId", serviceExecuteDto.getEntityId());
-            String method = "/kunlun/dt/api/entity/" + serviceExecuteDto.getTwinName() + "/Services/" + serviceExecuteDto.getServiceName();
-
-            RequestParamDto requestParamDto = RequestParamDto.builder()
-                    .processCode(processCodeList.get(0))
-                    .abilityId(serviceExecuteDto.getAbilityId())
-                    .twinId(serviceExecuteDto.getTwinId())
-                    .port("7667")
-                    .requestType("POST")
-                    .method(method)
-                    .params(JSON.toJSONString(serviceExecuteDto.getEngineParams()))
-                    .build();
+            RequestParamDto requestParamDto = getRequestParamDto(serviceExecuteDto, processCodeList);
 
             String url = gatewayUrl + "/gateway/invoke";
             log.info("通过网关调用孪生体执行引擎服务开始,url={},入参={}", url, JSON.toJSON(requestParamDto));
@@ -565,5 +552,22 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         } catch (Exception e) {
             return Response.failure("执行失败,原因为：" + resultStr);
         }
+    }
+
+    private RequestParamDto getRequestParamDto(ServiceExecuteDto serviceExecuteDto, List<Long> processCodeList) {
+        Map<String, Object> engineParams = serviceExecuteDto.getEngineParams();
+        engineParams.put("abilityId", serviceExecuteDto.getAbilityId());
+        engineParams.put("entityId", serviceExecuteDto.getEntityId());
+        String method = "/kunlun/dt/api/entity/" + serviceExecuteDto.getTwinName() + "/Services/" + serviceExecuteDto.getServiceName();
+
+        return RequestParamDto.builder()
+                .processCode(processCodeList.get(0))
+                .abilityId(serviceExecuteDto.getAbilityId())
+                .twinId(serviceExecuteDto.getTwinId())
+                .port("7667")
+                .requestType("POST")
+                .method(method)
+                .params(JSON.toJSONString(serviceExecuteDto.getEngineParams()))
+                .build();
     }
 }

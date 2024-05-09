@@ -106,7 +106,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
         }
         if (null == method || !isFunded) {
 
-            throw new Exception("Unable to bind com.zb.kl.kldtcommons.service [" + serviceName + "] to method on class [" + clazz.getName() + "]");
+            throw new Exception("Unable to bind service [" + serviceName + "] to method on class [" + clazz.getName() + "]");
         }
     }
 
@@ -243,13 +243,13 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
             retObj = method.invoke(serviceProvider, argList);
         } catch (InvocationTargetException eInvoke) {
-            LOG.error("java com.zb.kl.kldtcommons.service handler execution failed.", eInvoke);
+            LOG.error("java service handler execution failed.", eInvoke);
 
             Throwable cause = eInvoke.getCause();
             if (cause instanceof NoClassDefFoundError || cause instanceof IllegalAccessError
                     || cause instanceof VerifyError || cause instanceof NoSuchMethodError
                     || cause instanceof NullPointerException) {
-                LOG.error("java com.zb.kl.kldtcommons.service handler execution failed.", eInvoke);
+                LOG.error("java service handler execution failed.", eInvoke);
             }
 
             if (cause instanceof Exception) {
