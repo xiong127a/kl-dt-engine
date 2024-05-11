@@ -41,7 +41,7 @@ digitaltwin:
 # zk注册中心
 zookeeper:
   curator:
-    ip: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    ip: zk1:2181,zk2:2181,zk3:2181
     sessionTimeOut: 50000
     sleepMsBetweenRetry: 1000
     maxRetries: 3
