@@ -474,7 +474,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(digitalTwinInputParam);
 
         if (null != digitalTwin && String.valueOf(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode()).equals(status)) {
-            digitalTwin.setStatus(DigitalTwinStatus.DISABLE.getCode());
+            digitalTwin.stopDigitalTwin();
 
             return true;
         } else {

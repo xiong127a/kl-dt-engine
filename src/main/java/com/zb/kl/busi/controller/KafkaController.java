@@ -1,6 +1,7 @@
 package com.zb.kl.busi.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+
 
 /**
  * @date 2024/3/13 17:31
@@ -27,12 +29,24 @@ public class KafkaController {
 
     @RequestMapping("/sendMsg/{topic}")
     @ResponseBody
-    public String sendMsg(@PathVariable("topic") String topic, @RequestBody List<Map<String, Object>> list) throws JsonProcessingException {
-        kafkaTemplate.send(topic, objectMapper.writeValueAsString(list));
+    public String sendMsg(@PathVariable("topic") String topic, @RequestParam("content") String content) throws JsonProcessingException {
+        List<Map<String, Object>> mapList = objectMapper.readValue(content, new TypeReference<List<Map<String, Object>>>() {
+        });
+
+        kafkaTemplate.send(topic, objectMapper.writeValueAsString(mapList));
 
         log.info("send successful !");
 
         return "send successful !";
     }
 
+    @RequestMapping("/sendMsg2/{topic}")
+    @ResponseBody
+    public String sendMsg2(@PathVariable("topic") String topic, @RequestBody List<Map<String, Object>> list) throws JsonProcessingException {
+        kafkaTemplate.send(topic, objectMapper.writeValueAsString(list));
+
+        log.info("send successful !");
+
+        return "send successful !";
+    }
 }
