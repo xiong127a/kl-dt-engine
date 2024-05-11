@@ -100,11 +100,11 @@ public class DigitalTwinController {
         Object status = map.get("status");
         Object twinName = map.get("twinName");
 
-        if (null == processCode || null == twinId || null == abilityId || null == status || null == twinName) {
-            return Response.failure("Lack Necessary Params !");
-        }
-
         log.info("Dolphin updateStatus digital twin, processCode = [{}], twinId = [{}], abilityId = [{}], status = [{}], twinName = [{}]", processCode, twinId, abilityId, status, twinName);
+
+        if (null == processCode || null == twinId || null == abilityId || null == status || null == twinName) {
+            return Response.failure(String.format("Lack necessary params processCode = [%s], twinId = [%s], abilityId = [%s], status = [%s], twinName = [%s]!", processCode, twinId, abilityId, status, twinName));
+        }
 
         boolean result = digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status), Convert.toStr(twinName));
 
