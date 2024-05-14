@@ -1,16 +1,20 @@
 package com.zb.kl.service;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
+import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.Response;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.util.NetUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
-import java.util.List;
+import java.util.*;
 
 /**
  * 初始化方法
@@ -18,8 +22,11 @@ import java.util.List;
 @Slf4j
 @Service
 public class InitService {
+
     @Resource
-    private RedisUtil redisUtil;
+    RedisUtil redisUtil;
+    @Resource
+    private DigitalTwinService digitalTwinService;
 
     private static DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
@@ -36,12 +43,12 @@ public class InitService {
      */
     @PostConstruct
     public void initSettings() {
-        this.delGatewayTwinRela();
+        //this.delGatewayTwinRela();
 
-        this.recoverDigitalTwinEntityIds();
+        //this.recoverDigitalTwinEntityIds();
 
         //引擎重启后恢复创建的孪生体服务
-        //this.recoverDigitalService();
+        this.recoverDigitalService();
     }
 
     /**
@@ -75,8 +82,42 @@ public class InitService {
 
     /**
      * 引擎重启后恢复创建的孪生体服务
+     * key: gateway:twinIp:【abilityId】_【processCode】
+     * hashKey: twinId
+     * value：ip
      */
     private void recoverDigitalService() {
+        String prefixKey = "gateway:twinIp:*";
+        Set<String> hashKeys = RedisUtil.scan(prefixKey);
+        for (String hashKey : hashKeys) {
+            try {
+                Map<Object, Object> hashValues = RedisUtil.getHashEntries(hashKey);
+                String abilityIdProcessCode = hashKey.replace("gateway:twinIp:", "");
+                String[] keyArr = abilityIdProcessCode.split("_");
+                String abilityId = keyArr[0];
+                String processCode = keyArr[1];
+                for (Map.Entry<Object, Object> entry : hashValues.entrySet()) {
+                    String twinId = (String) entry.getKey();
+                    String ip = (String) entry.getValue();
+                    //本机IP
+                    String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
+                    //初始化当前服务器上的孪生体服务
+                    if (ip.equalsIgnoreCase(hostIp)){
+                        /*String url = "http://" + ip + ":7667/kunlun/digitalTwin/create";
+                        Map methodParam = new HashMap();
+                        methodParam.put("abilityId", abilityId);
+                        methodParam.put("processCode", processCode);
+                        methodParam.put("twinId", twinId);
+                        log.info("初始化孪生体服务开始,url={},入参={}", url, JSON.toJSON(methodParam));
+                        String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
+                        System.out.println(resultStr);*/
+                        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
+                    }
+                }
+            } catch (Exception e) {
+                log.error("recoverDigitalService异常,e={}", e);
+            }
+        }
 
     }
 
