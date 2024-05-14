@@ -43,7 +43,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     static {
         try {
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
+            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             log.error("Initialize digitalTwinEntityMapper error !");
         }
@@ -133,8 +133,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 } catch (Exception e) {
                     log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", digitalSystemEntityId, serviceName, e);
 
-                    if (e instanceof StatusCodeException) {
-                        StatusCodeException sce = (StatusCodeException) e;
+                    if (e instanceof StatusCodeException sce) {
                         return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
                     }
 

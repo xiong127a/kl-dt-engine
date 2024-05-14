@@ -8,12 +8,6 @@ spring:
           username: root
           password: Jd2019
 
-    redis:
-      host: 192.168.5.41
-      port: 6379
-      password:
-
-
   kafka:
     bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
     producer:

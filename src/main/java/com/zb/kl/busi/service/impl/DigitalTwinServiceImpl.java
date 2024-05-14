@@ -75,17 +75,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     public Response<Object> createDigitalTwin(String processCode, String twinId, String abilityId) {
         String uniquerId = getUniquerId(abilityId, processCode, twinId);
 
-        boolean created = RedisUtil.isMember(Constant.DIGITAL_TWIN_CREATED, uniquerId);
-
-        if (created) {
-            log.warn("AbilityId [{}] ProcessCode [{}] TwinId [{}] Already Exist !", abilityId, processCode, twinId);
-
-            return Response.failure("AbilityId [" + abilityId + "] ProcessCode [" + processCode + "] TwinId [" + twinId + "] Already Exist !");
-        }
-
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
-
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+
         if (!twinId.equals(twinningDefinition.getId())) {
             log.error("Transfer twinId with define twinId is different ! Transfer TwinId [{}] define TwinId [{}]", twinId, twinningDefinition.getId());
 
@@ -474,7 +466,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(digitalTwinInputParam);
 
         if (null != digitalTwin && String.valueOf(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode()).equals(status)) {
-            digitalTwin.stopDigitalTwin();
+            digitalTwin.offLineDigitalTwin();
 
             return true;
         } else {

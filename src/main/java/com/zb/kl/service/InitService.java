@@ -25,7 +25,7 @@ public class InitService {
 
     static {
         try {
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
+            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             log.error("Initialize digitalTwinEntityMapper error !");
         }
