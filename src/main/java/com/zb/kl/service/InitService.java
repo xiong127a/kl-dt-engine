@@ -112,6 +112,7 @@ public class InitService {
                         String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
                         System.out.println(resultStr);*/
                         Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
+                        log.info("孪生体{}服务恢复完成", twinId);
                     }
                 }
             } catch (Exception e) {
