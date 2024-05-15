@@ -91,7 +91,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twin);
         if (null != digitalTwin && null != digitalTwin.getId()) {
-            digitalTwin.startDigitalTwin();
+            digitalTwin.onLineDigitalTwin();
 
             log.info("Digital twin enabled completed !");
 

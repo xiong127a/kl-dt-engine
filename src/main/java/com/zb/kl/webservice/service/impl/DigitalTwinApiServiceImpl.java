@@ -52,17 +52,11 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     @Override
     public Object invoke(Map<String, Object> params, String dtName, String serviceName) {
         Object entityIdObj = params.get("entityId");
-        if (null == entityIdObj) {
+        Object center = params.get("abilityId");
+        if (null == entityIdObj || null == center) {
             log.error("Lack entityId info !");
 
-            return Response.failure("Lack entityId info !");
-        }
-
-        Object center = params.get("abilityId");
-        if (null == center) {
-            log.error("Lack abilityId !");
-
-            return Response.failure("Lack abilityId !");
+            return Response.failure("Lack entityId or abilityId !");
         }
 
         DigitalTwin inputParam = new DigitalTwin();
