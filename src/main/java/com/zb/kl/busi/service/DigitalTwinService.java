@@ -71,12 +71,4 @@ public interface DigitalTwinService {
      * @return
      */
     boolean activeDigitalTwin(List<Map<String, Object>> digitalTwinList);
-
-    /**
-     * 执行孪生体方法
-     * @param serviceExecuteDto
-     * @return
-     */
-    Response<JSONObject> executeTwinBody(ServiceExecuteDto serviceExecuteDto);
-
 }

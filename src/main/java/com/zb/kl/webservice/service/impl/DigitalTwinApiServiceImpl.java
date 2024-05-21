@@ -52,16 +52,16 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     @Override
     public Object invoke(Map<String, Object> params, String dtName, String serviceName) {
         Object entityIdObj = params.get("entityId");
-        Object center = params.get("abilityId");
-        if (null == entityIdObj || null == center) {
+        Object abilityId = params.get("abilityId");
+        if (null == entityIdObj || null == abilityId) {
             log.error("Lack entityId info !");
 
-            return Response.failure("Lack entityId or abilityId !");
+            return Response.failure("Lack abilityId or abilityId !");
         }
 
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setName(dtName);
-        inputParam.setAbility(String.valueOf(center));
+        inputParam.setAbilityCenterCode(String.valueOf(abilityId));
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
         if (null == digitalTwin) {
@@ -96,16 +96,17 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return Response.failure(String.format("No have this [%s] entityId !", entityId));
         }
 
-        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .entityId(digitalSystemEntityId)
-                .digitalTwinName(dtName)
-                .build());
-
         return executeService(params, serviceName, digitalTwin, digitalSystemEntityId);
     }
 
     private Object executeService(Map<String, Object> params, String serviceName, DigitalTwin digitalTwin, String digitalSystemEntityId) {
         try {
+            ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                    .entityId(digitalSystemEntityId)
+                    .digitalTwinName(digitalTwin.getName())
+                    .abilityCenterCode(digitalTwin.getAbilityCenterCode())
+                    .build());
+
             ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceName);
 
             List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();

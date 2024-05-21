@@ -57,7 +57,7 @@ public class DigitalTwinJsonUtil {
         String str = new String(IoUtil.readBytes(inputStream));
 
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            return objectMapper.readValue(str, new TypeReference<>() {
             });
         } catch (JsonProcessingException e) {
             log.error("Pares json error !", e);

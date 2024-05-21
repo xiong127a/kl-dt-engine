@@ -237,7 +237,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
             }
         }
 
-        Object retObj;
+        Object retObj = null;
         try {
             LOG.info("ServiceProvider:[{}], methodName:[{}],parameterNames:[{}], params[{}], argList:[{}]", serviceProvider, method.getName(), parameterNames, params, argList);
 
@@ -257,6 +257,8 @@ public final class JavaProcessorImpl implements JavaProcessor {
             }
 
             throw new Exception(cause.getMessage());
+        } catch (Exception e) {
+            LOG.error("Method execute error !", e);
         }
 
         if (retObj == null) {

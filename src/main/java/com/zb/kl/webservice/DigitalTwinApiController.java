@@ -27,6 +27,19 @@ public class DigitalTwinApiController {
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * path: /digitalTwinName/serviceName
+     *
+     * {
+     *     "entityId": "demo_twin202405101016",
+     *     "abilityId" : "12771259453344"
+     * }
+     *
+     * @param params
+     * @param dtName
+     * @param serviceName
+     * @return
+     */
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
     public Object invoke(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String dtName, @PathVariable("ServiceName") String serviceName) {
 

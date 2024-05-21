@@ -154,20 +154,4 @@ public class DigitalTwinController {
         }
     }
     /****更新结束****/
-
-    /**
-     * 执行孪生体方法
-     * @param serviceExecuteDto
-     * 入参：{"abilityId":12771259453344,"method":"/kunlun/dt/api/entity/ck_0508_01/Services/getAspectValues","params":"{\"abilityId\":\"12771259453344\",\"entityId\":\"g\",\"propertyName\":\"ck_0508_01_prop1\"}","port":7667,"processCode":1304960181056,"requestType":"POST","twinId":"2f180a0512ab4eee8791a7255ad9977d_12771259453344"}
-     * @return
-     */
-    @RequestMapping("/executeTwinBody")
-    @ApiOperation("执行孪生体方法")
-    public Response<JSONObject> executeTwinBody(@RequestBody ServiceExecuteDto serviceExecuteDto) {
-        log.info("serviceExecuteDto info = {}", JSON.toJSON(serviceExecuteDto));
-
-        return digitalTwinService.executeTwinBody(serviceExecuteDto);
-
-    }
-
 }

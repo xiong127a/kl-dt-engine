@@ -3,12 +3,9 @@ package com.zb.kl.busi.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpUtil;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.busi.dto.ServiceExecuteDto;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.Response;
@@ -17,7 +14,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.digital_system.definition.*;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
-import com.zb.kl.kldtcommons.entity.dto.RequestParamDto;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.BaseManager;
@@ -78,6 +74,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
+        try {
+            RedisUtil.addValue("DEFINITION:CODE:" + twinningDefinition.getName(), objectMapper.writeValueAsString(twinningDefinition));
+        } catch (JsonProcessingException e) {
+            log.error("Serialize digitalTwinDefine error !", e);
+        }
+
         if (!twinId.equals(twinningDefinition.getId())) {
             log.error("Transfer twinId with define twinId is different ! Transfer TwinId [{}] define TwinId [{}]", twinId, twinningDefinition.getId());
 
@@ -85,7 +87,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
 
         DigitalTwin twin = new DigitalTwin();
-        twin.setAbility(abilityId);
+        twin.setAbilityCenterCode(abilityId);
         twin.setProcessCode(processCode);
         twin.setName(twinningDefinition.getName());
 
@@ -110,7 +112,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Nullable
     private Response<Object> build(String processCode, Map<String, Object> digitalTwinDefine, TwinningDefinition twinningDefinition) {
-        List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
+        List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<>() {
         });
         if (CollUtil.isNotEmpty(digitalSystemDefinitions)) {
             try {
@@ -122,7 +124,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             }
         }
 
-        List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
+        List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<>() {
         });
         if (CollUtil.isNotEmpty(aspectDefinitions)) {
             try {
@@ -243,9 +245,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     public boolean activeDigitalTwin(List<Map<String, Object>> digitalTwinList) {
         try {
             for (Map<String, Object> map : digitalTwinList) {
-                Object processCode = map.get("processCode") != null ? map.get("processCode") : map.get("flowId");
+                Object processCode = map.get("processCode");
                 Object twinName = map.get("twinName");
-                Object abilityId = map.get("abilityId") != null ? map.get("abilityId") : map.get("center");
+                Object abilityId = map.get("abilityId");
 
                 if (null == processCode || null == twinName || null == abilityId) {
                     log.error("Lack necessary require argument !");
@@ -254,7 +256,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 }
 
                 DigitalTwin digitalTwinInputParam = new DigitalTwin();
-                digitalTwinInputParam.setAbility(String.valueOf(abilityId));
+                digitalTwinInputParam.setAbilityCenterCode(String.valueOf(abilityId));
                 digitalTwinInputParam.setProcessCode(String.valueOf(processCode));
                 digitalTwinInputParam.setName(String.valueOf(twinName));
 
@@ -271,11 +273,18 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 DigitalTwin originDigitalTwin = digitalTwinManager.getEntity(digitalTwinInputParam);
                 destroyKafkaConsume(originDigitalTwin);
+                digitalTwinManager.deleteEntity(originDigitalTwin);
                 digitalTwinManager.cleanupEntity(originDigitalTwin);
 
                 digitalTwinManager.initializeEntity(preDigitalTwin);
                 preDigitalTwin.startDigitalTwin();
                 digitalTwinManager.replaceEntity(preDigitalTwin);
+
+                try {
+                    RedisUtil.addValue("DEFINITION:CODE:" + preDigitalTwin.getName(), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
+                } catch (JsonProcessingException e) {
+                    log.error("Serialize digitalTwinDefine error !", e);
+                }
             }
 
             return true;
@@ -431,7 +440,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setProcessCode(processCode);
         inputParam.setId(twinId);
-        inputParam.setAbility(abilityId);
+        inputParam.setAbilityCenterCode(abilityId);
         inputParam.setName(twinName);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
@@ -442,10 +451,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             return false;
         }
 
-        digitalTwinManager.cleanupEntity(digitalTwin);
-
         try {
-            digitalTwinManager.deleteEntity(inputParam);
+            digitalTwinManager.deleteEntity(digitalTwin);
+            digitalTwinManager.cleanupEntity(digitalTwin);
         } catch (Exception e) {
             log.error("Remove Digital twin from Manager failed!", e);
 
@@ -460,7 +468,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwin digitalTwinInputParam = new DigitalTwin();
         digitalTwinInputParam.setProcessCode(processCode);
         digitalTwinInputParam.setId(twinId);
-        digitalTwinInputParam.setAbility(abilityId);
+        digitalTwinInputParam.setAbilityCenterCode(abilityId);
         digitalTwinInputParam.setName(twinName);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(digitalTwinInputParam);
@@ -491,75 +499,5 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             return false;
         }
-    }
-
-    /**
-     * 执行孪生体方法
-     *
-     * @param serviceExecuteDto
-     * @return
-     */
-    @Override
-    public Response<JSONObject> executeTwinBody(ServiceExecuteDto serviceExecuteDto) {
-        String resultStr = null;
-        try {
-            String twinId = serviceExecuteDto.getTwinId();
-            //通过twin尖查询已上线的数字线程code
-            List<Long> processCodeList = digitalTwinMapper.getRunningProcessCodeByTwinId(twinId);
-            if (CollUtil.isEmpty(processCodeList)) {
-                return Response.failure("没有使用该孪生体节点且已上线的数字线程,twinId=" + twinId);
-            }
-            /*
-             *  一个孪生体可能在多个数字线程中编排，查询出后取一条数字线程code进行网关调用
-             */
-            RequestParamDto requestParamDto = getRequestParamDto(serviceExecuteDto, processCodeList);
-
-            String url = gatewayUrl + "/gateway/invoke";
-            log.info("通过网关调用孪生体执行引擎服务开始,url={},入参={}", url, JSON.toJSON(requestParamDto));
-            resultStr = HttpUtil.post(url, JSON.toJSONString(requestParamDto));
-            JSONObject resultObj = JSONObject.parseObject(resultStr);
-
-            log.info("通过网关调用孪生体执行引擎服务结束,出参={}", resultObj);
-
-            String failedMessage = "execute failed !";
-            //网关调用成功
-            if (Convert.toBool(resultObj.get("success"))){
-                Object gateDataObj = resultObj.get("data");
-
-                if (null != gateDataObj){
-                    JSONObject gatewayDataJSONObj = JSON.parseObject(Convert.toStr(gateDataObj));
-
-                    //网关调用引擎执行成功
-                    if (Response.COMMON_SUCCESS == Convert.toInt(gatewayDataJSONObj.get("code"))){
-                        Object engineDataObj = gatewayDataJSONObj.get("data");
-
-                        if (null != engineDataObj){
-                            return Response.success(JSONObject.parseObject(Convert.toStr(engineDataObj)));
-                        }
-                    }
-                }
-            }
-
-            return Response.failure(failedMessage);
-        } catch (Exception e) {
-            return Response.failure("执行失败,原因为：" + resultStr);
-        }
-    }
-
-    private RequestParamDto getRequestParamDto(ServiceExecuteDto serviceExecuteDto, List<Long> processCodeList) {
-        Map<String, Object> engineParams = serviceExecuteDto.getEngineParams();
-        engineParams.put("abilityId", serviceExecuteDto.getAbilityId());
-        engineParams.put("entityId", serviceExecuteDto.getEntityId());
-        String method = "/kunlun/dt/api/entity/" + serviceExecuteDto.getTwinName() + "/Services/" + serviceExecuteDto.getServiceName();
-
-        return RequestParamDto.builder()
-                .processCode(processCodeList.get(0))
-                .abilityId(serviceExecuteDto.getAbilityId())
-                .twinId(serviceExecuteDto.getTwinId())
-                .port("7667")
-                .requestType("POST")
-                .method(method)
-                .params(JSON.toJSONString(serviceExecuteDto.getEngineParams()))
-                .build();
     }
 }
