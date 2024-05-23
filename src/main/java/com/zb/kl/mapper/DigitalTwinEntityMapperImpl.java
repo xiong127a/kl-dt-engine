@@ -47,6 +47,11 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     }
 
     @Override
+    public void update(DigitalTwinEntity digitalTwinEntity) {
+        String sql = "update digital_twin_entity set where ";
+    }
+
+    @Override
     public String getDigitalSystemEntityId(String digitalTwinEntityId) {
         String sql = "SELECT digital_system_entity_id FROM `digital_twin_entity` where digital_twin_entity_id = '" + digitalTwinEntityId + "'";
 
