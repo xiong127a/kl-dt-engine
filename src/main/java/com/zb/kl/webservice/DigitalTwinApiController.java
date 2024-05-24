@@ -28,6 +28,8 @@ public class DigitalTwinApiController {
     private final ObjectMapper objectMapper;
 
     /**
+     * 执行孪生体实体服务接口
+     *
      * path: /digitalTwinName/serviceName
      *
      * {
@@ -41,14 +43,41 @@ public class DigitalTwinApiController {
      * @return
      */
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
-    public Object invoke(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String dtName, @PathVariable("ServiceName") String serviceName) {
+    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String dtName, @PathVariable("ServiceName") String serviceName) {
 
         log.info("DigitalTwin [{}] ServiceName [{}] Invoke Start", dtName, serviceName);
 
-        Object result = digitalTwinApiService.invoke(params, dtName, serviceName);
+        Object result = digitalTwinApiService.invokeDigitalTwinService(params, dtName, serviceName);
 
         try {
-            log.info("DigitalTwinApiController invoke completed ! result = [{}]", objectMapper.writeValueAsString(result));
+            log.info("DigitalTwinApiController invokeDigitalTwinService completed ! result = [{}]", objectMapper.writeValueAsString(result));
+        } catch (JsonProcessingException e) {
+            log.error("ObjectMapper writeValueAsString error !");
+        }
+
+        return result;
+    }
+
+    /**
+     * 执行资源服务接口
+     *
+     * path: /ResourceName/serviceName
+     *
+     * {}
+     *
+     * @param params
+     * @param resourceName
+     * @param serviceName
+     * @return
+     */
+    @PostMapping("/dt/api/resource/{Resource}/Services/{ServiceName}")
+    public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName, @PathVariable("ServiceName") String serviceName) {
+        log.info("Resources [{}] ServiceName [{}] Invoke Start", resourceName, serviceName);
+
+        Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceName);
+
+        try {
+            log.info("DigitalTwinApiController invokeResourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
         } catch (JsonProcessingException e) {
             log.error("ObjectMapper writeValueAsString error !");
         }

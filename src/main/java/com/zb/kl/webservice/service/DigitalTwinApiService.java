@@ -17,5 +17,15 @@ public interface DigitalTwinApiService {
      * @param serviceName
      * @return
      */
-    Object invoke(Map<String, Object> params, String dtName, String serviceName);
+    Object invokeDigitalTwinService(Map<String, Object> params, String dtName, String serviceName);
+
+    /**
+     * 执行资源服务
+     *
+     * @param params
+     * @param resourceName
+     * @param serviceName
+     * @return
+     */
+    Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceName);
 }
