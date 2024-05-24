@@ -5,6 +5,7 @@ import com.zb.kl.kldtcommons.join.trj.Trajectory;
 import com.zb.kl.kldtcommons.managers.ResourceManager;
 import com.zb.kl.kldtcommons.skeleton.ResourceModel;
 import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.*;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import org.json.JSONArray;
@@ -18,7 +19,7 @@ public class ResourceModelTest {
 
     private static final ResourceManager MANAGER = ResourceManager.getInstance();
 
-    public static void main(String[] args) throws JSONException {
+    public static void main(String[] args) throws Exception {
 
 //        relation();//位置关系
         joinedLocationTime();//轨迹接近计算
@@ -60,7 +61,7 @@ public class ResourceModelTest {
     }
 
 
-    private static void joinedLocationTime() throws JSONException {
+    private static void joinedLocationTime() throws Exception {
         MANAGER.initializeAllEntities();
 
         ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
@@ -81,7 +82,9 @@ public class ResourceModelTest {
             jsonObject.put("alt", coord.getAlt());
             jsonArray.put(jsonObject);
         }
-
+        BasicArray<JSONObject> basicArray = BasicArray.convertFromObject(
+                jsonArray, DataType.JSON, JSONObject.class
+        );
         JSONObject bStartPt = new JSONObject();
         bStartPt.put("x", 130);
         bStartPt.put("y", 35);
@@ -91,7 +94,7 @@ public class ResourceModelTest {
         Double joinedRadius = 5000.33;
         Double stepSize = 1000.33;
         KVCollection params = new KVCollection();
-        params.put("coords", new BasicJSONArray(jsonArray));
+        params.put("coords", basicArray);
         params.put("bStartPt", new BasicJSON(bStartPt));
         params.put("bTimeStamp", new BasicLong(timestamp));
         params.put("bSpeed", new BasicDouble(aSpeed));
