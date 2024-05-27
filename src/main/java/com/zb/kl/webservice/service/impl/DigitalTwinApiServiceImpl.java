@@ -56,9 +56,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         Object entityIdObj = params.get("entityId");
         Object abilityId = params.get("abilityId");
         if (null == entityIdObj || null == abilityId) {
-            log.error("Lack entityId info !");
+            log.error("Lack entityId or abilityId !");
 
-            return Response.failure("Lack abilityId or abilityId !");
+            return Response.failure("Lack entityId or abilityId !");
         }
 
         DigitalTwin inputParam = new DigitalTwin();
@@ -193,7 +193,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             } catch (Exception e) {
                 log.error("Execute EntityName [{}] ServiceName [{}] Error!", digitalSystemEntityId, serviceName);
 
-                return Response.failure("Execute ServiceName Error!").toJSON().toMap();
+                return Response.failure(String.format("Execute serviceName [%s] error !", serviceName)).toJSON().toMap();
             }
         } finally {
             ThreadLocalUtil.clear();

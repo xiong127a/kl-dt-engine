@@ -75,7 +75,7 @@ public class InitService {
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {
-                RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, digitalTwinEntity.getDigitalTwinEntityId());
+                RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, digitalTwinEntity.getEntityCode());
             }
         }
     }

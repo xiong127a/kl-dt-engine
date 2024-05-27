@@ -17,52 +17,60 @@ import java.util.Map;
  * @description 孪生体实体持久化接口
  **/
 public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
-    private static final JdbcTemplate jdbcTemplate;
+    private static final JdbcTemplate JDBC_TEMPLATE;
 
     static {
-        jdbcTemplate = new JdbcTemplate();
+        JDBC_TEMPLATE = new JdbcTemplate();
         MysqlDataSource mysqlDataSource = new MysqlDataSource();
         mysqlDataSource.setURL("jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8");
         mysqlDataSource.setUser("root");
         mysqlDataSource.setPassword("Jd2019");
         mysqlDataSource.setDatabaseName("kl-dt-models");
-        jdbcTemplate.setDataSource(mysqlDataSource);
+        JDBC_TEMPLATE.setDataSource(mysqlDataSource);
     }
 
     @Override
     public void save(DigitalTwinEntity digitalTwinEntity) {
-        String sql = "insert into digital_twin_entity (digital_twin_id, digital_twin_name, digital_twin_entity_id, digital_twin_entity_name, digital_twin_entity_show_name, capacity_center_id, digital_system_entity_id, digital_system_entity_column_name, digital_twin_prop_name, process_code) " +
-                " value ('" + digitalTwinEntity.getDigitalTwinId() + "',"
-                + "'" + digitalTwinEntity.getDigitalTwinName() + "',"
-                + "'" + digitalTwinEntity.getDigitalTwinEntityId() + "',"
-                + "'" + digitalTwinEntity.getDigitalTwinEntityName() + "',"
-                + "'" + digitalTwinEntity.getDigitalTwinEntityShowName() + "',"
-                + "'" + digitalTwinEntity.getCapacityCenterId() + "',"
+        String sql = "insert into digital_twin_entity_bak (id, entity_code, entity_name, twin_id, twin_code, twin_name, process_code, digital_system_entity_id, " +
+                "digital_system_entity_column_name, twin_prop_name, capacity_center_code, generate_type, description) " +
+                " value ('" + digitalTwinEntity.getId() + "',"
+                + "'" + digitalTwinEntity.getEntityCode() + "',"
+                + "'" + digitalTwinEntity.getEntityName() + "',"
+                + "'" + digitalTwinEntity.getTwinId() + "',"
+                + "'" + digitalTwinEntity.getTwinCode() + "',"
+                + "'" + digitalTwinEntity.getTwinName() + "',"
+                + "'" + digitalTwinEntity.getProcessCode() + "',"
                 + "'" + digitalTwinEntity.getDigitalSystemEntityId() + "',"
                 + "'" + digitalTwinEntity.getDigitalSystemEntityColumnName() + "',"
-                + "'" + digitalTwinEntity.getDigitalTwinPropName() + "',"
-                + "'" + digitalTwinEntity.getProcessCode() + "')";
+                + "'" + digitalTwinEntity.getTwinPropName() + "',"
+                + "'" + digitalTwinEntity.getCapacityCenterCode() + "',"
+                + "'" + digitalTwinEntity.getGenerateType() + "',"
+                + "'" + digitalTwinEntity.getDescription() + "')";
 
-        jdbcTemplate.execute(sql);
+        JDBC_TEMPLATE.execute(sql);
     }
 
     @Override
     public void update(DigitalTwinEntity digitalTwinEntity) {
-        String sql = "update digital_twin_entity set where ";
+        String sql = "update digital_twin_entity_bak set entity_name = '" + digitalTwinEntity.getEntityName() + "', " +
+                "description = '" + digitalTwinEntity.getDescription() + "' " +
+                "where id = '" + digitalTwinEntity.getId() + "'";
+
+        JDBC_TEMPLATE.execute(sql);
     }
 
     @Override
     public String getDigitalSystemEntityId(String digitalTwinEntityId) {
-        String sql = "SELECT digital_system_entity_id FROM `digital_twin_entity` where digital_twin_entity_id = '" + digitalTwinEntityId + "'";
+        String sql = "SELECT digital_system_entity_id FROM `digital_twin_entity_bak` where `entity_code` = '" + digitalTwinEntityId + "'";
 
-        return jdbcTemplate.queryForObject(sql,String.class);
+        return JDBC_TEMPLATE.queryForObject(sql, String.class);
     }
 
     @Override
     public List<DigitalTwinEntity> listDigitalSystemEntityIds() {
         String sql = "SELECT * FROM `digital_twin_entity`";
 
-        List<Map<String, Object>> mapList = jdbcTemplate.queryForList(sql);
+        List<Map<String, Object>> mapList = JDBC_TEMPLATE.queryForList(sql);
         return BeanUtil.copyToList(mapList, DigitalTwinEntity.class);
     }
 
