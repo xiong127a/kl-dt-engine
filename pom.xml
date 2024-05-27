@@ -66,7 +66,29 @@
 
         <dependency>
             <groupId>com.zb.kl</groupId>
-            <artifactId>kl-dt-commons</artifactId>
+            <artifactId>kl-dt-connector-noah</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.logging.log4j</groupId>
+                    <artifactId>log4j-slf4j-impl</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-connector-mysql</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.logging.log4j</groupId>
+                    <artifactId>log4j-slf4j-impl</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-connector-kafka</artifactId>
             <version>0.0.1-SNAPSHOT</version>
             <exclusions>
                 <exclusion>
@@ -114,25 +136,25 @@
             <artifactId>mysql-connector-java</artifactId>
             <version>8.0.28</version>
         </dependency>
-       <!-- <dependency>
-            <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-boot-starter</artifactId>
-            <version>${mybatis-plus.version}</version>
-            <exclusions>
-                <exclusion>
-                    <artifactId>jsqlparser</artifactId>
-                    <groupId>com.github.jsqlparser</groupId>
-                </exclusion>
-                <exclusion>
-                    <artifactId>mybatis</artifactId>
-                    <groupId>org.mybatis</groupId>
-                </exclusion>
-                <exclusion>
-                    <artifactId>mybatis-spring</artifactId>
-                    <groupId>org.mybatis</groupId>
-                </exclusion>
-            </exclusions>
-        </dependency>-->
+        <!-- <dependency>
+             <groupId>com.baomidou</groupId>
+             <artifactId>mybatis-plus-boot-starter</artifactId>
+             <version>${mybatis-plus.version}</version>
+             <exclusions>
+                 <exclusion>
+                     <artifactId>jsqlparser</artifactId>
+                     <groupId>com.github.jsqlparser</groupId>
+                 </exclusion>
+                 <exclusion>
+                     <artifactId>mybatis</artifactId>
+                     <groupId>org.mybatis</groupId>
+                 </exclusion>
+                 <exclusion>
+                     <artifactId>mybatis-spring</artifactId>
+                     <groupId>org.mybatis</groupId>
+                 </exclusion>
+             </exclusions>
+         </dependency>-->
         <dependency>
             <groupId>com.github.pagehelper</groupId>
             <artifactId>pagehelper-spring-boot-starter</artifactId>
@@ -233,9 +255,9 @@
         </dependency>
 
         <dependency>
-          <groupId>com.sun.corba</groupId>
-          <artifactId>glassfish-corba-omgapi</artifactId>
-          <version>3.2.0-b005</version>
+            <groupId>com.sun.corba</groupId>
+            <artifactId>glassfish-corba-omgapi</artifactId>
+            <version>3.2.0-b005</version>
         </dependency>
     </dependencies>
 
@@ -244,17 +266,17 @@
 
         <!-- 定义资源目录 -->
         <plugins>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-compiler-plugin</artifactId>
-            <version>${maven-compiler-plugin.version}</version>
-            <configuration>
-              <source>${java.version}</source>
-              <target>${java.version}</target>
-              <testSource>${java.version}</testSource>
-              <testTarget>${java.version}</testTarget>
-            </configuration>
-          </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven-compiler-plugin.version}</version>
+                <configuration>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
+                    <testSource>${java.version}</testSource>
+                    <testTarget>${java.version}</testTarget>
+                </configuration>
+            </plugin>
 
             <!-- 指定启动类，将依赖打成外部jar包 -->
             <!-- <plugin>

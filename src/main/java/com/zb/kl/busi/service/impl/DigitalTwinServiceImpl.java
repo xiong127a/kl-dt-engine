@@ -24,17 +24,16 @@ import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
-import com.zb.kl.mapper.DigitalTwinMapper;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 
@@ -50,11 +49,6 @@ import java.util.Map;
 @Service
 public class DigitalTwinServiceImpl implements DigitalTwinService {
     private final ObjectMapper objectMapper;
-
-    private final DigitalTwinMapper digitalTwinMapper;
-
-    @Value("${digitaltwin.gatewayUrl}")
-    private String gatewayUrl;
 
     private final DigitalTwinJsonUtil twinJsonUtil;
 
@@ -169,7 +163,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     return false;
                 }
 
-                List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<List<DigitalSystemDefinition>>() {
+                List<DigitalSystemDefinition> digitalSystemDefinitions = objectMapper.convertValue(digitalTwinDefine.get("system"), new TypeReference<>() {
                 });
                 if (CollUtil.isNotEmpty(digitalSystemDefinitions)) {
                     try {
@@ -179,7 +173,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     }
                 }
 
-                List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<List<AspectDefinition>>() {
+                List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<>() {
                 });
                 if (CollUtil.isNotEmpty(aspectDefinitions)) {
                     try {
@@ -415,7 +409,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
     }
 
-    private void setDigitalSystemData(DigitalSystemDefinition systemDefinition, Object id, Object dbType) throws InstantiationException, IllegalAccessException, ClassNotFoundException {
+    private void setDigitalSystemData(DigitalSystemDefinition systemDefinition, Object id, Object dbType) throws InstantiationException, IllegalAccessException, ClassNotFoundException, NoSuchMethodException, InvocationTargetException {
         DigitalSystemData digitalSystemData = new DigitalSystemData();
 
         String dbTypeStr = Convert.toStr(dbType);
@@ -423,7 +417,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         digitalSystemData.setId(Convert.toStr(id));
         String digitalSystemPath = digitalSystemParser.get(dbTypeStr).getSkeleton();
         digitalSystemData.setDigitalSystemPath(digitalSystemPath);
-        digitalSystemData.setDigitalSystemConnectionPath(Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).newInstance().getTypeClass().getName());
+        digitalSystemData.setDigitalSystemConnectionPath(Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance().getTypeClass().getName());
 
         systemDefinition.setDigitalSystemData(digitalSystemData);
     }
