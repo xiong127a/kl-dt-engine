@@ -67,7 +67,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     }
 
     @Override
-    public List<DigitalTwinEntity> listDigitalSystemEntityIds() {
+    public List<DigitalTwinEntity> listDigitalSystemEntitys() {
         String sql = "SELECT * FROM `digital_twin_entity`";
 
         List<Map<String, Object>> mapList = JDBC_TEMPLATE.queryForList(sql);

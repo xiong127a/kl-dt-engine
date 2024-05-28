@@ -1,5 +1,6 @@
 package com.zb.kl.webservice.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.Response;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -39,6 +40,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Service
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
+    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
+
     private static DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
@@ -55,7 +58,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeDigitalTwinService(Map<String, Object> params, String dtName, String serviceName) {
         Object entityIdObj = params.get("entityId");
         Object abilityId = params.get("abilityId");
-        if (null == entityIdObj || null == abilityId) {
+        if ((null == entityIdObj && !ADD_TWIN_ENTITY_SERVICE.equals(serviceName)) || null == abilityId) {
             log.error("Lack entityId or abilityId !");
 
             return Response.failure("Lack entityId or abilityId !");
@@ -78,24 +81,26 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return Response.failure("The digitalTwin is Off-line state !");
         }
 
-        String entityId = (String) entityIdObj;
-        String digitalSystemEntityId;
+        String digitalSystemEntityId = null;
+        if (ObjectUtil.isNotEmpty(entityIdObj)){
+            String entityId = (String) entityIdObj;
 
-        if (RedisUtil.hasKey(entityId)) {
-            //获取数字系统孪生体实体id
-            digitalSystemEntityId = RedisUtil.getValue(entityId);
-        } else {
-            digitalSystemEntityId = digitalTwinEntityMapper.getDigitalSystemEntityId(entityId);
+            if (RedisUtil.hasKey(entityId)) {
+                //获取数字系统孪生体实体id
+                digitalSystemEntityId = RedisUtil.getValue(entityId);
+            } else {
+                digitalSystemEntityId = digitalTwinEntityMapper.getDigitalSystemEntityId(entityId);
 
-            RedisUtil.addValue(entityId, digitalSystemEntityId, Duration.ofDays(1));
+                RedisUtil.addValue(entityId, digitalSystemEntityId, Duration.ofDays(1));
 
-            RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityId);
-        }
+                RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityId);
+            }
 
-        if (!RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityId)) {
-            log.error("No have this [{}] entityId !", entityId);
+            if (!RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityId)) {
+                log.error("No have this [{}] entityId !", entityId);
 
-            return Response.failure(String.format("No have this [%s] entityId !", entityId));
+                return Response.failure(String.format("No have this [%s] entityId !", entityId));
+            }
         }
 
         return executeService(params, serviceName, digitalTwin, digitalSystemEntityId);

@@ -71,7 +71,7 @@ public class InitService {
      * 恢复孪生体实体id
      */
     void recoverDigitalTwinEntityIds() {
-        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntityIds();
+        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntitys();
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {
