@@ -405,6 +405,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             setDigitalSystemData(systemDefinition, id, dbType);
 
             DigitalSystem digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
+            digitalSystemManager.initializeEntity(digitalSystem);
             digitalSystemManager.createEntity(digitalSystem);
         }
     }
