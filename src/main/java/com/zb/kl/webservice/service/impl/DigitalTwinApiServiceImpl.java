@@ -69,20 +69,21 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         inputParam.setAbilityCenterCode(String.valueOf(abilityId));
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
+
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", dtName);
 
-            return Response.failure("current engine has no this digitalTwin");
+            return Response.failure(String.format("Current engine [%s] has no this digitalTwin", dtName));
         }
 
         if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
             log.error("The digitalTwin status = [{}], It's Off-line state  !", digitalTwin.getStatus());
 
-            return Response.failure("The digitalTwin is Off-line state !");
+            return Response.failure(String.format("The digitalTwin [%s] status = [%s], It's Off-line state  !", digitalTwin.getStatus(), dtName));
         }
 
         String digitalSystemEntityId = null;
-        if (ObjectUtil.isNotEmpty(entityIdObj)){
+        if (ObjectUtil.isNotEmpty(entityIdObj)) {
             String entityId = (String) entityIdObj;
 
             if (RedisUtil.hasKey(entityId)) {
