@@ -1,5 +1,6 @@
 package com.zb.kl.busi.controller;
 
+import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,6 +45,25 @@ public class KafkaController {
     @ResponseBody
     public String sendMsg2(@PathVariable("topic") String topic, @RequestBody List<Map<String, Object>> list) throws JsonProcessingException {
         kafkaTemplate.send(topic, objectMapper.writeValueAsString(list));
+
+        log.info("send successful !");
+
+        return "send successful !";
+    }
+
+    @RequestMapping("/sendMsg3")
+    @ResponseBody
+    public String sendMsg3(@RequestParam("topic") String topic, @RequestParam("radarData") String radarData) throws JsonProcessingException {
+        if (StrUtil.isBlank(topic) || StrUtil.isBlank(radarData)) {
+            log.error("Topic radarData cannot be blank !");
+
+            return "Send failed !";
+        }
+
+        Map<String, Object> map = objectMapper.readValue(radarData, new TypeReference<>() {
+        });
+
+        kafkaTemplate.send(topic, objectMapper.writeValueAsString(map));
 
         log.info("send successful !");
 

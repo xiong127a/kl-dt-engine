@@ -132,7 +132,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
 
             try {
-                kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
+                kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
                 log.error("Execute ResourceName [{}] ServiceName [{}] Set Param Error!", serviceName, e);
 
@@ -180,7 +180,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
 
                 try {
-                    kvCollection.setValue(param, value, DataType.valueOf(fieldDefinition.getDataType()));
+                    kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 } catch (Exception e) {
                     log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", digitalSystemEntityId, serviceName, e);
 
