@@ -219,9 +219,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 throw new StatusCodeException(StatusCode.E_INTERNAL_ERROR, "Digital system definition Lack id or dbType or connectionParams !");
             }
 
-            setDigitalSystemData(systemDefinition, id, dbType);
-
-            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
+            DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(dbType));
+            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(digitalSystemDefinition);
 
             digitalSystemManager.preCreateEntity(digitalSystem);
         }
@@ -402,9 +401,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 continue;
             }
 
-            setDigitalSystemData(systemDefinition, id, dbType);
+            DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(dbType));
 
-            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(systemDefinition);
+            digitalSystemDefinition.setDigitalSystemConnParam(systemDefinition.getDigitalSystemConnParam());
+            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(digitalSystemDefinition);
+
             digitalSystemManager.initializeEntity(digitalSystem);
             digitalSystemManager.createEntity(digitalSystem);
         }

@@ -148,7 +148,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
                 KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
                 String paramName = paramAnnotation.name();
                 parameterNames[argIndex] = paramName;
-                dataTypes[argIndex] = DataType.valueOf(paramAnnotation.dataType());
+                dataTypes[argIndex] = DataType.lookup(paramAnnotation.dataType());
 
                 FieldDefinition fd = serviceDefinition.getParamDefinition(paramName);
 
