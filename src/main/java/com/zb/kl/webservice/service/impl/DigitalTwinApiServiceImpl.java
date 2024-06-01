@@ -197,7 +197,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
                 return Response.success(dataSet).toJSON().toMap();
             } catch (Exception e) {
-                log.error("Execute EntityName [{}] ServiceName [{}] Error!", digitalSystemEntityId, serviceName);
+                log.error("Execute EntityName [{}] ServiceName [{}] Error!", digitalSystemEntityId, serviceName, e);
 
                 return Response.failure(String.format("Execute serviceName [%s] error !", serviceName)).toJSON().toMap();
             }
