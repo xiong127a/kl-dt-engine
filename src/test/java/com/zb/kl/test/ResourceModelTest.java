@@ -22,7 +22,77 @@ public class ResourceModelTest {
     public static void main(String[] args) throws Exception {
 
 //        relation();//位置关系
-        joinedLocationTime();//轨迹接近计算
+//        joinedLocationTime();//轨迹接近计算
+        radarBlindSpotInformation();
+
+    }
+
+
+    private static void radarBlindSpotInformation() throws Exception {
+        MANAGER.initializeAllEntities();
+
+        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+        String radar = "[\n" +
+                "    {\n" +
+                "        \"name\": \"radar-1\",\n" +
+                "            \"lon\": 130,\n" +
+                "            \"lat\": 25,\n" +
+                "            \"radius\": 200,\n" +
+                "            \"sightDistanceRadius\": 300\n" +
+                "    },\n" +
+                "    {\n" +
+                "        \"name\": \"radar-2\",\n" +
+                "            \"lon\": 120,\n" +
+                "            \"lat\": 17,\n" +
+                "            \"radius\": 200,\n" +
+                "            \"sightDistanceRadius\": 400\n" +
+                "    }\n" +
+                "        ]";
+        JSONArray radars = new JSONArray(radar);
+
+        BasicArray<JSONObject> radarsArray = BasicArray.convertFromObject(
+                radars, DataType.JSON, JSONObject.class
+        );
+
+        String ldzbs = "[\n" +
+                "            {\n" +
+                "                \"LDPTLX\": \"机载雷达\",\n" +
+                "                \"YJFW\":30,\n" +
+                "                \"FJFW\": 30,\n" +
+                "                \"GC\": \"1000.123\",\n" +
+                "                \"DKZDZYJL\": \"500\",\n" +
+                "                \"MC\": \"radar-1\"\n" +
+                "            },\n" +
+                "            {\n" +
+                "                \"LDPTLX\": \"地面雷达\",\n" +
+                "                \"YJFW\":30,\n" +
+                "                \"FJFW\": 40,\n" +
+                "                \"GC\": \"1000.123\",\n" +
+                "                \"DKZDZYJL\": \"1900\",\n" +
+                "                \"MC\": \"radar-1\"\n" +
+                "            }\n" +
+                "        ]";
+        JSONArray ldzb = new JSONArray(ldzbs);
+
+        BasicArray<JSONObject> ldzbArray = BasicArray.convertFromObject(
+                ldzb, DataType.JSON, JSONObject.class
+        );
+
+
+        KVCollection params = new KVCollection();
+        params.put("radars", radarsArray);
+        params.put("ldzbListByZbbhJsonArray", ldzbArray);
+        params.put("joinedRadius", new BasicString("2123.655"));
+
+        try {
+            DataSet result = jalgServices.executeService("radarBlindSpotInformation", params);
+            System.out.println("result = " + result.getRow(0).toString());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+
+
 
     }
 
