@@ -72,7 +72,7 @@ public class KafkaController {
         return "send successful !";
     }
 
-    @KafkaListener(topics = "ck-test",groupId = "ck1")
+//    @KafkaListener(topics = "ck-test",groupId = "ck11")
     public void receiveData(List<ConsumerRecord<?, ?>> consumerRecords) {
 
         for (ConsumerRecord<?, ?> record : consumerRecords) {

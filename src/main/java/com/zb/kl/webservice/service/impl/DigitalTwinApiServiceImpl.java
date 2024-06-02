@@ -159,7 +159,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         try {
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .entityId(digitalSystemEntityId)
-                    .digitalTwinName(digitalTwin.getName())
+                    .twinCode(digitalTwin.getName())
                     .abilityCenterCode(digitalTwin.getAbilityCenterCode())
                     .build());
 
