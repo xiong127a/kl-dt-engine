@@ -221,6 +221,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(dbType));
             DigitalSystem digitalSystem = digitalSystemManager.fromDocument(digitalSystemDefinition);
+            digitalSystem.setId(Convert.toStr(id));
 
             digitalSystemManager.preCreateEntity(digitalSystem);
         }

@@ -58,6 +58,12 @@ spring:
         max-active: 100
         max-idle: 20
         min-idle: 5
+    lettuce:
+      pool:
+        max-active: 300
+        max-wait: -1ms
+        max-idle: 10
+        min-idle: 5
     password: zb@123
     timeout: 3000
 
