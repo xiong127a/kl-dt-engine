@@ -77,7 +77,7 @@ common-log:
   plume:
     kafka:
       #日志发送到kafka的地址
-      bootstrap-servers: kafka11:9092,kafka12:9092,kafka13:9092,kafka14:9092
+      bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
   api-log:
     enable: true  #mvc请求日志，日志打印开关 默认false（打印controller接收到的请求，打印内容为com.norintech.re.log.bean.ApiLog）
 server:

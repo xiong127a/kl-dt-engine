@@ -63,7 +63,13 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     public String getDigitalSystemEntityId(String digitalTwinEntityId) {
         String sql = "SELECT digital_system_entity_id FROM `digital_twin_entity` where `entity_code` = '" + digitalTwinEntityId + "'";
 
-        return JDBC_TEMPLATE.queryForObject(sql, String.class);
+        List<String> entityDataIds = JDBC_TEMPLATE.queryForList(sql, String.class);
+
+        if (entityDataIds.isEmpty()){
+            return null;
+        }
+
+        return entityDataIds.get(0);
     }
 
     @Override
