@@ -25,7 +25,12 @@
 
 
     <dependencies>
-
+        <!--   达梦     -->
+        <dependency>
+            <groupId>com.dameng</groupId>
+            <artifactId>DmJdbcDriver18</artifactId>
+            <version>8.1.2.141</version>
+        </dependency>
 
         <dependency>
             <groupId>org.json</groupId>

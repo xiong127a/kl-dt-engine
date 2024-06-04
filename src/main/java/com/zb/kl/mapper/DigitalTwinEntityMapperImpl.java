@@ -4,8 +4,11 @@ import cn.hutool.core.bean.BeanUtil;
 import com.mysql.cj.jdbc.MysqlDataSource;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
+import dm.jdbc.driver.DmdbDataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
+import javax.sql.DataSource;
 import java.util.List;
 import java.util.Map;
 
@@ -16,17 +19,36 @@ import java.util.Map;
  * @version 1.0
  * @description 孪生体实体持久化接口
  **/
+@Component
 public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     private static final JdbcTemplate JDBC_TEMPLATE;
+    /**
+     * 记得根据不同数据库修改下面配置
+     */
+    private static final String DBTYPE = "mysql";
 
     static {
-        JDBC_TEMPLATE = new JdbcTemplate();
-        MysqlDataSource mysqlDataSource = new MysqlDataSource();
-        mysqlDataSource.setURL("jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8");
-        mysqlDataSource.setUser("root");
-        mysqlDataSource.setPassword("Jd2019");
-        mysqlDataSource.setDatabaseName("kl-dt-models");
-        JDBC_TEMPLATE.setDataSource(mysqlDataSource);
+        DataSource dataSource = null;
+        if ("mysql".equalsIgnoreCase(DBTYPE)) {
+            // 设置MySQL数据源
+            MysqlDataSource mysqlDataSource = new MysqlDataSource();
+            mysqlDataSource.setURL("jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8");
+            mysqlDataSource.setUser("root");
+            mysqlDataSource.setPassword("Jd2019");
+            mysqlDataSource.setDatabaseName("kl-dt-models");// 注意：其他属性如useSSL等根据实际情况调整
+            dataSource = mysqlDataSource;
+        } else if ("dm".equalsIgnoreCase(DBTYPE)) {
+            // 设置达梦数据源
+            DmdbDataSource dmDataSource = new DmdbDataSource();
+            // 假设DataSourceImpl有相应的set方法来配置连接信息
+            dmDataSource.setURL("jdbc:dm://192.168.4.120:5236/twin?rewriteBatchedStatements=true&useServerPrepStmts=false&allowMultiQueries=true");
+            dmDataSource.setUser("MODEL");
+            dmDataSource.setPassword("MODEL");
+            // 其他达梦数据源特定的配置...
+            dataSource = dmDataSource;
+        }
+
+        JDBC_TEMPLATE = new JdbcTemplate(dataSource);
     }
 
     @Override
