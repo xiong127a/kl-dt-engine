@@ -48,14 +48,16 @@ public class DigitalTwinApiController {
 
         log.info("DigitalTwin [{}] ServiceName [{}] Invoke Start", dtName, serviceName);
 
-        Object result = digitalTwinApiService.invokeDigitalTwinService(params, dtName, serviceName);
-
+        Object result = null;
         try {
+
+            result = digitalTwinApiService.invokeDigitalTwinService(params, dtName, serviceName);
+
             log.info("DigitalTwinApiController invokeDigitalTwinService completed ! result = [{}]", objectMapper.writeValueAsString(result));
-        } catch (JsonProcessingException e) {
+            return result;
+        } catch (Exception e) {
             log.error("ObjectMapper writeValueAsString error !");
         }
-
         return result;
     }
 

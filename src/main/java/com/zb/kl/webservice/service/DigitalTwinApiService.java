@@ -16,8 +16,9 @@ public interface DigitalTwinApiService {
      * @param dtName
      * @param serviceName
      * @return
+     * @throws Exception
      */
-    Object invokeDigitalTwinService(Map<String, Object> params, String dtName, String serviceName);
+    Object invokeDigitalTwinService(Map<String, Object> params, String dtName, String serviceName) throws Exception;
 
     /**
      * 执行资源服务

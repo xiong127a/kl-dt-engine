@@ -192,7 +192,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             return true;
         } catch (Exception e) {
-            log.error("Pre create digital twin error !");
+            log.error("Pre create digital twin error !", e);
         }
 
         return false;
@@ -283,7 +283,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             return true;
         } catch (Exception e) {
-            log.error("Replace product manager error !");
+            log.error("Replace product manager error !", e);
         }
 
         return false;

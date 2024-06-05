@@ -1,6 +1,7 @@
 package com.zb.kl.mapper;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import com.mysql.cj.jdbc.MysqlDataSource;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
@@ -92,6 +93,20 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
         }
 
         return entityDataIds.get(0);
+    }
+
+    @Override
+    public DigitalTwinEntity queryEntityByCode(String entityCode) {
+
+        String sql = "SELECT * FROM `digital_twin_entity` where `entity_code` = '" + entityCode + "'";
+
+        List<DigitalTwinEntity> digitalTwinEntities = JDBC_TEMPLATE.queryForList(sql, DigitalTwinEntity.class);
+
+        if (CollUtil.isNotEmpty(digitalTwinEntities)){
+            return digitalTwinEntities.get(0);
+        }
+
+        return null;
     }
 
     @Override
