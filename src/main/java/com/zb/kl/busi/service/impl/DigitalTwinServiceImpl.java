@@ -235,6 +235,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean activeDigitalTwin(List<Map<String, Object>> digitalTwinList) {
         try {
