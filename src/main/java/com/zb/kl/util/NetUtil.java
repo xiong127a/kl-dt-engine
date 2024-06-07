@@ -34,12 +34,12 @@ public class NetUtil {
                         }
 
                         // Ipv6
-                        if (addr instanceof Inet6Address) {
+                        /*if (addr instanceof Inet6Address) {
                             if (isIpv4) {
                                 continue;
                             }
                             return addr.getHostAddress();
-                        }
+                        }*/
                     }
                 }
             }
