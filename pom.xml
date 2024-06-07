@@ -266,80 +266,117 @@
         </dependency>
     </dependencies>
 
+    <!-- 分离打包 -->
     <build>
-        <finalName>${name}</finalName>
-
-        <!-- 定义资源目录 -->
+        <finalName>${project.name}</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>${maven-compiler-plugin.version}</version>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.2.0</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
-                    <testSource>${java.version}</testSource>
-                    <testTarget>${java.version}</testTarget>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.zb.kl.KlDtEngineApplication</mainClass>
+                            <!-- jar包不包含唯一版本标识 -->
+                            <useUniqueVersions>false</useUniqueVersions>
+                            <!-- 是否要把第三方jar放到MANIFEST的classpath中 -->
+                            <addClasspath>true</addClasspath>
+                            <!-- 生成的MANIFEST中classpath的前缀，因为要把第三方jar放到lib目录下，所以classpath的前缀是lib/ -->
+                            <classpathPrefix>lib/</classpathPrefix>
+                        </manifest>
+                        <manifestEntries>
+                            <!--MANIFEST.MF 中 Class-Path 加入资源文件目录 -->
+                            <Class-Path>config/</Class-Path>
+                        </manifestEntries>
+                    </archive>
+
+                    <!-- 将静态资源排除出jar包 -->
+                    <excludes>
+                        <exclude>config/**</exclude>
+                        <exclude>mapper/**</exclude>
+                        <exclude>static/**</exclude>
+
+                    </excludes>
+
+                    <!-- 指定打出的jar包路径; 项目构件输出目录，默认为 target/ -->
+                    <outputDirectory>${project.build.directory}</outputDirectory>
                 </configuration>
             </plugin>
 
-             <!--指定启动类，将依赖打成外部jar包-->
-             <!--<plugin>
-                 <groupId>org.apache.maven.plugins</groupId>
-                 <artifactId>maven-jar-plugin</artifactId>
-                 <version>3.1.0</version>
-                 <configuration>
-                     <archive>
-                         &lt;!&ndash; 生成的jar中，不要包含pom.xml和pom.properties这两个文件 &ndash;&gt;
-                         <addMavenDescriptor>false</addMavenDescriptor>
-                         <manifest>
-                             &lt;!&ndash; 是否要把第三方jar加入到类构建路径 &ndash;&gt;
-                             <addClasspath>true</addClasspath>
-                             <useUniqueVersions>false</useUniqueVersions>
-                             &lt;!&ndash; 外部依赖jar包的最终位置 &ndash;&gt;
-                             &lt;!&ndash; 因为我们将第三方jar和本项目jar放在同一个目录下，这里就使用./ &ndash;&gt;
-                             <classpathPrefix>./</classpathPrefix>
-                             &lt;!&ndash; 项目启动类 &ndash;&gt;
-                             <mainClass>com.zb.kl.KlDtEngineApplication</mainClass>
-                         </manifest>
-                     </archive>
-                 </configuration>
-             </plugin>
-             <plugin>
-                 <groupId>org.apache.maven.plugins</groupId>
-                 <artifactId>maven-assembly-plugin</artifactId>
-                 <version>3.1.0</version>
-                 <configuration>
-                     <descriptors>
-                         <descriptor>src/main/assembly/assembly.xml</descriptor>
-                     </descriptors>
-                 </configuration>
-                 <executions>
-                     <execution>
-                         <id>make-assembly</id>
-                         <phase>package</phase>
-                         <goals>
-                             <goal>single</goal>
-                         </goals>
-                     </execution>
-                 </executions>
-             </plugin>-->
-
-             <!-- Maven打包时跳过测试 -->
-             <plugin>
-                 <groupId>org.apache.maven.plugins</groupId>
-                 <artifactId>maven-surefire-plugin</artifactId>
-                 <configuration>
-                     <!--跳过单元测试 -->
-                     <skip>true</skip>
-                 </configuration>
-             </plugin>
-
+            <!-- 拷贝依赖的jar包到/target/lib目录 -->
             <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <!-- 复制依赖的jar包 -->
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/lib</outputDirectory>
+                            <!-- 表示是否不包含间接依赖的包 -->
+                            <excludeTransitive>false</excludeTransitive>
+                            <!-- 表示复制的jar文件是否去掉版本信息 -->
+                            <stripVersion>false</stripVersion>
+                            <includeScope>runtime</includeScope>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
+            <!-- 这个插件是用来复制项目的静态资源-->
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <!-- 自定义 -->
+                        <id>copy-resources</id>
+                        <phase>package</phase>
+                        <goals>
+                            <!-- 复制静态资源 -->
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <resources>
+                                <resource>
+                                    <!-- 指定静态资源的路径 -->
+                                    <directory>src/main/resources</directory>
+                                    <!-- 指定需要复制的文件 -->
+                                    <includes>
+                                        <include>config/**</include>
+                                        <include>mapper/**</include>
+                                        <include>static/**</include>
+                                        <include>*.*</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                            <!-- 指定复制到该目录下 -->
+                            <outputDirectory>${project.build.directory}/config</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
+                以上配置后, 打包后的文件目录如下
+                -lib
+                -config
+                -项目名.jar
+             -->
+
+            <!-- Maven打包时跳过测试 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>2.19</version>
+                <configuration>
+                    <!--跳过单元测试 -->
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
