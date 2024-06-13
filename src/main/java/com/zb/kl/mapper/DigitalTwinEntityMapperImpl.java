@@ -6,6 +6,7 @@ import com.mysql.cj.jdbc.MysqlDataSource;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import dm.jdbc.driver.DmdbDataSource;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -56,7 +57,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     public void save(DigitalTwinEntity digitalTwinEntity) {
         String sql = "insert into digital_twin_entity (id, entity_code, entity_name, twin_id, twin_code, twin_name, process_code, digital_system_entity_id, " +
                 "digital_system_entity_column_name, twin_prop_name, capacity_center_code, generate_type, description) " +
-                " value ('" + digitalTwinEntity.getId() + "',"
+                " values ('" + digitalTwinEntity.getId() + "',"
                 + "'" + digitalTwinEntity.getEntityCode() + "',"
                 + "'" + digitalTwinEntity.getEntityName() + "',"
                 + "'" + digitalTwinEntity.getTwinId() + "',"
@@ -84,11 +85,11 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public String getDigitalSystemEntityId(String digitalTwinEntityId) {
-        String sql = "SELECT digital_system_entity_id FROM `digital_twin_entity` where `entity_code` = '" + digitalTwinEntityId + "'";
+        String sql = "SELECT digital_system_entity_id FROM digital_twin_entity where entity_code = '" + digitalTwinEntityId + "'";
 
         List<String> entityDataIds = JDBC_TEMPLATE.queryForList(sql, String.class);
 
-        if (entityDataIds.isEmpty()){
+        if (entityDataIds.isEmpty()) {
             return null;
         }
 
@@ -97,12 +98,16 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public DigitalTwinEntity queryEntityByCode(String entityCode) {
+        String sql = "SELECT * FROM digital_twin_entity where entity_code = '" + entityCode + "'";
 
-        String sql = "SELECT * FROM `digital_twin_entity` where `entity_code` = '" + entityCode + "'";
+        List<DigitalTwinEntity> digitalTwinEntities;
+        if (DBTYPE.equals("dm")) {
+            digitalTwinEntities = JDBC_TEMPLATE.query(sql, new BeanPropertyRowMapper<>(DigitalTwinEntity.class));
+        } else {
+            digitalTwinEntities = JDBC_TEMPLATE.queryForList(sql, DigitalTwinEntity.class);
+        }
 
-        List<DigitalTwinEntity> digitalTwinEntities = JDBC_TEMPLATE.queryForList(sql, DigitalTwinEntity.class);
-
-        if (CollUtil.isNotEmpty(digitalTwinEntities)){
+        if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             return digitalTwinEntities.get(0);
         }
 
@@ -111,7 +116,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public List<DigitalTwinEntity> listDigitalSystemEntitys() {
-        String sql = "SELECT * FROM `digital_twin_entity`";
+        String sql = "SELECT * FROM digital_twin_entity";
 
         List<Map<String, Object>> mapList = JDBC_TEMPLATE.queryForList(sql);
         return BeanUtil.copyToList(mapList, DigitalTwinEntity.class);
