@@ -22,19 +22,19 @@ public interface DigitalTwinService {
      * @param twinId 孪生体id
      * @param abilityId 能力中心id
      * @return
+     * @throws Exception
      */
-    Response<Object> createDigitalTwin(String processCode, String twinId, String abilityId);
+    Response<Object> createDigitalTwin(String processCode, String twinId, String abilityId) throws Exception;
 
     /**
      * 根据 数字线程实例id+孪生体id 销毁孪生体
-     *
-     * @param processCode 流程id
-     * @param twinId 孪生体id
-     * @param abilityId 能力中心id
-     * @param twinName 孪生体名称
-     * @return
+     * @param processCode
+     * @param twinId
+     * @param abilityId
+     * @param twinName
+     * @throws Exception
      */
-    boolean destroyDigitalTwin(String processCode, String twinId, String abilityId, String twinName);
+    void destroyDigitalTwin(String processCode, String twinId, String abilityId, String twinName) throws Exception;
 
     /**
      * 下线孪生体,孪生体状态改为不可用
@@ -45,30 +45,23 @@ public interface DigitalTwinService {
      * @param status 状态:1-可用;2-不可用
      * @param twinName 孪生体名称
      * @return
+     * @throws Exception
      */
-    boolean updateStatus(String processCode, String twinId, String abilityId, String status, String twinName);
-
-    /**
-     * 根据数字模型id销毁数字模型
-     *
-     * @param aspectModelId
-     * @return
-     */
-    boolean destroyAspectModel(String aspectModelId);
+    void updateStatus(String processCode, String twinId, String abilityId, String status, String twinName) throws Exception;
 
     /**
      * 孪生体更新时,根据孪生体定义信息,创建孪生体
      *
      * @param digitalTwinList
-     * @return
+     * @throws Exception
      */
-    boolean preCreateDigitalTwin(List<Map<String, Object>> digitalTwinList);
+    void preCreateDigitalTwin(List<Map<String, Object>> digitalTwinList) throws Exception ;
 
     /**
      * 孪生体更新时,将新建出来的孪生体替换到真正运行的孪生体管理器中
      *
      * @param digitalTwinList
-     * @return
+     * @throws Exception
      */
-    boolean activeDigitalTwin(List<Map<String, Object>> digitalTwinList);
+    void activeDigitalTwin(List<Map<String, Object>> digitalTwinList) throws Exception;
 }

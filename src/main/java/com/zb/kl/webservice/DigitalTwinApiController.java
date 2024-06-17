@@ -46,16 +46,16 @@ public class DigitalTwinApiController {
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String dtName, @PathVariable("ServiceName") String serviceName) {
 
-        log.info("DigitalTwin [{}] ServiceName [{}] Invoke Start", dtName, serviceName);
+        log.info("DigitalTwin [{}] serviceName [{}] invoke start", dtName, serviceName);
 
         try {
             Object result = digitalTwinApiService.invokeDigitalTwinService(params, dtName, serviceName);
 
-            log.info("DigitalTwinApiController invokeDigitalTwinService completed ! result = [{}]", objectMapper.writeValueAsString(result));
+            log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             return result;
         } catch (Exception e) {
-            log.error("ObjectMapper writeValueAsString error !", e);
+            log.error("DigitalTwin [{}] serviceName [{}] invoke Failed. Failed reason is [{}]", dtName, serviceName, e.getMessage());
         }
 
         return null;
@@ -75,14 +75,14 @@ public class DigitalTwinApiController {
      */
     @PostMapping("/dt/api/resource/{Resource}/Services/{ServiceName}")
     public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName, @PathVariable("ServiceName") String serviceName) {
-        log.info("Resources [{}] ServiceName [{}] Invoke Start", resourceName, serviceName);
+        log.info("Resources [{}] serviceName [{}] invoke start", resourceName, serviceName);
 
         Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceName);
 
         try {
             log.info("DigitalTwinApiController invokeResourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
         } catch (JsonProcessingException e) {
-            log.error("ObjectMapper writeValueAsString error !", e);
+            log.error("Resources [{}] serviceName [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceName, e.getMessage());
         }
 
         return result;

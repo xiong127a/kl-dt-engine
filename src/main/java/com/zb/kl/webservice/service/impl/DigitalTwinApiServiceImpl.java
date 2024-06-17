@@ -149,7 +149,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 .build());
 
         try {
-
             return invokeDigitalTwinService(params, serviceName, digitalTwin, entityDataId);
         } finally {
             ThreadLocalUtil.clear();
@@ -225,13 +224,13 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             try {
                 kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute EntityName [{}] ServiceName [{}] Set Param Error!", digitalSystemEntityId, serviceName, e);
+                log.error("Execute entityName [{}] serviceName [{}] set param error!", digitalSystemEntityId, serviceName, e);
 
                 if (e instanceof StatusCodeException sce) {
                     return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
                 }
 
-                return Response.failure("Set Param Error !").toJSON().toMap();
+                return Response.failure("Set param error !").toJSON().toMap();
             }
         }
 
@@ -240,7 +239,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             return Response.success(dataSet).toJSON().toMap();
         } catch (Exception e) {
-            log.error("Execute EntityName [{}] ServiceName [{}] Error!", digitalSystemEntityId, serviceName, e);
+            log.error("Execute entityName [{}] serviceName [{}] error!", digitalSystemEntityId, serviceName, e);
 
             return Response.failure(String.format("Execute serviceName [%s] error !", serviceName)).toJSON().toMap();
         }

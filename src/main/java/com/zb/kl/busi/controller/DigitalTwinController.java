@@ -1,9 +1,7 @@
 package com.zb.kl.busi.controller;
 
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.zb.kl.busi.dto.ServiceExecuteDto;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Response;
 import io.swagger.annotations.ApiOperation;
@@ -30,127 +28,132 @@ import java.util.Map;
 public class DigitalTwinController {
     private final DigitalTwinService digitalTwinService;
 
+    private final ObjectMapper objectMapper;
+
     @RequestMapping("/create")
     @ApiOperation("创建孪生体")
     public Response<Object> createDigitalTwin(@RequestBody Map<String, Object> map) {
-        log.info("Create digitalTwin info = {}", JSON.toJSON(map));
+        try {
+            log.info("Create digitalTwin info = {}", objectMapper.writeValueAsString(map));
 
-        Object abilityId = map.get("abilityId");
-        Object processCode = map.get("processCode");
-        Object twinId = map.get("twinId");
+            Object abilityId = map.get("abilityId");
+            Object processCode = map.get("processCode");
+            Object twinId = map.get("twinId");
 
-        if (null == abilityId || null == processCode || null == twinId) {
-            log.error("Lack Necessary Params !");
+            if (null == abilityId || null == processCode || null == twinId) {
+                log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityId = [{}]", processCode, twinId, abilityId);
 
-            return Response.failure("Lack Necessary Params !");
+                return Response.failure(String.format("Lack Necessary Params ! processCode = [%s], twinId = [%s], abilityId = [%s]", processCode, twinId, abilityId));
+            }
+
+            Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
+
+            log.info("Create digital twin completed");
+
+            return result;
+        } catch (Exception e) {
+            log.error("Create digital twin error!", e);
+
+            return Response.failure(String.format("Create digital twin error! Failed reason is [%s]", e.getMessage()));
         }
-
-        log.info("dolphin create digital twin, abilityId = [{}], processCode = [{}], twinId = [{}], ", abilityId, processCode, twinId);
-
-        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
-
-        log.info("dolphin create digital twin finished ,result = {}!", result);
-
-        return result;
     }
 
     @ApiOperation("销毁孪生体")
     @RequestMapping("/destroyDigitalTwin")
     public Response<Boolean> destroyDigitalTwin(@RequestBody Map<String, Object> map) {
-        Object processCode = map.get("processCode");
-        Object twinId = map.get("twinId");
-        Object abilityId = map.get("abilityId");
-        Object twinName = map.get("twinName");
+        try {
+            log.info("Destroy digitalTwin info = {}", objectMapper.writeValueAsString(map));
 
-        if (null == processCode || null == twinId || null == abilityId || null == twinName) {
-            log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityId = [{}], twinName = [{}]", processCode, twinId, abilityId, twinName);
+            Object processCode = map.get("processCode");
+            Object twinId = map.get("twinId");
+            Object abilityId = map.get("abilityId");
+            Object twinName = map.get("twinName");
 
-            return Response.failure("Lack Necessary Params !");
+            if (null == processCode || null == twinId || null == abilityId || null == twinName) {
+                log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityId = [{}], twinName = [{}]", processCode, twinId, abilityId, twinName);
+
+                return Response.failure(String.format("Lack Necessary Params ! processCode = [%s], twinId = [%s], abilityId = [%s], twinName = [%s]", processCode, twinId, abilityId, twinName));
+            }
+
+            digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(twinName));
+
+            log.info("Destroy digital twin [{}] completed.", twinName);
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("Destroy digital twin error!", e);
+
+            return Response.failure(String.format("Destroy digital twin error! Failed reason is [%s]", e.getMessage()));
         }
 
-        log.info("dolphin destroy digital twin, processCode = [{}], twinId = [{}], abilityId = [{}], twinName = [{}]", processCode, twinId, abilityId, twinName);
-
-        boolean result = digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(twinName));
-
-        log.info("dolphin destroy digital twin finished, digital twin id = {} processCode = {} abilityId = {}", twinId, processCode, abilityId);
-
-        return Response.success(result);
-    }
-
-    @ApiOperation("销毁数字模型,待验证")
-    @RequestMapping("/destroyAspectModel")
-    public Response<Boolean> destroyAspectModel(String aspectModelId) {
-        if (null == aspectModelId) {
-            return Response.failure("Lack Necessary Params !");
-        }
-
-        log.info("dolphin destroy aspect model, aspectModelId = [{}]", aspectModelId);
-
-        boolean result = digitalTwinService.destroyAspectModel(aspectModelId);
-
-        log.info("dolphin destroy aspect model finished, aspectModelId id = {} ", aspectModelId);
-
-        return Response.success(result);
     }
 
     @RequestMapping("/updateStatus")
     @ApiOperation("更新孪生体状态")
     public Response<Boolean> updateStatus(@RequestBody Map<String, Object> map) {
-        Object processCode = map.get("processCode");
-        Object twinId = map.get("twinId");
-        Object abilityId = map.get("abilityId");
-        Object status = map.get("status");
-        Object twinName = map.get("twinName");
+        try {
+            Object processCode = map.get("processCode");
+            Object twinId = map.get("twinId");
+            Object abilityId = map.get("abilityId");
+            Object status = map.get("status");
+            Object twinName = map.get("twinName");
 
-        log.info("Dolphin updateStatus digital twin, processCode = [{}], twinId = [{}], abilityId = [{}], status = [{}], twinName = [{}]", processCode, twinId, abilityId, status, twinName);
+            log.info("UpdateStatus digital twin info [{}]", objectMapper.writeValueAsString(map));
 
-        if (null == processCode || null == twinId || null == abilityId || null == status || null == twinName) {
-            log.error("Lack necessary params processCode = {}, twinId = {}, abilityId = {}, status = {}, twinName = {}!",processCode, twinId, abilityId, status, twinName);
+            if (null == processCode || null == twinId || null == abilityId || null == status || null == twinName) {
+                log.error("Lack necessary params processCode = {}, twinId = {}, abilityId = {}, status = {}, twinName = {}!", processCode, twinId, abilityId, status, twinName);
 
-            return Response.failure(String.format("Lack necessary params processCode = [%s], twinId = [%s], abilityId = [%s], status = [%s], twinName = [%s]!", processCode, twinId, abilityId, status, twinName));
-        }
+                return Response.failure(String.format("Lack necessary params processCode = [%s], twinId = [%s], abilityId = [%s], status = [%s], twinName = [%s]!", processCode, twinId, abilityId, status, twinName));
+            }
 
-        boolean result = digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status), Convert.toStr(twinName));
+            digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status), Convert.toStr(twinName));
 
-        log.info("Dolphin updateStatus digital twin finished, result = [{}] !", result);
+            log.info("UpdateStatus digital twin [{}] completed.", twinName);
 
-        if (result) {
             return Response.success("Dolphin updateStatus successful !");
-        } else {
-            return Response.failure("Dolphin updateStatus failed !");
+        } catch (Exception e) {
+            log.error("Dolphin updateStatus failed !", e);
+
+            return Response.failure(String.format("Dolphin updateStatus failed ! Failed reason is [%s]", e.getMessage()));
         }
+
+
     }
 
     /****更新开始****/
     @RequestMapping("/preCreate")
     @ApiOperation("预创建孪生体")
-    public Response<Boolean> preCreateDigitalTwin(@RequestBody List<Map<String, Object>> digitalTwinList) {
-        log.info("PreCreateDigitalTwin digitalTwin info = {}", JSON.toJSON(digitalTwinList));
+    public Response<String> preCreateDigitalTwin(@RequestBody List<Map<String, Object>> digitalTwinList) {
+        try {
+            log.info("PreCreateDigitalTwin digitalTwin info = {}", objectMapper.writeValueAsString(digitalTwinList));
 
-        boolean result = digitalTwinService.preCreateDigitalTwin(digitalTwinList);
+            digitalTwinService.preCreateDigitalTwin(digitalTwinList);
 
-        log.info("preCreateDigitalTwin twin finished ,result = {}!", result);
+            log.info("Prebuild digital twin completed");
 
-        if (result) {
-            return Response.success("Pre create digital twin success !");
-        } else {
-            return Response.failure("Pre create digital twin error !");
+            return Response.success("Prebuild digital twin successful.");
+        } catch (Exception e) {
+            log.error("Prebuild digital twin error", e);
+
+            return Response.failure(String.format("Prebuild digital twin failed, failed reason is [%s]", e.getMessage()));
         }
     }
 
     @RequestMapping("/active")
     @ApiOperation("将更新管理器中的孪生体替换到线上孪生体管理器中")
     public Response<Boolean> activeDigitalTwin(@RequestBody List<Map<String, Object>> digitalTwinList) {
-        log.info("Active digitalTwin info = {}", JSON.toJSON(digitalTwinList));
+        try {
+            log.info("Active digitalTwin info = {}", objectMapper.writeValueAsString(digitalTwinList));
 
-        boolean result = digitalTwinService.activeDigitalTwin(digitalTwinList);
+            digitalTwinService.activeDigitalTwin(digitalTwinList);
 
-        log.info("Active digital twin finished ,result = {}!", result);
+            log.info("Active digital twin completed");
 
-        if (result) {
-            return Response.success();
-        } else {
-            return Response.failure();
+            return Response.success("Active digital twin successful");
+        } catch (Exception e) {
+            log.error("Active prebuild digital twin error!", e);
+
+            return Response.failure(String.format("Active digital twin failed, failed reason is [%s]", e.getMessage()));
         }
     }
     /****更新结束****/
