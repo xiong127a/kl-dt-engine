@@ -1,5 +1,6 @@
 package com.zb.kl.service;
 
+import com.zb.kl.kldtcommons.utils.NetUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.curator.framework.CuratorFramework;
 import org.apache.curator.x.discovery.ServiceDiscovery;
@@ -27,7 +28,7 @@ public class ZookeeperRegisterImpl implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
         //InetAddress address = InetAddress.getLocalHost();
-        String ipAddress = com.zb.kl.util.NetUtil.getFirstNonLoopbackAddress(true, false);
+        String ipAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
         log.info("获取本机IP地址={}", ipAddress);
         ServiceInstance<ServiceDetail> instance = ServiceInstance.<ServiceDetail>builder()
                 .address(ipAddress)//服务ip地址
