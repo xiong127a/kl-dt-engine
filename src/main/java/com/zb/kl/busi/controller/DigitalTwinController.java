@@ -36,17 +36,17 @@ public class DigitalTwinController {
         try {
             log.info("Create digitalTwin info = {}", objectMapper.writeValueAsString(map));
 
-            Object abilityId = map.get("abilityId");
+            Object abilityCode = map.get("abilityCode");
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
 
-            if (null == abilityId || null == processCode || null == twinId) {
-                log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityId = [{}]", processCode, twinId, abilityId);
+            if (null == abilityCode || null == processCode || null == twinId) {
+                log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityCode = [{}]", processCode, twinId, abilityCode);
 
-                return Response.failure(String.format("Lack Necessary Params ! processCode = [%s], twinId = [%s], abilityId = [%s]", processCode, twinId, abilityId));
+                return Response.failure(String.format("Lack Necessary Params ! processCode = [%s], twinId = [%s], abilityCode = [%s]", processCode, twinId, abilityCode));
             }
 
-            Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
+            Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityCode));
 
             log.info("Create digital twin completed");
 
@@ -66,18 +66,18 @@ public class DigitalTwinController {
 
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
-            Object abilityId = map.get("abilityId");
-            Object twinName = map.get("twinName");
+            Object abilityCode = map.get("abilityCode");
+            Object twinCode = map.get("twinCode");
 
-            if (null == processCode || null == twinId || null == abilityId || null == twinName) {
-                log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityId = [{}], twinName = [{}]", processCode, twinId, abilityId, twinName);
+            if (null == processCode || null == twinId || null == abilityCode || null == twinCode) {
+                log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityCode = [{}], twinCode = [{}]", processCode, twinId, abilityCode, twinCode);
 
-                return Response.failure(String.format("Lack Necessary Params ! processCode = [%s], twinId = [%s], abilityId = [%s], twinName = [%s]", processCode, twinId, abilityId, twinName));
+                return Response.failure(String.format("Lack Necessary Params ! processCode = [%s], twinId = [%s], abilityCode = [%s], twinCode = [%s]", processCode, twinId, abilityCode, twinCode));
             }
 
-            digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(twinName));
+            digitalTwinService.destroyDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityCode), Convert.toStr(twinCode));
 
-            log.info("Destroy digital twin [{}] completed.", twinName);
+            log.info("Destroy digital twin [{}] completed.", twinCode);
 
             return Response.success();
         } catch (Exception e) {
@@ -94,21 +94,21 @@ public class DigitalTwinController {
         try {
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
-            Object abilityId = map.get("abilityId");
+            Object abilityCode = map.get("abilityCode");
             Object status = map.get("status");
-            Object twinName = map.get("twinName");
+            Object twinCode = map.get("twinCode");
 
             log.info("UpdateStatus digital twin info [{}]", objectMapper.writeValueAsString(map));
 
-            if (null == processCode || null == twinId || null == abilityId || null == status || null == twinName) {
-                log.error("Lack necessary params processCode = {}, twinId = {}, abilityId = {}, status = {}, twinName = {}!", processCode, twinId, abilityId, status, twinName);
+            if (null == processCode || null == twinId || null == abilityCode || null == status || null == twinCode) {
+                log.error("Lack necessary params processCode = {}, twinId = {}, abilityCode = {}, status = {}, twinCode = {}!", processCode, twinId, abilityCode, status, twinCode);
 
-                return Response.failure(String.format("Lack necessary params processCode = [%s], twinId = [%s], abilityId = [%s], status = [%s], twinName = [%s]!", processCode, twinId, abilityId, status, twinName));
+                return Response.failure(String.format("Lack necessary params processCode = [%s], twinCode = [%s], abilityCode = [%s], status = [%s], twinCode = [%s]!", processCode, twinCode, abilityCode, status, twinCode));
             }
 
-            digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId), Convert.toStr(status), Convert.toStr(twinName));
+            digitalTwinService.updateStatus(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityCode), Convert.toStr(status), Convert.toStr(twinCode));
 
-            log.info("UpdateStatus digital twin [{}] completed.", twinName);
+            log.info("UpdateStatus digital twin [{}] completed.", twinCode);
 
             return Response.success("Dolphin updateStatus successful !");
         } catch (Exception e) {

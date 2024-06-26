@@ -2,7 +2,6 @@ package com.zb.kl.webservice;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,31 +30,31 @@ public class DigitalTwinApiController {
     /**
      * 执行孪生体实体服务接口
      *
-     * path: /digitalTwinName/serviceName
+     * path: /digitaltwinCode/serviceCode
      *
      * {
-     *     "entityId": "demo_twin202405101016",
-     *     "abilityId" : "12771259453344"
+     *     "entityCode": "demo_twin202405101016",
+     *     "abilityCode" : "12771259453344"
      * }
      *
      * @param params
-     * @param dtName
-     * @param serviceName
+     * @param twinCode
+     * @param serviceCode
      * @return
      */
-    @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceName}")
-    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String dtName, @PathVariable("ServiceName") String serviceName) {
+    @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
+    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String twinCode, @PathVariable("ServiceCode") String serviceCode) {
 
-        log.info("DigitalTwin [{}] serviceName [{}] invoke start", dtName, serviceName);
+        log.info("DigitalTwin [{}] serviceCode [{}] invoke start", twinCode, serviceCode);
 
         try {
-            Object result = digitalTwinApiService.invokeDigitalTwinService(params, dtName, serviceName);
+            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode);
 
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             return result;
         } catch (Exception e) {
-            log.error("DigitalTwin [{}] serviceName [{}] invoke Failed. Failed reason is [{}]", dtName, serviceName, e.getMessage());
+            log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", twinCode, serviceCode, e.getMessage());
         }
 
         return null;
@@ -64,25 +63,25 @@ public class DigitalTwinApiController {
     /**
      * 执行资源服务接口
      *
-     * path: /ResourceName/serviceName
+     * path: /ResourceName/serviceCode
      *
      * {}
      *
      * @param params
      * @param resourceName
-     * @param serviceName
+     * @param serviceCode
      * @return
      */
-    @PostMapping("/dt/api/resource/{Resource}/Services/{ServiceName}")
-    public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName, @PathVariable("ServiceName") String serviceName) {
-        log.info("Resources [{}] serviceName [{}] invoke start", resourceName, serviceName);
+    @PostMapping("/dt/api/resource/{Resource}/Services/{serviceCode}")
+    public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName, @PathVariable("serviceCode") String serviceCode) {
+        log.info("Resources [{}] serviceCode [{}] invoke start", resourceName, serviceCode);
 
-        Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceName);
+        Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceCode);
 
         try {
             log.info("DigitalTwinApiController invokeResourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
         } catch (JsonProcessingException e) {
-            log.error("Resources [{}] serviceName [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceName, e.getMessage());
+            log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
         }
 
         return result;

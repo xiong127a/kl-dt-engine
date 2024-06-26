@@ -10,7 +10,6 @@ import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.managers.ResourceManager;
-import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
@@ -27,7 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -44,50 +42,40 @@ import java.util.Map;
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
 
-    private static DigitalTwinEntityMapper2 digitalTwinEntityMapper;
-
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
-    static {
-        try {
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();
-        } catch (Exception e) {
-            log.error("Initialize digitalTwinEntityMapper error !");
-        }
-    }
-
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String dtName, String serviceName) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode) throws Exception {
 
-        Object abilityCodeObj = params.get("abilityId");
+        Object abilityCodeObj = params.get("abilityCode");
         if (ObjectUtil.isEmpty(abilityCodeObj)
-                || StringUtils.isBlank(dtName)
-                || StringUtils.isBlank(serviceName)) {
+                || StringUtils.isBlank(twinCode)
+                || StringUtils.isBlank(serviceCode)) {
 
-            log.error("Lack abilityId!");
-            return Response.failure("Lack abilityId !");
+            log.error("Lack abilityCode!");
+            return Response.failure("Lack abilityCode !");
         }
 
         String abilityCode = Convert.toStr(abilityCodeObj);
         DigitalTwin inputParam = new DigitalTwin();
-        inputParam.setName(dtName);
-        inputParam.setAbilityCenterCode(abilityCode);
+        inputParam.setCode(twinCode);
+        inputParam.setAbilityCode(abilityCode);
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
         if (null == digitalTwin) {
-            log.error("Current engine has no [{}] digitalTwin", dtName);
+            log.error("Current engine has no [{}] digitalTwin", twinCode);
 
-            return Response.failure(String.format("Current engine [%s] has no this digitalTwin", dtName));
+            return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
 
         if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
             log.error("The digitalTwin status = [{}], It's Off-line state  !", digitalTwin.getStatus());
 
-            return Response.failure(String.format("The digitalTwin [%s] status = [%s], It's Off-line state  !", digitalTwin.getStatus(), dtName));
+            return Response.failure(String.format("The digitalTwin [%s] status = [%s], It's Off-line state  !", digitalTwin.getStatus(), twinCode));
         }
 
 
         String entityCode;
-        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceName);
+        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);
         if (isAddEntityReq) {
             Object entityCodeObj = params.get("entityCode");
             if (null == entityCodeObj) {
@@ -98,21 +86,21 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             entityCode = Convert.toStr(entityCodeObj);
             if (digitalTwin.hasTwinEntity(entityCode)) {
 
-                log.warn("DigitalTwinEntityId already exist in Redis! entityCode = [{}]", entityCode);
-                return Response.failure("DigitalTwinEntityId already exist in Redis! entityCode = [" + entityCode + "]");
+                log.warn("DigitalTwinEntityCode already exist in Redis! entityCode = [{}]", entityCode);
+                return Response.failure("DigitalTwinEntityCode already exist in Redis! entityCode = [" + entityCode + "]");
             }
         } else {
-            Object entityIdObj = params.get("entityId");
-            if (null == entityIdObj) {
-                log.error("Lack entityId!");
-                return Response.failure("Lack entityId !");
+            Object entityCodeObj = params.get("entityCode");
+            if (null == entityCodeObj) {
+                log.error("Lack entityCode!");
+                return Response.failure("Lack entityCode !");
             }
-            entityCode = Convert.toStr(entityIdObj);
+            entityCode = Convert.toStr(entityCodeObj);
 
             if (!digitalTwin.hasTwinEntity(entityCode)) {
 
-                log.warn("DigitalTwinEntityId doesn't exist in Redis! entityCode = [{}]", entityCode);
-                return Response.failure("DigitalTwinEntityId doesn't exist in Redis! entityCode = [" + entityCode + "]");
+                log.warn("DigitalTwinEntityCode doesn't exist in Redis! entityCode = [{}]", entityCode);
+                return Response.failure("DigitalTwinEntityCode doesn't exist in Redis! entityCode = [" + entityCode + "]");
             }
         }
 
@@ -123,66 +111,66 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             if (isAddEntityReq) {
 
-                Object digitalSystemEntityIdObj = params.get("digitalSystemEntityId");
+                Object entityDataIdObj = params.get("entityDataId");
 
-                if (null == digitalSystemEntityIdObj) {
-                    log.error("Lack digitalSystemEntityId !");
-                    return Response.failure("Lack digitalSystemEntityId !");
+                if (null == entityDataIdObj) {
+                    log.error("Lack entityDataId !");
+                    return Response.failure("Lack entityDataId !");
                 }
 
-                entityDataId = Convert.toStr(digitalSystemEntityIdObj);
+                entityDataId = Convert.toStr(entityDataIdObj);
             }
 
             if (StringUtils.isBlank(entityDataId)) {
 
-                log.error("Redis Lack entityId digitalSystemEntityId relationShip !");
-                return Response.failure("Redis Lack entityId digitalSystemEntityId relationShip !");
+                log.error("Redis Lack entityCode entityDataId relationShip !");
+                return Response.failure("Redis Lack entityCode entityDataId relationShip !");
             }
 
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .abilityCenterCode(abilityCode)
-                .twinCode(dtName)
-                .entityId(entityCode)
+                .abilityCode(abilityCode)
+                .twinCode(twinCode)
+                .entityCode(entityCode)
                 .entityDataId(entityDataId)
                 .build());
 
         try {
-            return invokeDigitalTwinService(params, serviceName, digitalTwin, entityDataId);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId);
         } finally {
             ThreadLocalUtil.clear();
         }
     }
 
     @Override
-    public Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceName) {
+    public Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode) {
         ResourceManager resourceManager = ResourceManager.getInstance();
 
         ResourceModel inputParamResource = new ResourceModel();
-        inputParamResource.setName(resourceName);
+        inputParamResource.setCode(resourceName);
 
         ResourceModel resourceModel = resourceManager.getEntity(inputParamResource);
 
-        ServiceDefinition serviceDefinition = resourceModel.getServiceDefinition(serviceName);
+        ServiceDefinition serviceDefinition = resourceModel.getServiceDefinition(serviceCode);
         List<FieldDefinition> parameters = serviceDefinition.getParameters();
 
         KVCollection kvCollection = new KVCollection();
         for (FieldDefinition fieldDefinition : parameters) {
-            String param = fieldDefinition.getName();
+            String param = fieldDefinition.getCode();
             Object value = params.get(param);
             if (null == value) {
                 value = fieldDefinition.getDefaultValue();
             }
 
             if (null == value && fieldDefinition.isRequired()) {
-                return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Resource[%s].", param, serviceName, resourceName));
+                return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Resource[%s].", param, serviceCode, resourceName));
             }
 
             try {
                 kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute ResourceName [{}] ServiceName [{}] Set Param Error!", serviceName, e);
+                log.error("Execute ResourceName [{}] serviceCode [{}] Set Param Error!", serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
                     return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
@@ -193,38 +181,38 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            DataSet dataSet = resourceModel.executeService(serviceName, kvCollection);
+            DataSet dataSet = resourceModel.executeService(serviceCode, kvCollection);
 
             return Response.success(dataSet).toJSON().toMap();
         } catch (Exception e) {
-            log.error("Execute ResourceName [{}] ServiceName [{}] Error!", resourceName, serviceName);
+            log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode);
 
-            return Response.failure("Execute ServiceName Error!").toJSON().toMap();
+            return Response.failure("Execute serviceCode Error!").toJSON().toMap();
         }
     }
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceName, DigitalTwin digitalTwin, String digitalSystemEntityId) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId) {
 
-        ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceName);
+        ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
 
         List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
 
         KVCollection kvCollection = new KVCollection();
         for (FieldDefinition fieldDefinition : fieldDefinitions) {
-            String param = fieldDefinition.getName();
+            String param = fieldDefinition.getCode();
             Object value = params.get(param);
             if (null == value) {
                 value = fieldDefinition.getDefaultValue();
             }
 
             if (null == value && fieldDefinition.isRequired()) {
-                return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceName, digitalSystemEntityId));
+                return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceCode, entityDataId));
             }
 
             try {
                 kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute entityName [{}] serviceName [{}] set param error!", digitalSystemEntityId, serviceName, e);
+                log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityDataId, serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
                     return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
@@ -235,13 +223,13 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            DataSet dataSet = digitalTwin.executeService(serviceName, kvCollection);
+            DataSet dataSet = digitalTwin.executeService(serviceCode, kvCollection);
 
             return Response.success(dataSet).toJSON().toMap();
         } catch (Exception e) {
-            log.error("Execute entityName [{}] serviceName [{}] error!", digitalSystemEntityId, serviceName, e);
+            log.error("Execute entityName [{}] serviceCode [{}] error!", entityDataId, serviceCode, e);
 
-            return Response.failure(String.format("Execute serviceName [%s] error !", serviceName)).toJSON().toMap();
+            return Response.failure(String.format("Execute serviceCode [%s] error !", serviceCode)).toJSON().toMap();
         }
     }
 }

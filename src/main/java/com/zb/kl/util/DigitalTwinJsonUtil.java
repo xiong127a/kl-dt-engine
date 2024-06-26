@@ -39,14 +39,14 @@ public class DigitalTwinJsonUtil {
     private String bucketName;
 
     @SneakyThrows
-    public boolean uploadDigitalTwinDefine(String twinId, String twinDefine) {
-        if (StrUtil.isBlank(twinId) || StrUtil.isBlank(twinDefine)) {
-            log.error("Upload TwinId or TwinDefine Lack !");
+    public boolean uploadDigitalTwinDefine(String twinCode, String twinDefine) {
+        if (StrUtil.isBlank(twinCode) || StrUtil.isBlank(twinDefine)) {
+            log.error("Upload twinCode or TwinDefine Lack !");
 
             return false;
         }
 
-        minioComponent.putObject(bucketName, twinId, new ByteArrayInputStream(twinDefine.getBytes(StandardCharsets.UTF_8)), MimeTypeUtils.APPLICATION_JSON_VALUE);
+        minioComponent.putObject(bucketName, twinCode, new ByteArrayInputStream(twinDefine.getBytes(StandardCharsets.UTF_8)), MimeTypeUtils.APPLICATION_JSON_VALUE);
 
         return true;
     }

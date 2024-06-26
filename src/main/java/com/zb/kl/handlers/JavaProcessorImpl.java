@@ -58,20 +58,20 @@ public final class JavaProcessorImpl implements JavaProcessor {
     public JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
         initAndCache(clazz, serviceDefinition, null);
 
-        return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getName());
+        return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getCode());
     }
 
     private static void initAndCache(Class<?> clazz, ServiceDefinition serviceDefinition, JavaProcessor processor) throws Exception {
-        String serviceName = serviceDefinition.getName();
-        if (!REFLECTION_PROCESSOR_MAP.containsKey(clazz) || !REFLECTION_PROCESSOR_MAP.get(clazz).containsKey(serviceName)) {
+        String serviceCode = serviceDefinition.getCode();
+        if (!REFLECTION_PROCESSOR_MAP.containsKey(clazz) || !REFLECTION_PROCESSOR_MAP.get(clazz).containsKey(serviceCode)) {
 
             Map<String, JavaProcessor> classMap = REFLECTION_PROCESSOR_MAP.computeIfAbsent(clazz, k -> new HashMap<>(16));
 
-            if (!classMap.containsKey(serviceName)) {
+            if (!classMap.containsKey(serviceCode)) {
 
                 synchronized (classMap) {
 
-                    if (classMap.containsKey(serviceName)) {
+                    if (classMap.containsKey(serviceCode)) {
                         return;
                     }
 
@@ -79,14 +79,14 @@ public final class JavaProcessorImpl implements JavaProcessor {
                         processor = new JavaProcessorImpl(clazz, serviceDefinition);
                     }
 
-                    classMap.put(serviceName, processor);
+                    classMap.put(serviceCode, processor);
                 }
             }
         }
     }
 
     private void init(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
-        String serviceName = serviceDefinition.getName();
+        String serviceCode = serviceDefinition.getCode();
         boolean isFunded = false;
         for (Method m : getMethods(clazz)) {
 
@@ -96,7 +96,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
                 continue;
             }
 
-            if (m.getName().equalsIgnoreCase(serviceName)) {
+            if (m.getName().equalsIgnoreCase(serviceCode)) {
                 isFunded = compareJavaMethodToServiceDefinition(serviceDefinition, m);
 
                 if (isFunded) {
@@ -106,7 +106,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
         }
         if (null == method || !isFunded) {
 
-            throw new Exception("Unable to bind service [" + serviceName + "] to method on class [" + clazz.getName() + "]");
+            throw new Exception("Unable to bind service [" + serviceCode + "] to method on class [" + clazz.getName() + "]");
         }
     }
 
@@ -119,7 +119,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
         if (null != result) {
             resultType = DataType.fromFriendlyName(result.getDataType());
-            resultName = result.getName();
+            resultName = result.getCode();
         }
 
         parameterTypes = method.getParameterTypes();

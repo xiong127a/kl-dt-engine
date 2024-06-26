@@ -56,10 +56,10 @@ public class InitService {
      */
     void delGatewayTwinRela() {
         //孪生体id
-        RedisUtil.delete(Constant.DIGITAL_TWIN_CREATED);
+        RedisUtil.delete(Constant.DIGITAL_TWIN_CREATED_CODE);
 
         //孪生体实体id
-        RedisUtil.delete(Constant.DIGITAL_TWIN_ENTITY_ID);
+        RedisUtil.delete(Constant.DIGITAL_TWIN_ENTITY_CODE);
 
         //孪生体更新时刘成使用的数据
         RedisUtil.delPrefix(Constant.DIGITAL_TWIN_UPDATE);
@@ -75,15 +75,15 @@ public class InitService {
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {
-                RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, digitalTwinEntity.getEntityCode());
+                RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_CODE, digitalTwinEntity.getEntityCode());
             }
         }
     }
 
     /**
      * 引擎重启后恢复创建的孪生体服务
-     * key: gateway:twinIp:【abilityId】_【processCode】
-     * hashKey: twinId
+     * key: gateway:twinIp:【abilityCode】_【processCode】
+     * hashKey: twinCode
      * value：ip
      */
     private void recoverDigitalService() {
@@ -92,12 +92,12 @@ public class InitService {
         for (String hashKey : hashKeys) {
             try {
                 Map<Object, Object> hashValues = RedisUtil.getHashEntries(hashKey);
-                String abilityIdProcessCode = hashKey.replace("gateway:twinIp:", "");
-                String[] keyArr = abilityIdProcessCode.split("_");
-                String abilityId = keyArr[0];
+                String abilityCodeProcessCode = hashKey.replace("gateway:twinIp:", "");
+                String[] keyArr = abilityCodeProcessCode.split("_");
+                String abilityCode = keyArr[0];
                 String processCode = keyArr[1];
                 for (Map.Entry<Object, Object> entry : hashValues.entrySet()) {
-                    String twinId = (String) entry.getKey();
+                    String twinCode = (String) entry.getKey();
                     String ip = (String) entry.getValue();
                     //本机IP
                     String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
@@ -105,14 +105,14 @@ public class InitService {
                     if (ip.equalsIgnoreCase(hostIp)){
                         /*String url = "http://" + ip + ":7667/kunlun/digitalTwin/create";
                         Map methodParam = new HashMap();
-                        methodParam.put("abilityId", abilityId);
+                        methodParam.put("abilityCode", abilityCode);
                         methodParam.put("processCode", processCode);
-                        methodParam.put("twinId", twinId);
+                        methodParam.put("twinCode", twinCode);
                         log.info("初始化孪生体服务开始,url={},入参={}", url, JSON.toJSON(methodParam));
                         String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
                         System.out.println(resultStr);*/
-                        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinId), Convert.toStr(abilityId));
-                        log.info("孪生体{}服务恢复完成", twinId);
+                        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinCode), Convert.toStr(abilityCode));
+                        log.info("孪生体{}服务恢复完成", twinCode);
                     }
                 }
             } catch (Exception e) {

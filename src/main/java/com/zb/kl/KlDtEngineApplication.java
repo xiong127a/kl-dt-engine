@@ -60,7 +60,7 @@ public class KlDtEngineApplication {
         digitalTwinManager.initializeDigitalTwin(digitalTwinInstance);
 
         //执行方法
-//        DigitalTwin digitalTwin2 = digitalTwinManager.getEntity(modelTwin2.getName());
+//        DigitalTwin digitalTwin2 = digitalTwinManager.getEntity(modelTwin2.getCode());
 
         DigitalTwin digitalTwin2 = digitalTwinManager.getEntity(new DigitalTwin());
 
@@ -150,7 +150,7 @@ public class KlDtEngineApplication {
         manager.initializeDigitalTwin(aspect3);
 
         //4.执行测试用例
-//        AspectModel aspectRun = manager.getEntity(model.getName());
+//        AspectModel aspectRun = manager.getEntity(model.getCode());
         AspectModel aspectRun = manager.getEntity(new AspectModel());
 
         String propertyName = "strProp";

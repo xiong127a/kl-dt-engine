@@ -9,8 +9,8 @@ public interface DigitalTwinMapper {
 
     /**
      * 通过twin尖查询已上线的数字线程code
-     * @param twinId
+     * @param twinCode
      */
-    List<Long> getRunningProcessCodeByTwinId(String twinId);
+    List<Long> getRunningProcessCodeByTwinCode(String twinCode);
 
 }

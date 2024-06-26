@@ -59,31 +59,31 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Response<Object> createDigitalTwin(String processCode, String twinId, String abilityId) throws Exception {
-        String uniquerId = getUniquerId(abilityId, processCode, twinId);
+    public Response<Object> createDigitalTwin(String processCode, String twinId, String abilityCode) throws Exception {
+        String uniquerId = getUniquerId(abilityCode, processCode, twinId);
 
         Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-        RedisUtil.addValue(getTwinDefinitionRedisKey(abilityId, twinningDefinition.getName()), objectMapper.writeValueAsString(twinningDefinition));
+        RedisUtil.addValue(getTwinDefinitionRedisKey(abilityCode, twinningDefinition.getCode()), objectMapper.writeValueAsString(twinningDefinition));
 
         DigitalTwin twin = new DigitalTwin();
-        twin.setAbilityCenterCode(abilityId);
+        twin.setAbilityCode(abilityCode);
         twin.setProcessCode(processCode);
-        twin.setName(twinningDefinition.getName());
+        twin.setCode(twinningDefinition.getCode());
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twin);
         if (null != digitalTwin && null != digitalTwin.getId()) {
             digitalTwin.onLineDigitalTwin();
 
-            log.info("Digital twin enabled completed! Twin name = [{}]", digitalTwin.getName());
+            log.info("Digital twin enabled completed! Twin name = [{}]", digitalTwin.getCode());
 
-            return Response.success("Digital twin enabled completed! Twin name = [{}]", digitalTwin.getName());
+            return Response.success("Digital twin enabled completed! Twin name = [{}]", digitalTwin.getCode());
         }
 
         build(processCode, digitalTwinDefine, twinningDefinition);
 
-        RedisUtil.addSetValues(Constant.DIGITAL_TWIN_CREATED, uniquerId);
+        RedisUtil.addSetValues(Constant.DIGITAL_TWIN_CREATED_CODE, uniquerId);
 
         return Response.success("Create digital twin completed!");
     }
@@ -110,11 +110,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         for (Map<String, Object> map : digitalTwinList) {
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
-            Object abilityId = map.get("abilityId");
+            Object abilityCode = map.get("abilityCode");
 
-            if (null == abilityId || null == processCode || null == twinId) {
+            if (null == abilityCode || null == processCode || null == twinId) {
                 throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Lack necessary request argument! " +
-                        "abilityId = [%s] processCode = [%s] twinId = [%s]", abilityId, processCode, twinId));
+                        "abilityCode = [%s] processCode = [%s] twinId = [%s]", abilityCode, processCode, twinId));
             }
 
             Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine("update_" + twinId);
@@ -180,20 +180,20 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     public void activeDigitalTwin(List<Map<String, Object>> digitalTwinList) throws Exception {
         for (Map<String, Object> map : digitalTwinList) {
             Object processCode = map.get("processCode");
-            Object twinName = map.get("twinName");
-            Object abilityId = map.get("abilityId");
+            Object twinCode = map.get("twinCode");
+            Object abilityCode = map.get("abilityCode");
 
-            if (null == processCode || null == twinName || null == abilityId) {
+            if (null == processCode || null == twinCode || null == abilityCode) {
                 log.error("Lack necessary require argument !");
 
                 throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Lack necessary require argument! " +
-                        "processCode = [%s] twinName = [%s] abilityId = [%s]", processCode, twinName, abilityId));
+                        "processCode = [%s] twinCode = [%s] abilityCode = [%s]", processCode, twinCode, abilityCode));
             }
 
             DigitalTwin digitalTwinInputParam = new DigitalTwin();
-            digitalTwinInputParam.setAbilityCenterCode(String.valueOf(abilityId));
+            digitalTwinInputParam.setAbilityCode(String.valueOf(abilityCode));
             digitalTwinInputParam.setProcessCode(String.valueOf(processCode));
-            digitalTwinInputParam.setName(String.valueOf(twinName));
+            digitalTwinInputParam.setCode(String.valueOf(twinCode));
 
             DigitalTwin preDigitalTwin = digitalTwinManager.getPreEntity(digitalTwinInputParam);
             TwinningDefinition twinningDefinition = preDigitalTwin.getTwinningDefinition();
@@ -215,7 +215,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             preDigitalTwin.startDigitalTwin();
             digitalTwinManager.replaceEntity(preDigitalTwin);
 
-            RedisUtil.addValue(getTwinDefinitionRedisKey(abilityId, preDigitalTwin.getName()), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
+            RedisUtil.addValue(getTwinDefinitionRedisKey(abilityCode, preDigitalTwin.getCode()), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
         }
     }
 
@@ -230,7 +230,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             String digitalSystemId = propertyBinding.getDigitalSystemID();
 
             if (StrUtil.isNotBlank(digitalSystemId)) {
-                AspectModel originAspect = originDigitalTwin.getAspectModel(propertyBinding.getName());
+                AspectModel originAspect = originDigitalTwin.getAspectModel(propertyBinding.getCode());
 
                 if (originAspect instanceof FlightPathAspectModel) {
                     ((FlightPathAspectModel) originAspect).getAdapter().destroyExecuteService();
@@ -280,8 +280,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @NotNull
-    private String getUniquerId(String abilityId, String processCode, String twinId) {
-        return abilityId + "_" + processCode + "_" + twinId;
+    private String getUniquerId(String abilityCode, String processCode, String twinId) {
+        return abilityCode + "_" + processCode + "_" + twinId;
     }
 
     private void buildDigitalTwin(String processCode, TwinningDefinition twinningDefinition) throws Exception {
@@ -293,7 +293,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         //TODO need add redis prefix, reset status, check hashKey type
         digitalTwin.startDigitalTwin();
 
-        log.info("Build digital twin completed ! TwinName = [{}]", digitalTwin.getName());
+        log.info("Build digital twin completed ! twinCode = [{}]", digitalTwin.getCode());
     }
 
     private void buildAspectModels(List<AspectDefinition> aspectDefinitions) throws Exception {
@@ -345,21 +345,21 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @Override
-    public void destroyDigitalTwin(String processCode, String twinId, String abilityId, String twinName) throws Exception {
-        RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED, getUniquerId(abilityId, processCode, twinId));
+    public void destroyDigitalTwin(String processCode, String twinId, String abilityCode, String twinCode) throws Exception {
+        RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED_CODE, getUniquerId(abilityCode, processCode, twinId));
 
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setProcessCode(processCode);
         inputParam.setId(twinId);
-        inputParam.setAbilityCenterCode(abilityId);
-        inputParam.setName(twinName);
+        inputParam.setAbilityCode(abilityCode);
+        inputParam.setCode(twinCode);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
 
         if (null == digitalTwin) {
-            log.error("DigitalTwin processCode [{}] twinId [{}] no exist !", processCode, twinId);
+            log.error("DigitalTwin processCode [{}] twinCode [{}] no exist !", processCode, twinCode);
 
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("DigitalTwin processCode [%s] twinId [%s] no exist!", processCode, twinId));
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("DigitalTwin processCode [%s] twinCode [%s] no exist!", processCode, twinCode));
         }
 
         digitalTwinManager.deleteEntity(digitalTwin);
@@ -368,27 +368,27 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @Override
-    public void updateStatus(String processCode, String twinId, String abilityId, String status, String twinName) throws Exception {
+    public void updateStatus(String processCode, String twinId, String abilityCode, String status, String twinCode) throws Exception {
         DigitalTwin digitalTwinInputParam = new DigitalTwin();
         digitalTwinInputParam.setProcessCode(processCode);
         digitalTwinInputParam.setId(twinId);
-        digitalTwinInputParam.setAbilityCenterCode(abilityId);
-        digitalTwinInputParam.setName(twinName);
+        digitalTwinInputParam.setAbilityCode(abilityCode);
+        digitalTwinInputParam.setCode(twinCode);
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(digitalTwinInputParam);
 
         if (null != digitalTwin && String.valueOf(DigitalTwinStatus.START.getCode()).equals(status)) {
             digitalTwin.offLineDigitalTwin();
         } else {
-            log.error("DigitalTwinService offLineDigitalTwin error, Digital Twin not exist! AbilityId = [{}}] processCode = [{}}] twinId = [{}]", abilityId, processCode, twinId);
+            log.error("DigitalTwinService offLineDigitalTwin error, Digital Twin not exist! abilityCode = [{}}] processCode = [{}}] twinCode = [{}]", abilityCode, processCode, twinCode);
 
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
-                    String.format("DigitalTwinService offLineDigitalTwin error, digital Twin not exist! AbilityId = [%s] processCode = [%s] twinId = [%s]", abilityId, processCode, twinId));
+                    String.format("DigitalTwinService offLineDigitalTwin error, digital Twin not exist! abilityCode = [%s] processCode = [%s] twinCode = [%s]", abilityCode, processCode, twinCode));
         }
     }
 
     @NotNull
-    private String getTwinDefinitionRedisKey(Object abilityId, String name) {
-        return Constant.DEFINITION_CODE + abilityId + ":" + name;
+    private String getTwinDefinitionRedisKey(Object abilityCode, String name) {
+        return Constant.DEFINITION_CODE + abilityCode + ":" + name;
     }
 }

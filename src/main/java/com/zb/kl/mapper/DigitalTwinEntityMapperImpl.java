@@ -81,8 +81,8 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     public void save(DigitalTwinEntity digitalTwinEntity) {
         checkAndInitJdbcTemplate();
 
-        String sql = "insert into digital_twin_entity (id, entity_code, entity_name, twin_id, twin_code, twin_name, process_code, digital_system_entity_id, " +
-                "digital_system_entity_column_name, twin_prop_name, capacity_center_code, generate_type, description) " +
+        String sql = "insert into digital_twin_entity (id, entity_code, entity_name, twin_id, twin_code, twin_name, process_code, entity_data_id, " +
+                "entity_data_column_name, twin_prop_name, ability_code, generate_type, description) " +
                 " values ('" + digitalTwinEntity.getId() + "',"
                 + "'" + digitalTwinEntity.getEntityCode() + "',"
                 + "'" + digitalTwinEntity.getEntityName() + "',"
@@ -90,10 +90,10 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
                 + "'" + digitalTwinEntity.getTwinCode() + "',"
                 + "'" + digitalTwinEntity.getTwinName() + "',"
                 + "'" + digitalTwinEntity.getProcessCode() + "',"
-                + "'" + digitalTwinEntity.getDigitalSystemEntityId() + "',"
-                + "'" + digitalTwinEntity.getDigitalSystemEntityColumnName() + "',"
+                + "'" + digitalTwinEntity.getEntityDataId() + "',"
+                + "'" + digitalTwinEntity.getEntityDataColumnName() + "',"
                 + "'" + digitalTwinEntity.getTwinPropName() + "',"
-                + "'" + digitalTwinEntity.getCapacityCenterCode() + "',"
+                + "'" + digitalTwinEntity.getAbilityCode() + "',"
                 + "'" + digitalTwinEntity.getGenerateType() + "',"
                 + "'" + digitalTwinEntity.getDescription() + "')";
 
@@ -115,7 +115,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
     public String getDigitalSystemEntityId(String digitalTwinEntityId) {
         checkAndInitJdbcTemplate();
 
-        String sql = "SELECT digital_system_entity_id FROM digital_twin_entity where entity_code = '" + digitalTwinEntityId + "'";
+        String sql = "SELECT entity_data_id FROM digital_twin_entity where entity_code = '" + digitalTwinEntityId + "'";
 
         List<String> entityDataIds = jdbcTemplate.queryForList(sql, String.class);
 
@@ -132,13 +132,7 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
         String sql = "SELECT * FROM digital_twin_entity where entity_code = '" + entityCode + "'";
 
-        List<DigitalTwinEntity> digitalTwinEntities;
-
-        if (!mysqlType.equals(PROFILE)) {
-            digitalTwinEntities = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(DigitalTwinEntity.class));
-        } else {
-            digitalTwinEntities = jdbcTemplate.queryForList(sql, DigitalTwinEntity.class);
-        }
+        List<DigitalTwinEntity> digitalTwinEntities = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(DigitalTwinEntity.class));
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             return digitalTwinEntities.get(0);

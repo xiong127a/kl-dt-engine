@@ -13,20 +13,20 @@ public interface DigitalTwinApiService {
      * 执行孪生体服务
      *
      * @param params
-     * @param dtName
-     * @param serviceName
+     * @param twinCode
+     * @param serviceCode
      * @return
      * @throws Exception
      */
-    Object invokeDigitalTwinService(Map<String, Object> params, String dtName, String serviceName) throws Exception;
+    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode) throws Exception;
 
     /**
      * 执行资源服务
      *
      * @param params
      * @param resourceName
-     * @param serviceName
+     * @param serviceCode
      * @return
      */
-    Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceName);
+    Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode);
 }
