@@ -199,10 +199,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             TwinningDefinition twinningDefinition = preDigitalTwin.getTwinningDefinition();
 
             for (PropertyBindingDefinition propertyBinding : twinningDefinition.getPropertyBindings()) {
-                if (activeAspectModel(propertyBinding)) {
-                    continue;
-                }
-
+                activeAspectModel(propertyBinding);
                 activeDigitalSystem(propertyBinding);
             }
 
@@ -258,7 +255,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
     }
 
-    private boolean activeAspectModel(PropertyBindingDefinition propertyBinding) throws Exception {
+    private void activeAspectModel(PropertyBindingDefinition propertyBinding) throws Exception {
         String aspectId = propertyBinding.getAspectId();
 
         if (StrUtil.isBlank(aspectId)) {
@@ -275,8 +272,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         aspectModelManager.replaceEntity(preAspectModel);
         aspectModelManager.cleanupEntity(originAspectModel);
-
-        return false;
     }
 
     @NotNull
