@@ -377,7 +377,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(digitalTwinInputParam);
 
-        if (null != digitalTwin && String.valueOf(DigitalTwinStatus.START.getCode()).equals(status)) {
+        if (null != digitalTwin) {
             digitalTwin.offLineDigitalTwin();
         } else {
             log.error("DigitalTwinService offLineDigitalTwin error, Digital Twin not exist! abilityCode = [{}}] processCode = [{}}] twinCode = [{}]", abilityCode, processCode, twinCode);
