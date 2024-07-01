@@ -2,6 +2,7 @@ package com.zb.kl.webservice;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.common.Response;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,9 +56,9 @@ public class DigitalTwinApiController {
             return result;
         } catch (Exception e) {
             log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", twinCode, serviceCode, e.getMessage());
-        }
 
-        return null;
+            return Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage())).toJSON().toMap();
+        }
     }
 
     /**
@@ -74,16 +75,18 @@ public class DigitalTwinApiController {
      */
     @PostMapping("/dt/api/resource/{Resource}/Services/{serviceCode}")
     public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName, @PathVariable("serviceCode") String serviceCode) {
-        log.info("Resources [{}] serviceCode [{}] invoke start", resourceName, serviceCode);
-
-        Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceCode);
-
         try {
+            log.info("Resources [{}] serviceCode [{}] invoke start", resourceName, serviceCode);
+
+            Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceCode);
+
             log.info("DigitalTwinApiController invokeResourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
+
+            return result;
         } catch (JsonProcessingException e) {
             log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
-        }
 
-        return result;
+            return Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())).toJSON().toMap();
+        }
     }
 }

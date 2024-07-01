@@ -187,7 +187,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         } catch (Exception e) {
             log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode);
 
-            return Response.failure("Execute serviceCode Error!").toJSON().toMap();
+            return Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())).toJSON().toMap();
         }
     }
 
