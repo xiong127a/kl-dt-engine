@@ -2,6 +2,7 @@ package com.zb.kl.test;
 
 import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.util.DigitalTwinJsonUtil;
+import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,8 @@ public class DigitalTwinJsonUtilTest {
 
     @Test
     public void testGetDigitalTwinDefine() {
+        Assert.assertNotNull("digitalTwinJsonUtil cannot be null",digitalTwinJsonUtil);
+
         digitalTwinJsonUtil.uploadDigitalTwinDefine(twinCode, json);
 
         Map<String, Object> digitalTwinDefine = digitalTwinJsonUtil.getDigitalTwinDefine(twinCode);

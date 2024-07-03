@@ -11,6 +11,7 @@ import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.junit.Assert;
 import org.junit.Test;
 
 import javax.annotation.Resource;
@@ -115,6 +116,8 @@ public class ResourceModelTest {
 
     @Test
     public void relationTest() {
+        Assert.assertNotNull("MANAGER cannot be null",MANAGER);
+
         MANAGER.initializeAllEntities();
 
         ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
@@ -180,6 +183,8 @@ public class ResourceModelTest {
 
     @Test
     public void joinedLocationTimeTest() throws JSONException {
+        Assert.assertNotNull("MANAGER cannot be null",MANAGER);
+
         MANAGER.initializeAllEntities();
 
         ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");

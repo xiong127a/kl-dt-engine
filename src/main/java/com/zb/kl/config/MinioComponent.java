@@ -190,7 +190,7 @@ public class MinioComponent {
     }
 
     public void downLoadFile() {
-
+        //downLoadFile
     }
 
 

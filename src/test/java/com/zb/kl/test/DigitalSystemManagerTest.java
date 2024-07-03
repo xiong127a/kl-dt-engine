@@ -6,6 +6,7 @@ import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
+import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +32,8 @@ public class DigitalSystemManagerTest {
     public void testFromDoc() throws Exception {
         DigitalSystem digitalSystem = digitalSystem();
 
+        Assert.assertNotNull("digitalSystem cannot be null",digitalSystem);
+
         System.out.println(digitalSystem);
     }
 
@@ -42,11 +45,15 @@ public class DigitalSystemManagerTest {
 
     @Test
     public void testCreate() throws Exception {
+        Assert.assertNotNull("digitalSystemManager cannot be null",digitalSystemManager);
+
         digitalSystemManager.createEntity(digitalSystem());
     }
 
     @Test
     public void testHave() throws Exception {
+        Assert.assertNotNull("digitalSystemManager cannot be null",digitalSystemManager);
+
         digitalSystemManager.createEntity(digitalSystem());
 
         System.out.println(digitalSystemManager.hasEntity(digitalSystem()));
@@ -54,9 +61,13 @@ public class DigitalSystemManagerTest {
 
     @Test
     public void testUpdate() throws Exception {
+        Assert.assertNotNull("digitalSystemManager cannot be null",digitalSystemManager);
+
         digitalSystemManager.createEntity(digitalSystem());
 
         DigitalSystem digitalSystem = digitalSystem();
+
+        Assert.assertNotNull("digitalSystem cannot be null",digitalSystem);
 
         digitalSystem.setDescription("update digitalSystem description");
 
@@ -65,6 +76,8 @@ public class DigitalSystemManagerTest {
 
     @Test
     public void testDelete() throws Exception {
+        Assert.assertNotNull("digitalSystemManager cannot be null",digitalSystemManager);
+
         digitalSystemManager.createEntity(digitalSystem());
 
         digitalSystemManager.deleteEntity(digitalSystem());

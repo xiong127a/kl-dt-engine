@@ -6,7 +6,7 @@ import java.util.UUID;
 
 public class UuidUtil {
     public static String getUuid() {
-        return UUID.randomUUID().toString().replaceAll("-", "");
+        return UUID.randomUUID().toString().replace("-", "");
     }
 
     private static final Random random = new Random();

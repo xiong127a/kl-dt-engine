@@ -26,6 +26,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/digitalTwin")
 public class DigitalTwinController {
+    private static final String ABILITY_CODE = "abilityCode";
+
     private final DigitalTwinService digitalTwinService;
 
     private final ObjectMapper objectMapper;
@@ -36,7 +38,7 @@ public class DigitalTwinController {
         try {
             log.info("Create digitalTwin info = {}", objectMapper.writeValueAsString(map));
 
-            Object abilityCode = map.get("abilityCode");
+            Object abilityCode = map.get(ABILITY_CODE);
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
 
@@ -66,7 +68,7 @@ public class DigitalTwinController {
 
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
-            Object abilityCode = map.get("abilityCode");
+            Object abilityCode = map.get(ABILITY_CODE);
             Object twinCode = map.get("twinCode");
 
             if (null == processCode || null == twinId || null == abilityCode || null == twinCode) {
@@ -94,7 +96,7 @@ public class DigitalTwinController {
         try {
             Object processCode = map.get("processCode");
             Object twinId = map.get("twinId");
-            Object abilityCode = map.get("abilityCode");
+            Object abilityCode = map.get(ABILITY_CODE);
             Object status = map.get("status");
             Object twinCode = map.get("twinCode");
 

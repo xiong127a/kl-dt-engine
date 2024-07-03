@@ -26,6 +26,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 public class KafkaController {
+    private static final String SUCCESS_LOG = "send successful!";
+
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
     private final ObjectMapper objectMapper;
@@ -38,9 +40,9 @@ public class KafkaController {
 
         kafkaTemplate.send(topic, objectMapper.writeValueAsString(mapList));
 
-        log.info("send successful !");
+        log.info(SUCCESS_LOG);
 
-        return "send successful !";
+        return SUCCESS_LOG;
     }
 
     @RequestMapping("/sendMsg2/{topic}")
@@ -48,9 +50,9 @@ public class KafkaController {
     public String sendMsg2(@PathVariable("topic") String topic, @RequestBody List<Map<String, Object>> list) throws JsonProcessingException {
         kafkaTemplate.send(topic, objectMapper.writeValueAsString(list));
 
-        log.info("send successful !");
+        log.info(SUCCESS_LOG);
 
-        return "send successful !";
+        return SUCCESS_LOG;
     }
 
     @RequestMapping("/sendMsg3")
@@ -67,16 +69,9 @@ public class KafkaController {
 
         kafkaTemplate.send(topic, objectMapper.writeValueAsString(map));
 
-        log.info("send successful !");
+        log.info(SUCCESS_LOG);
 
-        return "send successful !";
+        return SUCCESS_LOG;
     }
 
-//    @KafkaListener(topics = "ck-test",groupId = "ck11")
-    public void receiveData(List<ConsumerRecord<?, ?>> consumerRecords) {
-
-        for (ConsumerRecord<?, ?> record : consumerRecords) {
-            System.out.println(record.value());
-        }
-    }
 }

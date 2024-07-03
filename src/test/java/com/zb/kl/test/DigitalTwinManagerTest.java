@@ -12,6 +12,7 @@ import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,6 +51,8 @@ public class DigitalTwinManagerTest {
 
     @Test
     public void testCreateDigitalTwin() throws Exception {
+        Assert.assertNotNull("digitalTwinJsonUtil cannot be null",digitalTwinJsonUtil);
+
         create();
 
         System.out.println(digitalTwinManager);
@@ -62,6 +65,8 @@ public class DigitalTwinManagerTest {
      */
     @Test
     public void testUpdateDigitalTwin() throws Exception {
+        Assert.assertNotNull("digitalTwinJsonUtil cannot be null",digitalTwinJsonUtil);
+
         create();
 
         digitalTwinJsonUtil.uploadDigitalTwinDefine(twinCode, updateDigitalTwin);
@@ -82,6 +87,8 @@ public class DigitalTwinManagerTest {
      */
     @Test
     public void testDeleteDigitalTwin() throws Exception {
+        Assert.assertNotNull("digitalTwinJsonUtil cannot be null",digitalTwinJsonUtil);
+
         create();
 
         DigitalTwin digitalTwin = new DigitalTwin();

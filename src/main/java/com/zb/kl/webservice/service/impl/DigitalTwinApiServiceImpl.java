@@ -76,26 +76,20 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         String entityCode;
         boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);
+        Object entityCodeObj = params.get("entityCode");
+        if (null == entityCodeObj) {
+            log.error("Lack entityCode!");
+            return Response.failure("Lack entityCode !");
+        }
+        entityCode = Convert.toStr(entityCodeObj);
         if (isAddEntityReq) {
-            Object entityCodeObj = params.get("entityCode");
-            if (null == entityCodeObj) {
-                log.error("Lack entityCode!");
-                return Response.failure("Lack entityCode !");
-            }
 
-            entityCode = Convert.toStr(entityCodeObj);
             if (digitalTwin.hasTwinEntity(entityCode)) {
 
                 log.warn("DigitalTwinEntityCode already exist in Redis! entityCode = [{}]", entityCode);
                 return Response.failure("DigitalTwinEntityCode already exist in Redis! entityCode = [" + entityCode + "]");
             }
         } else {
-            Object entityCodeObj = params.get("entityCode");
-            if (null == entityCodeObj) {
-                log.error("Lack entityCode!");
-                return Response.failure("Lack entityCode !");
-            }
-            entityCode = Convert.toStr(entityCodeObj);
 
             if (!digitalTwin.hasTwinEntity(entityCode)) {
 
