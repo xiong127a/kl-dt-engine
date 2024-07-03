@@ -28,6 +28,10 @@ import java.util.Map;
 public class DigitalTwinController {
     private static final String ABILITY_CODE = "abilityCode";
 
+    private static final String TWIN_ID = "twinId";
+
+    private static final String PROCESS_CODE = "processCode";
+
     private final DigitalTwinService digitalTwinService;
 
     private final ObjectMapper objectMapper;
@@ -39,8 +43,8 @@ public class DigitalTwinController {
             log.info("Create digitalTwin info = {}", objectMapper.writeValueAsString(map));
 
             Object abilityCode = map.get(ABILITY_CODE);
-            Object processCode = map.get("processCode");
-            Object twinId = map.get("twinId");
+            Object processCode = map.get(PROCESS_CODE);
+            Object twinId = map.get(TWIN_ID);
 
             if (null == abilityCode || null == processCode || null == twinId) {
                 log.error("Lack Necessary Params ! processCode = [{}], twinId = [{}], abilityCode = [{}]", processCode, twinId, abilityCode);
@@ -66,8 +70,8 @@ public class DigitalTwinController {
         try {
             log.info("Destroy digitalTwin info = {}", objectMapper.writeValueAsString(map));
 
-            Object processCode = map.get("processCode");
-            Object twinId = map.get("twinId");
+            Object processCode = map.get(PROCESS_CODE);
+            Object twinId = map.get(TWIN_ID);
             Object abilityCode = map.get(ABILITY_CODE);
             Object twinCode = map.get("twinCode");
 
@@ -94,8 +98,8 @@ public class DigitalTwinController {
     @ApiOperation("更新孪生体状态")
     public Response<Boolean> updateStatus(@RequestBody Map<String, Object> map) {
         try {
-            Object processCode = map.get("processCode");
-            Object twinId = map.get("twinId");
+            Object processCode = map.get(PROCESS_CODE);
+            Object twinId = map.get(TWIN_ID);
             Object abilityCode = map.get(ABILITY_CODE);
             Object status = map.get("status");
             Object twinCode = map.get("twinCode");

@@ -31,12 +31,14 @@ public class DigitalTwinJsonUtilTest {
 
     @Test
     public void testUploadDigitalTwinDefine() {
+        Assert.assertNotNull("digitalTwinJsonUtil cannot be null",digitalTwinJsonUtil);
+
         digitalTwinJsonUtil.uploadDigitalTwinDefine("1", json);
     }
 
     @Test
     public void testGetDigitalTwinDefine() {
-        Assert.assertNotNull("digitalTwinJsonUtil cannot be null",digitalTwinJsonUtil);
+        Assert.assertNotNull("digitalTwinJsonUtil cannot be null", digitalTwinJsonUtil);
 
         digitalTwinJsonUtil.uploadDigitalTwinDefine(twinCode, json);
 
