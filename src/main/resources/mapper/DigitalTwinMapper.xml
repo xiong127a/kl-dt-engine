@@ -6,10 +6,10 @@
     <select id="getRunningProcessCodeByTwinCode" resultType="java.lang.Long">
         SELECT dttr.digital_thread_code
         FROM digital_thread_task_relation dttr
-         LEFT JOIN task_definition td ON td.code=dttr.post_task_code
-         LEFT JOIN digital_thread_definition dtdl ON dtdl.code=dttr.digital_thread_code
+                 LEFT JOIN task_definition td ON td.code = dttr.post_task_code
+                 LEFT JOIN digital_thread_definition dtdl ON dtdl.code = dttr.digital_thread_code
         WHERE td.twin_body_id = #{twinCode}
-          AND dtdl.running_state=1
+          AND dtdl.running_state = 1
         GROUP BY dttr.digital_thread_code
     </select>
 

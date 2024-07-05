@@ -3,18 +3,20 @@ package com.zb.kl.service;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import com.zb.kl.busi.service.DigitalTwinService;
+import com.zb.kl.common.Response;
+import com.zb.kl.kldskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldskeleton.utils.RedisUtil;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.Response;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.utils.NetUtil;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 初始化方法
@@ -22,11 +24,6 @@ import java.util.*;
 @Slf4j
 @Service
 public class InitService {
-
-    @Resource
-    RedisUtil redisUtil;
-    @Resource
-    private DigitalTwinService digitalTwinService;
 
     private static DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
@@ -37,6 +34,11 @@ public class InitService {
             log.error("Initialize digitalTwinEntityMapper error !");
         }
     }
+
+    @Resource
+    RedisUtil redisUtil;
+    @Resource
+    private DigitalTwinService digitalTwinService;
 
     /**
      * 初始化配置
@@ -102,7 +104,7 @@ public class InitService {
                     //本机IP
                     String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
                     //初始化当前服务器上的孪生体服务
-                    if (ip.equalsIgnoreCase(hostIp)){
+                    if (ip.equalsIgnoreCase(hostIp)) {
                         /*String url = "http://" + ip + ":7667/kunlun/digitalTwin/create";
                         Map methodParam = new HashMap();
                         methodParam.put("abilityCode", abilityCode);

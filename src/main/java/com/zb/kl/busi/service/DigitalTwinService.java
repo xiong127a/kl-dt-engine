@@ -1,6 +1,6 @@
 package com.zb.kl.busi.service;
 
-import com.zb.kl.kldtcommons.common.Response;
+import com.zb.kl.common.Response;
 
 import java.util.List;
 import java.util.Map;
@@ -53,7 +53,7 @@ public interface DigitalTwinService {
      * @param digitalTwinList
      * @throws Exception
      */
-    void preCreateDigitalTwin(List<Map<String, Object>> digitalTwinList) throws Exception ;
+    void preCreateDigitalTwin(List<Map<String, Object>> digitalTwinList) throws Exception;
 
     /**
      * 孪生体更新时,将新建出来的孪生体替换到真正运行的孪生体管理器中

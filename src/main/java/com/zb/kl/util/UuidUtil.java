@@ -1,15 +1,14 @@
 package com.zb.kl.util;
 
-import java.security.SecureRandom;
 import java.util.Random;
 import java.util.UUID;
 
 public class UuidUtil {
+    private static final Random random = new Random();
+
     public static String getUuid() {
         return UUID.randomUUID().toString().replace("-", "");
     }
-
-    private static final Random random = new Random();
 
     public static long generateRandomId() {
         long timestamp = System.currentTimeMillis();

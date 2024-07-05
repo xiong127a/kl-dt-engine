@@ -1,24 +1,23 @@
 package com.zb.kl.handlers;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.annotation.Annotation;
-import java.util.HashMap;
-import java.util.Map;
-import java.lang.reflect.Method;
-
-import com.zb.kl.kldtcommons.handlers.JavaProcessor;
-import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldmetadata.types.collections.KVCollection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.lang.annotation.Annotation;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * java具体执行器
@@ -54,13 +53,6 @@ public final class JavaProcessorImpl implements JavaProcessor {
         init(clazz, serviceDefinition);
     }
 
-    @Override
-    public JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
-        initAndCache(clazz, serviceDefinition, null);
-
-        return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getCode());
-    }
-
     private static void initAndCache(Class<?> clazz, ServiceDefinition serviceDefinition, JavaProcessor processor) throws Exception {
         String serviceCode = serviceDefinition.getCode();
         if (!REFLECTION_PROCESSOR_MAP.containsKey(clazz) || !REFLECTION_PROCESSOR_MAP.get(clazz).containsKey(serviceCode)) {
@@ -83,6 +75,30 @@ public final class JavaProcessorImpl implements JavaProcessor {
                 }
             }
         }
+    }
+
+    private static DataSet createDataSetFromPrimitive(String fieldName, IBasicType value) {
+        if (value.getDataType() == DataType.DATASET) {
+            return (DataSet) value.getValue();
+        }
+
+        DataSchemaDefinition t = new DataSchemaDefinition();
+        t.addFieldDefinition(new FieldDefinition(fieldName, value.getDataType().name()));
+
+        DataSet table = new DataSet();
+        table.setDataSchema(t);
+        KVCollection values = new KVCollection();
+        values.put(fieldName, value);
+        table.addRow(values);
+
+        return table;
+    }
+
+    @Override
+    public JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
+        initAndCache(clazz, serviceDefinition, null);
+
+        return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getCode());
     }
 
     private void init(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
@@ -141,11 +157,10 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
             for (Annotation annotation : annotations) {
 
-                if (!(annotation instanceof KLServiceParameter)) {
+                if (!(annotation instanceof KLServiceParameter paramAnnotation)) {
                     continue;
                 }
 
-                KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
                 String paramName = paramAnnotation.name();
                 parameterNames[argIndex] = paramName;
                 dataTypes[argIndex] = DataType.lookup(paramAnnotation.dataType());
@@ -276,23 +291,6 @@ public final class JavaProcessorImpl implements JavaProcessor {
         }
 
         return new DataSet();
-    }
-
-    private static DataSet createDataSetFromPrimitive(String fieldName, IBasicType value) {
-        if (value.getDataType() == DataType.DATASET) {
-            return (DataSet) value.getValue();
-        }
-
-        DataSchemaDefinition t = new DataSchemaDefinition();
-        t.addFieldDefinition(new FieldDefinition(fieldName, value.getDataType().name()));
-
-        DataSet table = new DataSet();
-        table.setDataSchema(t);
-        KVCollection values = new KVCollection();
-        values.put(fieldName, value);
-        table.addRow(values);
-
-        return table;
     }
 
 }

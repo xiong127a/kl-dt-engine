@@ -1,20 +1,18 @@
 package com.zb.kl.test;
 
-import com.zb.kl.kldtcommons.join.trj.JoinedTraj;
-import com.zb.kl.kldtcommons.join.trj.Trajectory;
-import com.zb.kl.kldtcommons.managers.ResourceManager;
-import com.zb.kl.kldtcommons.skeleton.ResourceModel;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.basictypes.*;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldmetadata.types.basictypes.*;
+import com.zb.kl.kldmetadata.types.collections.KVCollection;
+import com.zb.kl.kldskeleton.join.trj.JoinedTraj;
+import com.zb.kl.kldskeleton.join.trj.Trajectory;
+import com.zb.kl.kldskeleton.managers.ResourceManager;
+import com.zb.kl.kldskeleton.skeleton.ResourceModel;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Assert;
 import org.junit.Test;
-
-import javax.annotation.Resource;
 
 public class ResourceModelTest {
 
@@ -93,8 +91,6 @@ public class ResourceModelTest {
         }
 
 
-
-
     }
 
     private static void relation() {
@@ -112,27 +108,6 @@ public class ResourceModelTest {
             e.printStackTrace();
         }
     }
-
-
-    @Test
-    public void relationTest() {
-        Assert.assertNotNull("MANAGER cannot be null",MANAGER);
-
-        MANAGER.initializeAllEntities();
-
-        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
-
-        KVCollection params = new KVCollection();
-        params.put("region", new BasicString("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))"));
-        params.put("destPt", new BasicString("POINT (5 5)"));
-        try {
-            DataSet result = jalgServices.executeService("relation", params);
-            System.out.println("result = " + result.getRow(0).get("result").getValue());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
 
     private static void joinedLocationTime() throws Exception {
         MANAGER.initializeAllEntities();
@@ -182,8 +157,27 @@ public class ResourceModelTest {
     }
 
     @Test
+    public void relationTest() {
+        Assert.assertNotNull("MANAGER cannot be null", MANAGER);
+
+        MANAGER.initializeAllEntities();
+
+        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+
+        KVCollection params = new KVCollection();
+        params.put("region", new BasicString("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))"));
+        params.put("destPt", new BasicString("POINT (5 5)"));
+        try {
+            DataSet result = jalgServices.executeService("relation", params);
+            System.out.println("result = " + result.getRow(0).get("result").getValue());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Test
     public void joinedLocationTimeTest() throws JSONException {
-        Assert.assertNotNull("MANAGER cannot be null",MANAGER);
+        Assert.assertNotNull("MANAGER cannot be null", MANAGER);
 
         MANAGER.initializeAllEntities();
 

@@ -26,7 +26,7 @@ class Student1 extends Student {
     }
 }
 
-class Address{
+class Address {
     private String longitude;
     private String latitude;
 }

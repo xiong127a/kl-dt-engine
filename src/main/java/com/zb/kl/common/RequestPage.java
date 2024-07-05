@@ -11,12 +11,6 @@ import lombok.Data;
 public class RequestPage<T> {
 
 
-    @ApiModelProperty("查询参数")
-    private T param;
-
-    @ApiModelProperty("模糊查询")
-    private String keyword = "";
-
     @ApiModelProperty(
             value = "每页多少条",
             example = "20",
@@ -29,6 +23,10 @@ public class RequestPage<T> {
             dataType = "java.lang.Integer"
     )
     protected Integer pageNum = 1;
+    @ApiModelProperty("查询参数")
+    private T param;
+    @ApiModelProperty("模糊查询")
+    private String keyword = "";
 
     @ApiModelProperty(
             value = "是否分页",

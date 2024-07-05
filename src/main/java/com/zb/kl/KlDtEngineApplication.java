@@ -1,8 +1,8 @@
 package com.zb.kl;
 
 
-import com.zb.kl.kldtcommons.entity.EventRouter;
-import com.zb.kl.kldtcommons.managers.ResourceManager;
+import com.zb.kl.kldskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldskeleton.managers.ResourceManager;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

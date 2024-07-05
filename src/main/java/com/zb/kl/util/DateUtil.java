@@ -21,8 +21,8 @@ import java.util.Locale;
  * @since 2022-04-24
  */
 public class DateUtil {
-private static final String TIME_FORMAT = "yyyy-MM-dd HH:mm:ss";
-private static final String TIME_FORMAT2 = "yyyyMMddHHmmss";
+    private static final String TIME_FORMAT = "yyyy-MM-dd HH:mm:ss";
+    private static final String TIME_FORMAT2 = "yyyyMMddHHmmss";
 
     public static String dateToUpper(Date date) {
         Calendar calendar = Calendar.getInstance();
@@ -79,7 +79,7 @@ private static final String TIME_FORMAT2 = "yyyyMMddHHmmss";
         } else {
             char[] str = String.valueOf(day).toCharArray();
             if (str[1] == '0') {
-                return numToUpper(Integer.parseInt(str[0] + "")) + "";
+                return numToUpper(Integer.parseInt(str[0] + ""));
             } else {
                 return numToUpper(Integer.parseInt(str[0] + "")) + "十" + numToUpper(Integer.parseInt(str[1] + ""));
             }
