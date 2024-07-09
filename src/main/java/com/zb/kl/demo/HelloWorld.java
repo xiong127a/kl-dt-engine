@@ -61,7 +61,8 @@ public class HelloWorld {
         @IgniteInstanceResource
         Ignite ignite;
 
-        @Override public void run() {
+        @Override
+        public void run() {
             System.out.println(">> Executing the compute task");
 
             System.out.println(

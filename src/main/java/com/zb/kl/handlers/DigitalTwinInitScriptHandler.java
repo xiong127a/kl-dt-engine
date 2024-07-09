@@ -1,6 +1,6 @@
 package com.zb.kl.handlers;
 
-import com.zb.kl.handlers.adapters.JavaScriptWrapFactory;
+import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtskeleton.handlers.DigitalTwinInitScriptHandlerAble;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
