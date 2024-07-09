@@ -1,6 +1,6 @@
 package com.zb.kl.busi.service;
 
-import com.zb.kl.common.Response;
+import com.zb.kl.kldtcommons.utils.response.Response;
 
 import java.util.List;
 import java.util.Map;

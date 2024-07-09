@@ -16,7 +16,7 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
 import com.zb.kl.kldtcommons.entity.dto.RuleResult;
-import com.zb.kl.rule.RuleTextObject;
+import com.zb.kl.kldtcommons.rule.RuleTextObject;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.kie.api.definition.KiePackage;

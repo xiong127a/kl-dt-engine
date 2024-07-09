@@ -2,7 +2,8 @@ package com.zb.kl.webservice;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.common.Response;
+import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +58,7 @@ public class DigitalTwinApiController {
         } catch (Exception e) {
             log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", twinCode, serviceCode, e.getMessage());
 
-            return Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage())).toJSON().toMap();
+            return ResponseToJsonUtil.toJSON( Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
         }
     }
 
@@ -86,7 +87,7 @@ public class DigitalTwinApiController {
         } catch (JsonProcessingException e) {
             log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
 
-            return Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())).toJSON().toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
         }
     }
 }

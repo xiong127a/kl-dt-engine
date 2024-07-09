@@ -1,7 +1,7 @@
 package com.zb.kl.config;
 
-import com.zb.kl.common.Response;
 import com.zb.kl.exception.CommonException;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 

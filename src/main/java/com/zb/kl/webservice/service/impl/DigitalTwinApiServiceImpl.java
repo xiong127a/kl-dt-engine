@@ -2,7 +2,10 @@ package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
-import com.zb.kl.common.Response;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
@@ -17,9 +20,7 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
+import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -167,21 +168,21 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 log.error("Execute ResourceName [{}] serviceCode [{}] Set Param Error!", serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
-                    return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
+                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
                 }
 
-                return Response.failure("Set Param Error !").toJSON().toMap();
+                return ResponseToJsonUtil.toJSON(Response.failure("Set Param Error !")).toMap();
             }
         }
 
         try {
             DataSet dataSet = resourceModel.executeService(serviceCode, kvCollection);
 
-            return Response.success(dataSet).toJSON().toMap();
+            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
             log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode);
 
-            return Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())).toJSON().toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
         }
     }
 
@@ -209,21 +210,22 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityDataId, serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
-                    return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()).toJSON().toMap();
+                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
                 }
 
-                return Response.failure("Set param error !").toJSON().toMap();
+                return ResponseToJsonUtil.toJSON(Response.failure("Set param error !")).toMap();
             }
         }
 
         try {
             DataSet dataSet = digitalTwin.executeService(serviceCode, kvCollection);
 
-            return Response.success(dataSet).toJSON().toMap();
+            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
             log.error("Execute entityName [{}] serviceCode [{}] error!", entityDataId, serviceCode, e);
 
-            return Response.failure(String.format("Execute serviceCode [%s] error !", serviceCode)).toJSON().toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error !", serviceCode))).toMap();
         }
     }
+
 }

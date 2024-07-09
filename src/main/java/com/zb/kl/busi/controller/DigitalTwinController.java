@@ -3,7 +3,7 @@ package com.zb.kl.busi.controller;
 import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
-import com.zb.kl.common.Response;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
