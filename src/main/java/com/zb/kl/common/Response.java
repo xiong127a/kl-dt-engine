@@ -1,6 +1,6 @@
 package com.zb.kl.common;
 
-import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataSet;
 import lombok.Data;
 import org.json.JSONObject;
 

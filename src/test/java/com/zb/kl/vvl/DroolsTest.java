@@ -1,8 +1,8 @@
 package com.zb.kl.vvl;
 
 import com.zb.kl.handlers.DroolsServiceHandler;
-import com.zb.kl.kldmetadata.types.DataSet;
-import com.zb.kl.kldskeleton.handlers.IServiceHandler;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import org.junit.Test;
 
 /**

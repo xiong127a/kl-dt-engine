@@ -3,7 +3,7 @@ package com.zb.kl.handlers;
 import com.zb.kl.handlers.adapters.DtJSONArrayAdapter;
 import com.zb.kl.handlers.adapters.DtJSONObjectAdapter;
 import com.zb.kl.handlers.adapters.VirtualFunction;
-import com.zb.kl.kldmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import org.joda.time.DateTime;

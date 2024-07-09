@@ -1,7 +1,7 @@
 package com.zb.kl.vvl.resouces;
 
-import com.zb.kl.kldmetadata.metadata.BaseDefinition;
-import com.zb.kl.kldmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.metadata.BaseDefinition;
+import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.Data;
 
 import java.util.List;

@@ -2,11 +2,11 @@ package com.zb.kl.resource;
 
 //import org.w3c.dom.Document;
 
-import com.zb.kl.kldmetadata.metadata.annotations.KLResources;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.resource.utils.HttpUtilities;
 import org.json.JSONObject;
 import org.slf4j.Logger;

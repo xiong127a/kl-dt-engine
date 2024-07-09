@@ -1,8 +1,8 @@
 package com.zb.kl.handlers;
 
-import com.zb.kl.kldmetadata.metadata.ServiceDefinition;
-import com.zb.kl.kldmetadata.types.DataSet;
-import com.zb.kl.kldmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 
 /**
  * @date 2024/2/21 14:49

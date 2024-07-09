@@ -1,6 +1,6 @@
 package com.zb.kl.resource.utils;
 
-import com.zb.kl.kldmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpEntity;

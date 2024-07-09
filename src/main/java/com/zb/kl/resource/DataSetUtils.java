@@ -1,14 +1,14 @@
 package com.zb.kl.resource;
 
 
-import com.zb.kl.kldmetadata.metadata.annotations.KLResources;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldmetadata.types.DataSet;
-import com.zb.kl.kldmetadata.types.DataType;
-import com.zb.kl.kldmetadata.types.data.filters.*;
-import com.zb.kl.kldskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.data.filters.*;
+import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import org.json.JSONObject;
 
 import java.util.Arrays;

@@ -1,11 +1,11 @@
 package com.zb.kl.handlers.adapters;
 
-import com.zb.kl.kldmetadata.types.DataSet;
-import com.zb.kl.kldmetadata.types.collections.KVCollection;
-import com.zb.kl.kldskeleton.managers.RemoteDigitalTwin;
-import com.zb.kl.kldskeleton.skeleton.AspectModel;
-import com.zb.kl.kldskeleton.skeleton.BaseSkeleton;
-import com.zb.kl.kldskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import org.joda.time.DateTime;
 import org.json.JSONArray;
 import org.json.JSONObject;

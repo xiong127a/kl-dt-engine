@@ -5,7 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.setting.yaml.YamlUtil;
 import com.mysql.cj.jdbc.MysqlDataSource;
-import com.zb.kl.kldskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import dm.jdbc.driver.DmdbDataSource;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;

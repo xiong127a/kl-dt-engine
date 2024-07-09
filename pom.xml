@@ -62,11 +62,6 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!--<dependency>
-            <groupId>cn.hutool</groupId>
-            <artifactId>hutool-all</artifactId>
-            <version>${hutool.version}</version>
-        </dependency>-->
 
         <dependency>
             <groupId>com.zb.kl</groupId>
@@ -152,36 +147,11 @@
             <artifactId>mysql-connector-java</artifactId>
             <version>8.0.28</version>
         </dependency>
-        <!-- <dependency>
-             <groupId>com.baomidou</groupId>
-             <artifactId>mybatis-plus-boot-starter</artifactId>
-             <version>${mybatis-plus.version}</version>
-             <exclusions>
-                 <exclusion>
-                     <artifactId>jsqlparser</artifactId>
-                     <groupId>com.github.jsqlparser</groupId>
-                 </exclusion>
-                 <exclusion>
-                     <artifactId>mybatis</artifactId>
-                     <groupId>org.mybatis</groupId>
-                 </exclusion>
-                 <exclusion>
-                     <artifactId>mybatis-spring</artifactId>
-                     <groupId>org.mybatis</groupId>
-                 </exclusion>
-             </exclusions>
-         </dependency>-->
         <dependency>
             <groupId>com.github.pagehelper</groupId>
             <artifactId>pagehelper-spring-boot-starter</artifactId>
             <version>1.4.1</version>
         </dependency>
-
-        <!--<dependency>
-            <groupId>cn.hutool</groupId>
-            <artifactId>hutool-all</artifactId>
-            <version>${hutool.version}</version>
-        </dependency>-->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
@@ -204,7 +174,6 @@
             <version>1.18.24</version>
             <optional>true</optional>
         </dependency>
-
 
         <!-- 自定义 swagger starter-->
         <dependency>
@@ -275,6 +244,23 @@
             <artifactId>glassfish-corba-omgapi</artifactId>
             <version>3.2.0-b005</version>
         </dependency>
+
+        <dependency>
+            <groupId>org.apache.ignite</groupId>
+            <artifactId>ignite-core</artifactId>
+            <version>2.16.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.ignite</groupId>
+            <artifactId>ignite-spring</artifactId>
+            <version>2.16.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.ignite</groupId>
+            <artifactId>ignite-log4j2</artifactId>
+            <version>2.16.0</version>
+        </dependency>
+
     </dependencies>
 
     <!-- 分离打包 -->

@@ -2,10 +2,10 @@ package com.zb.kl.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.KlDtEngineApplication;
-import com.zb.kl.kldmetadata.metadata.DigitalSystemDefinition;
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldskeleton.managers.BaseManager;
-import com.zb.kl.kldskeleton.managers.DigitalSystemManager;
+import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.managers.BaseManager;
+import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;

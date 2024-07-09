@@ -1,6 +1,6 @@
 package com.zb.kl.handlers.adapters;
 
-import com.zb.kl.kldmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.json.JSONArray;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.NativeJavaObject;

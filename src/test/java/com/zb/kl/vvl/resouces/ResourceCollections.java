@@ -1,7 +1,7 @@
 package com.zb.kl.vvl.resouces;
 
 
-import com.zb.kl.kldmetadata.metadata.ResourceDefinition;
+import com.zb.kl.kldtmetadata.metadata.ResourceDefinition;
 
 import java.util.List;
 

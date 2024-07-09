@@ -1,6 +1,6 @@
 package com.zb.kl.handlers.adapters;
 
-import com.zb.kl.kldskeleton.managers.RemoteDigitalTwin;
+import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import org.mozilla.javascript.NativeJavaObject;
 import org.mozilla.javascript.Scriptable;
 import org.slf4j.Logger;

@@ -1,8 +1,8 @@
 package com.zb.kl.vvl.resouces;
 
 import cn.hutool.core.io.FileUtil;
-import com.zb.kl.kldmetadata.metadata.FieldDefinition;
-import com.zb.kl.kldmetadata.metadata.ResourceDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.ResourceDefinition;
 import org.junit.Test;
 import org.yaml.snakeyaml.TypeDescription;
 import org.yaml.snakeyaml.Yaml;

@@ -1,6 +1,6 @@
 package com.zb.kl.vvl;
 
-import com.zb.kl.kldmetadata.metadata.TwinningDefinition;
+import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import org.junit.Test;
 
 import java.lang.reflect.Field;

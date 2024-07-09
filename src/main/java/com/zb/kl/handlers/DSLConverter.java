@@ -3,7 +3,7 @@ package com.zb.kl.handlers;
 
 import com.zb.kl.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.handlers.adapters.VirtualFunction;
-import com.zb.kl.kldskeleton.skeleton.BaseSkeleton;
+import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import org.mozilla.javascript.*;

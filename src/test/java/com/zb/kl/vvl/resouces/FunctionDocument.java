@@ -1,6 +1,6 @@
 package com.zb.kl.vvl.resouces;
 
-import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import lombok.Data;
 
 import java.util.List;
