@@ -1,0 +1,97 @@
+# 演示环境
+spring:
+  datasource:
+    dynamic: # 多数据源配置
+      datasource:
+        master:
+          url: jdbc:mysql://192.168.7.69:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: root
+          password: Jd2019@123
+
+  kafka:
+    bootstrap-servers: 192.168.7.71:9092
+    producer:
+      retries: 3
+      acks: 1
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      enable-auto-commit: true
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-commit-interval: 2000
+      auto-offset-reset: latest
+      group-id: base-group
+      max-poll-records: 500
+    listener:
+      type: batch
+
+
+  #        master:
+  #          url: jdbc:mysql://10.10.97.67:4000/runmonitor_data?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+  #          driver-class-name: com.mysql.cj.jdbc.Driver
+  #          username: root
+  #          password: Jd2022@597
+  #        dcdgdatainstance: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
+  #          url: jdbc:mysql://10.10.97.67:4000/dcdgdatainstance?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+  #          driver-class-name: com.mysql.cj.jdbc.Driver
+  #          username: root
+  #          password: Jd2022@597
+  #  redis:
+  #    cluster:
+  #      nodes: 10.10.97.66:6379,10.10.97.66:6380,10.10.97.66:6381
+  #    jedis:
+  #      pool:
+  #        enabled: true
+  #        max-active: 100
+  #        max-idle: 20
+  #        min-idle: 5
+  #    password: Gh@5792022
+  #    timeout: 1000
+
+  redis:
+    host: 192.168.7.68
+    port: 6379
+    timeout: 20000  # 连接超时时间（毫秒）
+    password: zb@123
+    database: 0   #Redis数据库索引0-255其中一个，默认0
+    jedis:
+      pool:
+        max-active: 50  #连接池最大连接数（使用负值表示没有限制）
+        max-idle: 50  # 连接池中的最大空闲连接
+        min-idle: 10  # 连接池中的最小空闲连接
+        max-wait: 2000 # 连接池最大阻塞等待时间（使用负值表示没有限制）
+        time-between-eviction-runs: 60000
+    lettuce:
+      pool:
+        max-active: 300
+        max-wait: -1ms
+        max-idle: 10
+        min-idle: 5
+
+#swagger 开关（生产系统请关闭）
+swagger-show: true
+
+minio:
+  endpoint: http://192.168.7.78 # http://192.168.1.44
+  endpointNginx: http://192.168.7.78 # http://192.168.1.44
+  accessKey: OPS
+  secretKey: OPS@1234
+  secure: false
+  bucketName: digital-twin
+
+# 数字线程相关
+digitaltwin:
+  # 网关地址
+  gatewayUrl: http://zk1:8081/kl-dt-gateway
+
+# zk注册中心
+zookeeper:
+  curator:
+    ip: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    sessionTimeOut: 50000
+    sleepMsBetweenRetry: 1000
+    maxRetries: 3
+    namespace: kl-dt-engine
+    connectionTimeoutMs: 50000
