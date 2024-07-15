@@ -18,7 +18,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
-import com.zb.kl.kldtskeleton.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;

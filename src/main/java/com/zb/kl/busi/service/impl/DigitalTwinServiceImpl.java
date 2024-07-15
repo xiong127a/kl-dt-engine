@@ -24,7 +24,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
