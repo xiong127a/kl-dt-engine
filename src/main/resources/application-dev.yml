@@ -7,6 +7,11 @@ spring:
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: root
           password: Jd2019
+#        ignite:
+#          url: jdbc:ignite:thin://127.0.0.1/
+#          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+#          username:
+#          password:
 
   kafka:
     bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
@@ -92,3 +97,5 @@ zookeeper:
     maxRetries: 3
     namespace: kl-dt-engine
     connectionTimeoutMs: 50000
+
+
