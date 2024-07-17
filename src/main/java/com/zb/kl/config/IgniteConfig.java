@@ -26,7 +26,7 @@ public class IgniteConfig {
 
     private IgniteCache<Object, Object> cache;
 
-    private String workDirectory;
+    private String igniteWorkDir;
 
     @Bean
     public Ignite igniteInstance() {
@@ -107,7 +107,7 @@ public class IgniteConfig {
 
         //设置ignite数据存储区域
         //cfg.setWorkDirectory("D:\\server\\igniteWorkDir");
-        cfg.setWorkDirectory(workDirectory);
+        cfg.setWorkDirectory(igniteWorkDir);
 
         /**
          * metricsLogFrequency：单位ms，控制指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）

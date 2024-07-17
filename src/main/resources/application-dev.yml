@@ -7,11 +7,13 @@ spring:
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: root
           password: Jd2019
-#        ignite:
-#          url: jdbc:ignite:thin://127.0.0.1/
-#          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
-#          username:
-#          password:
+        ignite:
+          url: jdbc:ignite:thin://127.0.0.1/MODEL
+          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+          username:
+          password:
+          #懒加载,ignite需要先启动
+          lazy: true
 
   kafka:
     bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
@@ -98,4 +100,12 @@ zookeeper:
     namespace: kl-dt-engine
     connectionTimeoutMs: 50000
 
-
+# ignite配置
+ignite:
+  # 持久化数据存放目录
+  workDirectory: D:\server\igniteWorkDir
+  datasource:
+    url: jdbc:ignite:thin://127.0.0.1/MODEL
+    driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+    username:
+    password:
