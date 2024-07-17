@@ -1,5 +1,6 @@
 package com.zb.kl.config;
 
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteCache;
@@ -9,17 +10,23 @@ import org.apache.ignite.cache.CacheWriteSynchronizationMode;
 import org.apache.ignite.configuration.*;
 import org.apache.ignite.spi.communication.tcp.TcpCommunicationSpi;
 import org.apache.ignite.spi.discovery.tcp.TcpDiscoverySpi;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
 
 /**
  * ignite配置类
  */
 @Slf4j
+@Data
 @Configuration
+@ConfigurationProperties(prefix = "ignite")
 public class IgniteConfig {
 
     private IgniteCache<Object, Object> cache;
+
+    private String workDirectory;
 
     @Bean
     public Ignite igniteInstance() {
@@ -36,12 +43,13 @@ public class IgniteConfig {
         // 创建redis缓存
         cache = ignite.getOrCreateCache(getRedisCacheConfiguration());
 
-        //创建数据库缓存及schema
+        //创建数据库模式MODEL
         CacheConfiguration<Object, Object> cacheCfg = new CacheConfiguration<>(getDBCacheConfiguration("MODEL"));
         cacheCfg.setSqlSchema("MODEL");
         if (!ignite.cacheNames().contains("MODEL")) {
             ignite.createCache(cacheCfg);
         }
+        //创建数据库模式BUILDER
         CacheConfiguration<Object, Object> cacheCfg2 = new CacheConfiguration<>(getDBCacheConfiguration("BUILDER"));
         cacheCfg2.setSqlSchema("BUILDER");
         if (!ignite.cacheNames().contains("BUILDER")) {
@@ -79,9 +87,6 @@ public class IgniteConfig {
         tcpDiscoverySpi.setJoinTimeout(5000);
         cfg.setDiscoverySpi(tcpDiscoverySpi);
 
-        // 配置Ignite缓存的持久化策略
-        //cfg.isPersistentStoreEnabled();
-
         // 设置为服务器节点
         //cfg.setClientMode(false);
 
@@ -93,7 +98,7 @@ public class IgniteConfig {
 
         // 设置数据存储配置
         DataStorageConfiguration dsCfg = new DataStorageConfiguration()
-            .setDefaultDataRegionConfiguration(getDataRegionConfiguration());
+                .setDefaultDataRegionConfiguration(getDataRegionConfiguration());
         //WAL 段的大小设置为了 512MB。然而，如果你不设置 setWalSegmentSize，Ignite 将继续使用默认的 256MB 大小。这个默认值是在 Ignite 的内部配置中设定的
         //dsCfg.setWalSegmentSize(512 * 1024 * 1024);
         //设置WAL模式，FSYNC, LOG_ONLY, BACKGROUND, 和 NONE，默认是FSYNC,这意味着每次事务提交或数据更改时，相关的日志记录都会被同步到磁盘，以确保数据的持久性和一致性
@@ -101,13 +106,14 @@ public class IgniteConfig {
         cfg.setDataStorageConfiguration(dsCfg);
 
         //设置ignite数据存储区域
-        cfg.setWorkDirectory("D:\\server\\igniteWorkDir2");
+        //cfg.setWorkDirectory("D:\\server\\igniteWorkDir");
+        cfg.setWorkDirectory(workDirectory);
 
         /**
-         * metricsLogFrequency：单位ms，它控制着这些指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）
+         * metricsLogFrequency：单位ms，控制指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）
          * 就会记录一次这些指标。如果你发现这些日志输出过于频繁或者不再需要它们，你可以通过将 metricsLogFrequency 设置为0来禁用这些日志输出
          */
-        cfg.setMetricsLogFrequency(20000);
+        cfg.setMetricsLogFrequency(30000);
 
         /**
          * 在Apache Ignite中，cfg.setPeerClassLoadingEnabled(true); 这行代码的作用是启用Peer Class Loading特性。
@@ -141,7 +147,7 @@ public class IgniteConfig {
     private CacheConfiguration<Object, Object> getDBCacheConfiguration(String cacheName) {
         return new CacheConfiguration<>(cacheName)
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
-                //.setDataRegionName("engine")
+                .setDataRegionName("engine")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
                 .setCacheMode(CacheMode.PARTITIONED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
@@ -159,7 +165,7 @@ public class IgniteConfig {
     private CacheConfiguration<Object, Object> getRedisCacheConfiguration() {
         return new CacheConfiguration<>("redisCache")
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
-                //.setDataRegionName("engine")
+                .setDataRegionName("engine")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
                 .setCacheMode(CacheMode.PARTITIONED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
