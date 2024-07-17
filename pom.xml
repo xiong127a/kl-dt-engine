@@ -253,11 +253,6 @@
             <artifactId>ignite-indexing</artifactId>
             <version>${ignite.version}</version>
         </dependency>
-        <dependency>
-            <groupId>org.apache.ignite</groupId>
-            <artifactId>ignite-spring-boot-autoconfigure-ext</artifactId>
-            <version>1.0.0</version>
-        </dependency>
 
     </dependencies>
 

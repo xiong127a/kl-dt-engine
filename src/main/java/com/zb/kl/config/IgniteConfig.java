@@ -6,7 +6,6 @@ import org.apache.ignite.IgniteCache;
 import org.apache.ignite.Ignition;
 import org.apache.ignite.cache.CacheMode;
 import org.apache.ignite.cache.CacheWriteSynchronizationMode;
-import org.apache.ignite.cluster.ClusterState;
 import org.apache.ignite.configuration.*;
 import org.apache.ignite.spi.communication.tcp.TcpCommunicationSpi;
 import org.apache.ignite.spi.discovery.tcp.TcpDiscoverySpi;
@@ -27,13 +26,12 @@ public class IgniteConfig {
 
         // 创建Ignite实例
         Ignite ignite = Ignition.start(getIgniteConfiguration());
-        //激活集群
+        /*//激活集群
         ignite.cluster().state(ClusterState.ACTIVE);
         //启用自动调整功能，使得Ignite在检测到集群节点集变化时自动更新基线拓扑。
         ignite.cluster().baselineAutoAdjustEnabled(true);
         //启用自动调整功能后，还可设置自动调整的超时时间，该时间决定了Ignite在节点集变化后等待多久来确定是否更新基线拓扑。如果在这段时间内节点集没有进一步变化，Ignite将更新基线拓扑以匹配当前的节点集
-        ignite.cluster().baselineAutoAdjustTimeout(300000);//ms
-        log.info("igniteInstance完毕");
+        ignite.cluster().baselineAutoAdjustTimeout(300000);//ms*/
 
         // 创建redis缓存
         cache = ignite.getOrCreateCache(getRedisCacheConfiguration());
@@ -41,10 +39,14 @@ public class IgniteConfig {
         //创建数据库缓存及schema
         CacheConfiguration<Object, Object> cacheCfg = new CacheConfiguration<>(getDBCacheConfiguration("MODEL"));
         cacheCfg.setSqlSchema("MODEL");
-        ignite.createCache(cacheCfg);
+        if (!ignite.cacheNames().contains("MODEL")) {
+            ignite.createCache(cacheCfg);
+        }
         CacheConfiguration<Object, Object> cacheCfg2 = new CacheConfiguration<>(getDBCacheConfiguration("BUILDER"));
         cacheCfg2.setSqlSchema("BUILDER");
-        ignite.createCache(cacheCfg2);
+        if (!ignite.cacheNames().contains("BUILDER")) {
+            ignite.createCache(cacheCfg2);
+        }
 
         return ignite;
     }
