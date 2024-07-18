@@ -5,8 +5,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.setting.yaml.YamlUtil;
 import com.mysql.cj.jdbc.MysqlDataSource;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
 import dm.jdbc.driver.DmdbDataSource;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,30 +30,15 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
         PROFILE = Convert.toStr(((Map) applicationMap.get("profiles")).get("active"));
     }
 
-    private final String mysqlType = "dev";
-
     private JdbcTemplate jdbcTemplate;
 
     private void checkAndInitJdbcTemplate() {
 
         if (null == jdbcTemplate) {
             DataSource dataSource;
-            Map<String, Object> dataSourceConfig;
-
-            if (mysqlType.equals(PROFILE)) {
-                dataSourceConfig = getDataSourceConfig("application-dev.yml");
-
-                // 设置MySQL数据源
-                MysqlDataSource mysqlDataSource = new MysqlDataSource();
-                //jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
-                mysqlDataSource.setURL(Convert.toStr(dataSourceConfig.get("url")));
-                mysqlDataSource.setUser(Convert.toStr(dataSourceConfig.get("username")));
-                mysqlDataSource.setPassword(Convert.toStr(dataSourceConfig.get("password")));
-                mysqlDataSource.setDatabaseName("kl-dt-models");
-                dataSource = mysqlDataSource;
-            } else {
-                dataSourceConfig = getDataSourceConfig("application-dm.yml");
-
+            Map<String, Object> dataSourceConfig = getDataSourceConfig(String.format("application-%s.yml", PROFILE));
+            String dmType = "dm";
+            if (dmType.equals(PROFILE)) {
                 // 设置达梦数据源
                 DmdbDataSource dmDataSource = new DmdbDataSource();
                 // 假设DataSourceImpl有相应的set方法来配置连接信息
@@ -63,6 +48,15 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
                 dmDataSource.setPassword(Convert.toStr(dataSourceConfig.get("password")));
                 // 其他达梦数据源特定的配置...
                 dataSource = dmDataSource;
+            } else {
+                // 设置MySQL数据源
+                MysqlDataSource mysqlDataSource = new MysqlDataSource();
+                //jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+                mysqlDataSource.setURL(Convert.toStr(dataSourceConfig.get("url")));
+                mysqlDataSource.setUser(Convert.toStr(dataSourceConfig.get("username")));
+                mysqlDataSource.setPassword(Convert.toStr(dataSourceConfig.get("password")));
+                mysqlDataSource.setDatabaseName("kl-dt-models");
+                dataSource = mysqlDataSource;
             }
 
             jdbcTemplate = new JdbcTemplate(dataSource);

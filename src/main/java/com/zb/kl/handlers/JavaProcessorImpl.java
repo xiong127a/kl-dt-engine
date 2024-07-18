@@ -83,7 +83,9 @@ public final class JavaProcessorImpl implements JavaProcessor {
         }
 
         DataSchemaDefinition t = new DataSchemaDefinition();
-        t.addFieldDefinition(new FieldDefinition(fieldName, value.getDataType().name()));
+        //TODO execute method and convert primitive value need name. Need carding optimization
+//        t.addFieldDefinition(new FieldDefinition(fieldName, value.getDataType().name()));
+        t.addFieldDefinition(new FieldDefinition(fieldName, fieldName, fieldName, value.getDataType().name()));
 
         DataSet table = new DataSet();
         table.setDataSchema(t);
