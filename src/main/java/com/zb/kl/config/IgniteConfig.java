@@ -9,8 +9,6 @@ import org.apache.ignite.cache.CacheMode;
 import org.apache.ignite.cache.CacheWriteSynchronizationMode;
 import org.apache.ignite.cluster.ClusterState;
 import org.apache.ignite.configuration.*;
-import org.apache.ignite.spi.communication.tcp.TcpCommunicationSpi;
-import org.apache.ignite.spi.discovery.tcp.TcpDiscoverySpi;
 import org.apache.ignite.spi.discovery.zk.ZookeeperDiscoverySpi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -78,19 +76,6 @@ public class IgniteConfig {
         cfg.setFailureDetectionTimeout(30000);
         // 设置客户端故障检测超时时间，单位ms,客户端故障检测用于监控与服务端的连接状态，此超时时间决定了检测频率
         cfg.setClientFailureDetectionTimeout(50000);
-
-        // 创建一个TcpCommunicationSpi实例
-        TcpCommunicationSpi tcpSpi = new TcpCommunicationSpi();
-        //设置消息队列的限制，以控制并发处理的消息数量
-        tcpSpi.setMessageQueueLimit(100);
-        cfg.setCommunicationSpi(tcpSpi);
-
-        TcpDiscoverySpi tcpDiscoverySpi = new TcpDiscoverySpi();
-        // 设置 SPI 的超时时间。
-        tcpDiscoverySpi.setSocketTimeout(5000); // 5 seconds
-        tcpDiscoverySpi.setAckTimeout(5000); // 5 seconds
-        tcpDiscoverySpi.setJoinTimeout(5000);
-        cfg.setDiscoverySpi(tcpDiscoverySpi);
 
         // 设置为服务器节点
         //cfg.setClientMode(false);

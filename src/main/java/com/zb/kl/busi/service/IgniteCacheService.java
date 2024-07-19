@@ -16,7 +16,7 @@ public class IgniteCacheService {
 
     public IgniteCacheService(Ignite ignite) {
         log.info("IgniteCacheService");
-        //this.cache = ignite.getOrCreateCache("engineCache");
+        this.cache = ignite.getOrCreateCache("engineCache");
         //this.cache = ignite.getOrCreateCache(getCacheConfiguration());
     }
 
