@@ -13,7 +13,6 @@ import org.apache.ignite.spi.communication.tcp.TcpCommunicationSpi;
 import org.apache.ignite.spi.discovery.tcp.TcpDiscoverySpi;
 import org.apache.ignite.spi.discovery.zk.ZookeeperDiscoverySpi;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,11 +23,11 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 @Data
 @Configuration
-@ConfigurationProperties(prefix = "ignite")
 public class IgniteConfig {
 
     private IgniteCache<Object, Object> cache;
 
+    @Value("${ignite.workDirectory}")
     private String igniteWorkDir;
 
     @Value("${zookeeper.curator.ip}")
@@ -41,10 +40,10 @@ public class IgniteConfig {
         Ignite ignite = Ignition.start(getIgniteConfiguration());
         //激活集群
         ignite.cluster().state(ClusterState.ACTIVE);
-        /*//启用自动调整功能，使得Ignite在检测到集群节点集变化时自动更新基线拓扑。
+        //启用自动调整功能，使得Ignite在检测到集群节点集变化时自动更新基线拓扑。
         ignite.cluster().baselineAutoAdjustEnabled(true);
         //启用自动调整功能后，还可设置自动调整的超时时间，该时间决定了Ignite在节点集变化后等待多久来确定是否更新基线拓扑。如果在这段时间内节点集没有进一步变化，Ignite将更新基线拓扑以匹配当前的节点集
-        ignite.cluster().baselineAutoAdjustTimeout(300000);//ms*/
+        ignite.cluster().baselineAutoAdjustTimeout(300000);//ms
 
         // 创建redis缓存
         cache = ignite.getOrCreateCache(getRedisCacheConfiguration());
@@ -52,14 +51,14 @@ public class IgniteConfig {
         //创建数据库模式MODEL
         CacheConfiguration<Object, Object> cacheCfg = new CacheConfiguration<>(getDBCacheConfiguration("MODEL"));
         cacheCfg.setSqlSchema("MODEL");
+        ignite.getOrCreateCache(cacheCfg);
         if (!ignite.cacheNames().contains("MODEL")) {
-            ignite.createCache(cacheCfg);
         }
         //创建数据库模式BUILDER
         CacheConfiguration<Object, Object> cacheCfg2 = new CacheConfiguration<>(getDBCacheConfiguration("BUILDER"));
         cacheCfg2.setSqlSchema("BUILDER");
+        ignite.getOrCreateCache(cacheCfg2);
         if (!ignite.cacheNames().contains("BUILDER")) {
-            ignite.createCache(cacheCfg2);
         }
 
         return ignite;
@@ -134,8 +133,7 @@ public class IgniteConfig {
          * Peer Class Loading（PCL）是Ignite的一个重要特性，它允许一个节点加载并分发类到集群中的其他节点。当启用PCL时，如果一个节点需要一个类，但它没有在类路径中找到，那么它会请求集群中其他已经加载了该类的节点将类发送过来。这可以避免在所有节点上手动部署相同的类库，简化了开发和运维工作。
          * 但是，PCL也有一些潜在的风险，比如可能会引入不兼容的类版本，或者恶意代码。因此，在生产环境中使用PCL时，需要确保集群内的所有节点都是可信的，并且有适当的控制机制来防止潜在的安全问题
          */
-        cfg.setPeerClassLoadingEnabled(false);
-
+        cfg.setPeerClassLoadingEnabled(true);
         return cfg;
     }
 
@@ -164,9 +162,9 @@ public class IgniteConfig {
                 .setDataRegionName("engine")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
                 .setCacheMode(CacheMode.PARTITIONED)
-                // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
+                // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性），默认是ATOMIC
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
-                // 设置缓存备份的数量为1。这意味着除了主要节点外，还会在另一个节点上存储缓存数据的副本，以提高数据的可靠性。
+                // 设置缓存备份的数量。这意味着除了主要节点外，还会在另几个节点上存储缓存数据的副本，以提高数据的可靠性,最大为集群数-2。
                 .setBackups(1)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
@@ -185,7 +183,7 @@ public class IgniteConfig {
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量为1。这意味着除了主要节点外，还会在另一个节点上存储缓存数据的副本，以提高数据的可靠性。
-                .setBackups(1)
+                .setBackups(2)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
     }
