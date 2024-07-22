@@ -79,6 +79,8 @@ public class IgniteConfig {
 
         // 设置为服务器节点
         //cfg.setClientMode(false);
+        // 客户端配置下面
+        //cfg.setClientMode(true);
 
         // 使用zk发现SPI实例
         ZookeeperDiscoverySpi zkDiscoverySpi = new ZookeeperDiscoverySpi();
@@ -87,12 +89,6 @@ public class IgniteConfig {
         zkDiscoverySpi.setZkRootPath("/ignite");
         zkDiscoverySpi.setJoinTimeout(10_000);
         cfg.setDiscoverySpi(zkDiscoverySpi);
-
-        // 客户端配置下面
-        /*cfg.setClientMode(true);
-        TcpDiscoveryMulticastIpFinder ipFinder = new TcpDiscoveryMulticastIpFinder();
-        ipFinder.setAddresses(Collections.singletonList("127.0.0.1:47500..47509"));
-        cfg.setDiscoverySpi(new TcpDiscoverySpi().setIpFinder(ipFinder));*/
 
         // 设置数据存储配置
         DataStorageConfiguration dsCfg = new DataStorageConfiguration()

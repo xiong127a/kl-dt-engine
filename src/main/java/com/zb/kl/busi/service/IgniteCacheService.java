@@ -15,9 +15,7 @@ public class IgniteCacheService {
     private IgniteCache<Object, Object> cache;
 
     public IgniteCacheService(Ignite ignite) {
-        log.info("IgniteCacheService");
         this.cache = ignite.getOrCreateCache("engineCache");
-        //this.cache = ignite.getOrCreateCache(getCacheConfiguration());
     }
 
     public void put(String key, String value) {
@@ -25,7 +23,13 @@ public class IgniteCacheService {
     }
 
     public Object get(String key) {
-        return cache.get(key);
+        Object obj = null;
+        try {
+            obj = cache.get(key);
+        } catch (Exception e) {
+            //log.error("IgniteCacheService.get异常,e={}", e);
+        }
+        return obj;
     }
 
     /**
