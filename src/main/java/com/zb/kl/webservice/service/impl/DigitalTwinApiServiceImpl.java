@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -18,7 +19,6 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
@@ -222,9 +222,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
-            log.error("Execute entityName [{}] serviceCode [{}] error!", entityDataId, serviceCode, e);
+            log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error !", serviceCode))).toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage()))).toMap();
         }
     }
 
