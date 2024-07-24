@@ -5,6 +5,10 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.dto.RuleObject;
+import com.zb.kl.kldtcommons.entity.dto.RuleResult;
+import com.zb.kl.kldtcommons.rule.RuleTextObject;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
@@ -13,10 +17,6 @@ import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.dto.RuleObject;
-import com.zb.kl.kldtcommons.entity.dto.RuleResult;
-import com.zb.kl.kldtcommons.rule.RuleTextObject;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.kie.api.definition.KiePackage;
@@ -106,12 +106,13 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             Map<String, Object> paramMap = new HashMap<>();
             if (CollUtil.isNotEmpty(allTextObjectList)) {
                 for (RuleTextObject ruleTextObject : allTextObjectList) {
-                    String abilityId = digitalTwin.getAbilityCode();
+                    String abilityCode = digitalTwin.getAbilityCode();
+                    String relationCode = ruleTextObject.getRelationCode();
                     String twinName = ruleTextObject.getTwinName();
                     String propertyName = ruleTextObject.getPropertyName();
                     String aspectPropName = ruleTextObject.getAspectPropName();
                     //规则的key：【孪生体名称】_【属性面】_【属性】
-                    String nodeCode = twinName + "_" + propertyName + "_" + aspectPropName;
+                    String nodeCode = relationCode + "_" + twinName + "_" + propertyName + "_" + aspectPropName;
                     //TODO 调用当前孪生体时使用下面方法
                     //serviceProvider.executeService("")
 
@@ -133,7 +134,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                         try {
 //                            dataSet = twin.executeService("getAspectValues", kvCollection);
 
-                            dataSet = digitalTwin.executeRelationTwinService(twinName, "getAspectValues", kvCollection);
+                            dataSet = digitalTwin.executeRelationTwinService(twinName, "getAspectValues", kvCollection, relationCode);
                         } catch (StatusCodeException e) {
                             LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinName, propertyName, aspectPropName);
                         }

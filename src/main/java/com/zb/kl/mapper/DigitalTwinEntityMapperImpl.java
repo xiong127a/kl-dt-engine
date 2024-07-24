@@ -2,16 +2,10 @@ package com.zb.kl.mapper;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
-import cn.hutool.setting.yaml.YamlUtil;
-import com.mysql.cj.jdbc.MysqlDataSource;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
-import dm.jdbc.driver.DmdbDataSource;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
-import org.springframework.jdbc.core.JdbcTemplate;
 
-import javax.sql.DataSource;
 import java.util.List;
 import java.util.Map;
 
@@ -23,58 +17,8 @@ import java.util.Map;
  * @description 孪生体实体持久化接口
  **/
 public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
-    private static final String PROFILE;
-
-    static {
-        Map applicationMap = ((Map) YamlUtil.loadByPath("application.yml", Map.class).get("spring"));
-        PROFILE = Convert.toStr(((Map) applicationMap.get("profiles")).get("active"));
-    }
-
-    private JdbcTemplate jdbcTemplate;
-
-    private void checkAndInitJdbcTemplate() {
-
-        if (null == jdbcTemplate) {
-            DataSource dataSource;
-            Map<String, Object> dataSourceConfig = getDataSourceConfig(String.format("application-%s.yml", PROFILE));
-            String dmType = "dm";
-            if (dmType.equals(PROFILE)) {
-                // 设置达梦数据源
-                DmdbDataSource dmDataSource = new DmdbDataSource();
-                // 假设DataSourceImpl有相应的set方法来配置连接信息
-                //jdbc:dm://192.168.4.120:5236/twin?rewriteBatchedStatements=true&useServerPrepStmts=false&allowMultiQueries=true
-                dmDataSource.setURL(Convert.toStr(dataSourceConfig.get("url")));
-                dmDataSource.setUser(Convert.toStr(dataSourceConfig.get("username")));
-                dmDataSource.setPassword(Convert.toStr(dataSourceConfig.get("password")));
-                // 其他达梦数据源特定的配置...
-                dataSource = dmDataSource;
-            } else {
-                // 设置MySQL数据源
-                MysqlDataSource mysqlDataSource = new MysqlDataSource();
-                //jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
-                mysqlDataSource.setURL(Convert.toStr(dataSourceConfig.get("url")));
-                mysqlDataSource.setUser(Convert.toStr(dataSourceConfig.get("username")));
-                mysqlDataSource.setPassword(Convert.toStr(dataSourceConfig.get("password")));
-                mysqlDataSource.setDatabaseName("kl-dt-models");
-                dataSource = mysqlDataSource;
-            }
-
-            jdbcTemplate = new JdbcTemplate(dataSource);
-        }
-    }
-
-    private Map<String, Object> getDataSourceConfig(String profile) {
-        Map<String, Object> springMap = (Map<String, Object>) YamlUtil.loadByPath(profile, Map.class).get("spring");
-        Map<String, Object> datasourceMap = (Map<String, Object>) springMap.get("datasource");
-        Map<String, Object> dynamicMap = (Map<String, Object>) datasourceMap.get("dynamic");
-        Map<String, Object> datasourceSecondMap = (Map<String, Object>) dynamicMap.get("datasource");
-        return (Map<String, Object>) datasourceSecondMap.get("master");
-    }
-
     @Override
     public void save(DigitalTwinEntity digitalTwinEntity) {
-        checkAndInitJdbcTemplate();
-
         String sql = "insert into digital_twin_entity (id, entity_code, entity_name, twin_id, twin_code, twin_name, process_code, entity_data_id, " +
                 "entity_data_column_name, twin_prop_name, ability_code, generate_type, description) " +
                 " values ('" + digitalTwinEntity.getId() + "',"
@@ -91,27 +35,23 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
                 + "'" + digitalTwinEntity.getGenerateType() + "',"
                 + "'" + digitalTwinEntity.getDescription() + "')";
 
-        jdbcTemplate.execute(sql);
+        JdbcTemplateUtil.getJdbcTemplate().execute(sql);
     }
 
     @Override
     public void update(DigitalTwinEntity digitalTwinEntity) {
-        checkAndInitJdbcTemplate();
-
         String sql = "update digital_twin_entity set entity_name = '" + digitalTwinEntity.getEntityName() + "', " +
                 "description = '" + digitalTwinEntity.getDescription() + "' " +
                 "where id = '" + digitalTwinEntity.getId() + "'";
 
-        jdbcTemplate.execute(sql);
+        JdbcTemplateUtil.getJdbcTemplate().execute(sql);
     }
 
     @Override
     public String getDigitalSystemEntityId(String digitalTwinEntityId) {
-        checkAndInitJdbcTemplate();
-
         String sql = "SELECT entity_data_id FROM digital_twin_entity where entity_code = '" + digitalTwinEntityId + "'";
 
-        List<String> entityDataIds = jdbcTemplate.queryForList(sql, String.class);
+        List<String> entityDataIds = JdbcTemplateUtil.getJdbcTemplate().queryForList(sql, String.class);
 
         if (entityDataIds.isEmpty()) {
             return null;
@@ -122,11 +62,9 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public DigitalTwinEntity queryEntityByCode(String entityCode) {
-        checkAndInitJdbcTemplate();
-
         String sql = "SELECT * FROM digital_twin_entity where entity_code = '" + entityCode + "'";
 
-        List<DigitalTwinEntity> digitalTwinEntities = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(DigitalTwinEntity.class));
+        List<DigitalTwinEntity> digitalTwinEntities = JdbcTemplateUtil.getJdbcTemplate().query(sql, new BeanPropertyRowMapper<>(DigitalTwinEntity.class));
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             return digitalTwinEntities.get(0);
@@ -137,11 +75,9 @@ public class DigitalTwinEntityMapperImpl implements DigitalTwinEntityMapper2 {
 
     @Override
     public List<DigitalTwinEntity> listDigitalSystemEntitys() {
-        checkAndInitJdbcTemplate();
-
         String sql = "SELECT * FROM digital_twin_entity";
 
-        List<Map<String, Object>> mapList = jdbcTemplate.queryForList(sql);
+        List<Map<String, Object>> mapList = JdbcTemplateUtil.getJdbcTemplate().queryForList(sql);
         return BeanUtil.copyToList(mapList, DigitalTwinEntity.class);
     }
 
