@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
@@ -9,6 +10,7 @@ import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
@@ -24,7 +26,6 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.util.DigitalTwinJsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -331,9 +332,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             }
 
             DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(dbType));
+            //这里要每次生成新的DigitalSystemDefinition对象，否则后面会覆盖前面的数字系统连接
+            DigitalSystemDefinition definition = new DigitalSystemDefinition();
+            BeanUtil.copyProperties(digitalSystemDefinition, definition);
 
-            digitalSystemDefinition.setDigitalSystemConnParam(systemDefinition.getDigitalSystemConnParam());
-            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(digitalSystemDefinition);
+            definition.setDigitalSystemConnParam(systemDefinition.getDigitalSystemConnParam());
+            DigitalSystem digitalSystem = digitalSystemManager.fromDocument(definition);
 
             digitalSystemManager.initializeEntity(digitalSystem);
             digitalSystemManager.createEntity(digitalSystem);
