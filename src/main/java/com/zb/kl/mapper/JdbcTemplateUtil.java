@@ -4,6 +4,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.setting.yaml.YamlUtil;
 import com.mysql.cj.jdbc.MysqlDataSource;
 import dm.jdbc.driver.DmdbDataSource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
@@ -15,6 +16,8 @@ import java.util.Map;
  * @version 1.0
  * @description
  **/
+
+@Slf4j
 public class JdbcTemplateUtil {
     private static final String PROFILE;
 
@@ -26,6 +29,8 @@ public class JdbcTemplateUtil {
     private static JdbcTemplate jdbcTemplate;
 
     public static JdbcTemplate getJdbcTemplate() {
+        log.warn("JdbcTemplateUtil active profile is [{}]",PROFILE);
+
         if (null != jdbcTemplate) {
             return jdbcTemplate;
         }
