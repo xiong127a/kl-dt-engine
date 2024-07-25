@@ -5,6 +5,9 @@ import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -59,7 +62,16 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
         requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
 
-        String url = remoteDigitalTwin.getHostAddress() + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
+        String localHostAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
+        String hostAddress = remoteDigitalTwin.getHostAddress();
+        if (hostAddress.equals(localHostAddress)) {
+            log.error("Remote digital twin host address [{}] equal to local host address [{}]. Please check process.", hostAddress, localHostAddress);
+
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR,
+                    String.format("Remote digital twin host address [%s] equal to local host address [%s]. Please check process.", hostAddress, localHostAddress));
+        }
+
+        String url = hostAddress + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
         String content = objectMapper.writeValueAsString(requestParams);
 
         log.warn("Prepared remote invoke service, data url [{}] content [{}]", url, content);
