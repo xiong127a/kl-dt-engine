@@ -7,6 +7,13 @@ spring:
           driver-class-name: dm.jdbc.driver.DmDriver
           username: MODEL
           password: MODEL
+        igniteBuilder:
+          url: jdbc:ignite:thin://127.0.0.1/BUILDER
+          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+          username:
+          password:
+          #懒加载,ignite需要先启动
+          lazy: true
 
   kafka:
     bootstrap-servers: 192.168.4.120:9092

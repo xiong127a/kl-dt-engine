@@ -7,6 +7,13 @@ spring:
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: root
           password: Jd2019
+        igniteBuilder:
+          url: jdbc:ignite:thin://127.0.0.1/BUILDER
+          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+          username:
+          password:
+          #懒加载,ignite需要先启动
+          lazy: true
 
   redis:
     host: 192.168.1.88

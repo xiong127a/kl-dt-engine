@@ -7,8 +7,8 @@ spring:
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: root
           password: Jd2019
-        ignite:
-          url: jdbc:ignite:thin://127.0.0.1/MODEL
+        igniteBuilder:
+          url: jdbc:ignite:thin://127.0.0.1/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
