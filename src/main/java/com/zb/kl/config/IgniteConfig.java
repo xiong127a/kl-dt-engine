@@ -116,7 +116,7 @@ public class IgniteConfig {
          * metricsLogFrequency：单位ms，控制指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）
          * 就会记录一次这些指标。如果你发现这些日志输出过于频繁或者不再需要它们，你可以通过将 metricsLogFrequency 设置为0来禁用这些日志输出
          */
-        cfg.setMetricsLogFrequency(30000);
+        cfg.setMetricsLogFrequency(0);
 
         /**
          * 在Apache Ignite中，cfg.setPeerClassLoadingEnabled(true); 这行代码的作用是启用Peer Class Loading特性。
