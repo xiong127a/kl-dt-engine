@@ -99,11 +99,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<>() {
         });
-        if (CollUtil.isNotEmpty(aspectDefinitions)) {
-            buildAspectModels(aspectDefinitions);
-        }
 
-        buildDigitalTwin(processCode, twinningDefinition);
+        buildDigitalTwin(processCode, twinningDefinition, aspectDefinitions);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -281,31 +278,17 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         return abilityCode + "_" + processCode + "_" + twinId;
     }
 
-    private void buildDigitalTwin(String processCode, TwinningDefinition twinningDefinition) throws Exception {
+    private void buildDigitalTwin(String processCode, TwinningDefinition twinningDefinition, List<AspectDefinition> aspectDefinitions) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
 
+        digitalTwin.setAspectDefinitionMap(aspectDefinitions);
         digitalTwin.setProcessCode(processCode);
-        digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
+        digitalTwinManager.createEntity(digitalTwin);
         //TODO need add redis prefix, reset status, check hashKey type
         digitalTwin.startDigitalTwin();
 
         log.info("Build digital twin completed ! twinCode = [{}]", digitalTwin.getCode());
-    }
-
-    private void buildAspectModels(List<AspectDefinition> aspectDefinitions) throws Exception {
-        for (AspectDefinition aspectDefinition : aspectDefinitions) {
-            AspectModel aspectModel = new AspectModel();
-            aspectModel.setId(aspectDefinition.getId());
-            if (aspectModelManager.hasEntity(aspectModel)) {
-                log.warn("AspectModelManager already had this aspectModel! Aspect model is [{}]", aspectDefinition.getId());
-
-                continue;
-            }
-
-            aspectModel = aspectModelManager.fromDocument(aspectDefinition);
-            aspectModelManager.createEntity(aspectModel);
-        }
     }
 
     private void buildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) throws Exception {
@@ -363,7 +346,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
 
         digitalTwinManager.deleteEntity(digitalTwin);
-        //Destroy aspectModel of aspectModel manager for not subscribe event.
         digitalTwinManager.cleanupEntity(digitalTwin);
     }
 
