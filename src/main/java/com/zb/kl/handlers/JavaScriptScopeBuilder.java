@@ -16,8 +16,6 @@ public final class JavaScriptScopeBuilder {
     private static final String PARAMETERS = "parameters";
     private static final String LOGGER = "logger";
     private static final String PRINCIPAL = "principal";
-//    private static final String DIGITAL_TWINS = "DititalTwins";
-    private static final String ASPECT_MODELS = "DigitalModels";
     private static final String DIGITAL_SYSTEMS = "DigitalSystems";
     private static final String RESOURCES = "Resources";
     private static ScriptableObject expandedScope;
@@ -50,12 +48,6 @@ public final class JavaScriptScopeBuilder {
         ScriptableObject.putProperty(expandedScope, PRINCIPAL, Undefined.instance);
         ScriptableObject.putProperty(expandedScope, PARAMETERS, Undefined.instance);
         ScriptableObject.putProperty(expandedScope, LOGGER, Context.javaToJS(LOG, expandedScope));
-
-//        ScriptableObject.putProperty(expandedScope, DIGITAL_TWINS,
-//                Context.javaToJS(DigitalTwinManager.getInstance().getEntityCollection(), expandedScope));
-
-        ScriptableObject.putProperty(expandedScope, ASPECT_MODELS,
-                Context.javaToJS(AspectModelManager.getInstance().getEntityCollection(), expandedScope));
 
         ScriptableObject.putProperty(expandedScope, DIGITAL_SYSTEMS,
                 Context.javaToJS(DigitalSystemManager.getInstance().getEntityCollection(), expandedScope));
