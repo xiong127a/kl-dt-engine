@@ -103,9 +103,23 @@ zookeeper:
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: D:\server\igniteWorkDir
-  datasource:
-    url: jdbc:ignite:thin://127.0.0.1/MODEL
-    driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
-    username:
-    password:
+  workDirectory: /opt/apps/ignite
+  zkDiscoverySpi:
+    # zookeeper集群地址
+    zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
+    zkNamespace: /ignite
+    # session超时时间,ms
+    sessionTimeout: 30000
+    # 加入超时时间,ms
+    joinTimeout: 10000
+  # 数据区域
+  dataRegion:
+    # 数据区域名称
+    name: engine
+    # 初始内存大小,单位byte,1G
+    initialSize: 1073741824000
+    # 最大内存大小,单位byte,2G=2*1024*1024*1024*1000
+    maxSize: 2147483648000
+    # 设置是否持久化到磁盘
+    persistenceEnabled: true

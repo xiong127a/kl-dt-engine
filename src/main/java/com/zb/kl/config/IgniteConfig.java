@@ -28,6 +28,24 @@ public class IgniteConfig {
     @Value("${ignite.workDirectory}")
     private String igniteWorkDir;
 
+    @Value("${ignite.dataRegion.name}")
+    private String dataRegionName;
+    @Value("${ignite.dataRegion.initialSize}")
+    private Long dataRegionInitialSize;
+    @Value("${ignite.dataRegion.maxSize}")
+    private Long dataRegionMaxSize;
+    @Value("${ignite.dataRegion.persistenceEnabled}")
+    private Boolean dataRegionPersistenceEnabled;
+
+    @Value("${ignite.zkDiscoverySpi.zkConnectionString}")
+    private String zkConnectionString;
+    @Value("${ignite.zkDiscoverySpi.zkNamespace}")
+    private String zkNamespace;
+    @Value("${ignite.zkDiscoverySpi.sessionTimeout}")
+    private Long sessionTimeout;
+    @Value("${ignite.zkDiscoverySpi.joinTimeout}")
+    private Long joinTimeout;
+
     @Value("${zookeeper.curator.ip}")
     private String zkIps;
 
@@ -46,19 +64,10 @@ public class IgniteConfig {
         // 创建redis缓存
         cache = ignite.getOrCreateCache(getRedisCacheConfiguration());
 
-        //创建数据库模式MODEL
-        CacheConfiguration<Object, Object> cacheCfg = new CacheConfiguration<>(getDBCacheConfiguration("MODEL"));
-        cacheCfg.setSqlSchema("MODEL");
-        ignite.getOrCreateCache(cacheCfg);
-        if (!ignite.cacheNames().contains("MODEL")) {
-        }
         //创建数据库模式BUILDER
-        CacheConfiguration<Object, Object> cacheCfg2 = new CacheConfiguration<>(getDBCacheConfiguration("BUILDER"));
-        cacheCfg2.setSqlSchema("BUILDER");
-        ignite.getOrCreateCache(cacheCfg2);
-        if (!ignite.cacheNames().contains("BUILDER")) {
-        }
-
+        CacheConfiguration<Object, Object> cacheCfg = new CacheConfiguration<>(getDBCacheConfiguration("BUILDER"));
+        cacheCfg.setSqlSchema("BUILDER");
+        ignite.getOrCreateCache(cacheCfg);
         return ignite;
     }
 
@@ -84,10 +93,10 @@ public class IgniteConfig {
 
         // 使用zk发现SPI实例
         ZookeeperDiscoverySpi zkDiscoverySpi = new ZookeeperDiscoverySpi();
-        zkDiscoverySpi.setZkConnectionString(zkIps);
-        zkDiscoverySpi.setSessionTimeout(30_000);
-        zkDiscoverySpi.setZkRootPath("/ignite");
-        zkDiscoverySpi.setJoinTimeout(10_000);
+        zkDiscoverySpi.setZkConnectionString(zkConnectionString);
+        zkDiscoverySpi.setZkRootPath(zkNamespace);
+        zkDiscoverySpi.setSessionTimeout(sessionTimeout);
+        zkDiscoverySpi.setJoinTimeout(joinTimeout);
         cfg.setDiscoverySpi(zkDiscoverySpi);
 
         // 设置数据存储配置
@@ -125,12 +134,12 @@ public class IgniteConfig {
     private DataRegionConfiguration getDataRegionConfiguration() {
         return new DataRegionConfiguration()
                 //数据区域名称
-                .setName("engine")
+                .setName(dataRegionName)
                 //设置内存大小限制，超出此限制的数据将溢出到磁盘,当达到最大大小时，Ignite可能会根据内部淘汰策略（如LRU）来移除旧数据
-                .setInitialSize(1024 * 1024 * 1024L) // 设置初始内存1GB,单位byte
-                .setMaxSize(1024 * 1024 * 1024L) // 设置最大内存1GB,单位byte
+                .setInitialSize(dataRegionInitialSize) // 设置初始内存1GB,单位byte
+                .setMaxSize(dataRegionMaxSize) // 设置最大内存1GB,单位byte
                 //设置是否持久化到磁盘（可选）,如果启用，当Ignite关闭时，内存中的数据将被写入磁盘, 再次启动时，这些数据将从磁盘加载回内存
-                .setPersistenceEnabled(true);
+                .setPersistenceEnabled(dataRegionPersistenceEnabled);
     }
 
     /**

@@ -1,0 +1,125 @@
+spring:
+  datasource:
+    dynamic: # 多数据源配置
+      datasource:
+        master:
+          url: jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: root
+          password: Jd2019
+        ignite:
+          url: jdbc:ignite:thin://127.0.0.1/MODEL
+          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+          username:
+          password:
+          #懒加载,ignite需要先启动
+          lazy: true
+
+  kafka:
+    bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
+    producer:
+      retries: 3
+      acks: 1
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      enable-auto-commit: true
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-commit-interval: 2000
+      auto-offset-reset: latest
+      group-id: base-group
+      max-poll-records: 500
+    listener:
+      type: batch
+
+
+  #        master:
+  #          url: jdbc:mysql://10.10.97.67:4000/runmonitor_data?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+  #          driver-class-name: com.mysql.cj.jdbc.Driver
+  #          username: root
+  #          password: Jd2022@597
+  #        dcdgdatainstance: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
+  #          url: jdbc:mysql://10.10.97.67:4000/dcdgdatainstance?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+  #          driver-class-name: com.mysql.cj.jdbc.Driver
+  #          username: root
+  #          password: Jd2022@597
+  #  redis:
+  #    cluster:
+  #      nodes: 10.10.97.66:6379,10.10.97.66:6380,10.10.97.66:6381
+  #    jedis:
+  #      pool:
+  #        enabled: true
+  #        max-active: 100
+  #        max-idle: 20
+  #        min-idle: 5
+  #    password: Gh@5792022
+  #    timeout: 1000
+
+  redis:
+    cluster:
+      nodes: 192.168.5.160:6379,192.168.5.161:6379,192.168.5.162:6379,192.168.5.160:6380,192.168.5.161:6380,192.168.5.162:6380
+    jedis:
+      pool:
+        enabled: true
+        max-active: 100
+        max-idle: 20
+        min-idle: 5
+    lettuce:
+      pool:
+        max-active: 300
+        max-wait: -1ms
+        max-idle: 10
+        min-idle: 5
+    password: zb@123
+    timeout: 3000
+
+#swagger 开关（生产系统请关闭）
+swagger-show: true
+
+minio:
+  endpoint: http://192.168.5.224 # http://192.168.1.44
+  endpointNginx: http://192.168.5.224 # http://192.168.1.44
+  accessKey: root
+  secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
+  secure: false
+  bucketName: digital-twin
+
+# 数字线程相关
+digitaltwin:
+  # 网关地址
+  gatewayUrl: http://192.168.6.104:8081/kl-dt-gateway
+
+# zk注册中心
+zookeeper:
+  curator:
+    ip: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    sessionTimeOut: 50000
+    sleepMsBetweenRetry: 1000
+    maxRetries: 3
+    namespace: kl-dt-engine-local
+    connectionTimeoutMs: 50000
+
+# ignite配置
+ignite:
+  # 持久化数据存放目录
+  workDirectory: D:\server\igniteWorkDir
+  zkDiscoverySpi:
+    # zookeeper集群地址
+    zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
+    zkNamespace: /ignite-local
+    # session超时时间,ms
+    sessionTimeout: 30000
+    # 加入超时时间,ms
+    joinTimeout: 10000
+  # 数据区域
+  dataRegion:
+    # 数据区域名称
+    name: engine
+    # 初始内存大小,单位byte,1G=1024*1024*1024
+    initialSize: 1073741824
+    # 最大内存大小,单位byte,2G=2*1024*1024*1024
+    maxSize: 2147483648
+    # 设置是否持久化到磁盘
+    persistenceEnabled: true
