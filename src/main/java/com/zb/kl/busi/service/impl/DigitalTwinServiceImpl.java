@@ -19,7 +19,6 @@ import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtskeleton.managers.AspectModelManager;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
@@ -52,8 +51,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private final DigitalTwinJsonUtil twinJsonUtil;
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
-
-    private final BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
 
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 
@@ -128,17 +125,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<>() {
             });
-            if (CollUtil.isNotEmpty(aspectDefinitions)) {
-                preBuildAspectModels(aspectDefinitions);
-            }
 
-            preBuildDigitalTwin(twinningDefinition, String.valueOf(processCode));
+            preBuildDigitalTwin(twinningDefinition, String.valueOf(processCode),aspectDefinitions);
         }
     }
 
-    private void preBuildDigitalTwin(TwinningDefinition twinningDefinition, String processCode) throws Exception {
+    private void preBuildDigitalTwin(TwinningDefinition twinningDefinition, String processCode, List<AspectDefinition> aspectDefinitions) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.fromDocument(twinningDefinition);
 
+        digitalTwin.setAspectDefinitionMap(aspectDefinitions);
         digitalTwin.setProcessCode(processCode);
         digitalTwinManager.preCreateEntity(digitalTwin);
     }
@@ -166,14 +161,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
     }
 
-    private void preBuildAspectModels(List<AspectDefinition> aspectDefinitions) throws Exception {
-        for (AspectDefinition aspectDefinition : aspectDefinitions) {
-            AspectModel aspectModel = aspectModelManager.fromDocument(aspectDefinition);
-
-            aspectModelManager.preCreateEntity(aspectModel);
-        }
-    }
-
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void activeDigitalTwin(List<Map<String, Object>> digitalTwinList) throws Exception {
@@ -198,7 +185,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             TwinningDefinition twinningDefinition = preDigitalTwin.getTwinningDefinition();
 
             for (PropertyBindingDefinition propertyBinding : twinningDefinition.getPropertyBindings()) {
-                activeAspectModel(propertyBinding);
                 activeDigitalSystem(propertyBinding);
             }
 
@@ -252,25 +238,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             digitalSystemManager.replaceEntity(preDigitalSystem);
             digitalSystemManager.cleanupEntity(originDigitalSystem);
         }
-    }
-
-    private void activeAspectModel(PropertyBindingDefinition propertyBinding) throws Exception {
-        String aspectId = propertyBinding.getAspectId();
-
-        if (StrUtil.isBlank(aspectId)) {
-            log.error("Digital twin propertyBinding lack aspectId!");
-
-            throw StatusCodeException.error(StatusCode.E_LACK_PARAMS, "Digital twin propertyBinding lack aspectId!");
-        }
-
-        AspectModel aspectModelInputParam = new AspectModel();
-        aspectModelInputParam.setId(aspectId);
-
-        AspectModel originAspectModel = aspectModelManager.getEntity(aspectModelInputParam);
-        AspectModel preAspectModel = aspectModelManager.getPreEntity(aspectModelInputParam);
-
-        aspectModelManager.replaceEntity(preAspectModel);
-        aspectModelManager.cleanupEntity(originAspectModel);
     }
 
     @NotNull
