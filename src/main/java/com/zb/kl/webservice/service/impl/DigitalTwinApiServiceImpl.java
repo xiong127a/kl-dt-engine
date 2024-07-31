@@ -5,7 +5,6 @@ import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -19,6 +18,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
@@ -101,7 +101,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         assert null != entityCode : "Can't found the entity code.";
 
-        String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+        String entityDataId = IgniteCacheUtil.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
 
             if (isAddEntityReq) {

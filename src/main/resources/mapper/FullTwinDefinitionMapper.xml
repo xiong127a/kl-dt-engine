@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.FullTwinDefinitionMapper">
+    <insert id="save">
+        insert into FULL_TWIN_DEFINITION (ID, TWIN_ID, DEFINITION, TYPE, CREATE_TIME, UPDATE_TIME)
+        values (#{id}, #{twinId}, #{definition}, #{type}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        update FULL_TWIN_DEFINITION
+        set DEFINITION  = #{definition},
+            CREATE_TIME = #{createTime},
+            UPDATE_TIME = #{updateTime}
+        where TWIN_ID = #{twinId}
+    </update>
+
+    <delete id="removeByTwinIdAndType">
+        delete
+        from FULL_TWIN_DEFINITION
+        where TWIN_ID = #{twinId}
+          and TYPE = #{type}
+    </delete>
+
+    <select id="selectById" resultType="com.zb.kl.kldtskeleton.entity.FullTwinDefinition">
+        select *
+        from FULL_TWIN_DEFINITION
+        where ID = #{id}
+    </select>
+
+    <select id="selectByTwinIdAndType" resultType="com.zb.kl.kldtskeleton.entity.FullTwinDefinition">
+        select *
+        from FULL_TWIN_DEFINITION
+        where TWIN_ID = #{twinId,jdbcType=VARCHAR}
+          and TYPE = #{type,jdbcType=TINYINT}
+    </select>
+
+</mapper>

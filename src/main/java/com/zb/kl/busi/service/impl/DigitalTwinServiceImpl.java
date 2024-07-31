@@ -8,9 +8,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
@@ -19,14 +19,16 @@ import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.entity.FullTwinDefinition;
 import com.zb.kl.kldtskeleton.managers.AspectModelManager;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.FullTwinDefinitionMapper;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.util.DigitalTwinJsonUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -49,8 +51,6 @@ import java.util.Map;
 public class DigitalTwinServiceImpl implements DigitalTwinService {
     private final ObjectMapper objectMapper;
 
-    private final DigitalTwinJsonUtil twinJsonUtil;
-
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
     private final BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
@@ -59,15 +59,27 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     private final InternalDigitalSystemManager digitalSystemParser;
 
+    private final FullTwinDefinitionMapper definitionMapper;
+
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Response<Object> createDigitalTwin(String processCode, String twinId, String abilityCode) throws Exception {
         String uniquerId = getUniquerId(abilityCode, processCode, twinId);
 
-        Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine(twinId);
+        FullTwinDefinition fullTwinDefinition = definitionMapper.selectByTwinIdAndType(twinId,0);
+
+        if (null == fullTwinDefinition || null == fullTwinDefinition.getDefinition()){
+            log.error("Twin id [{}] definition cannot be blank", twinId);
+
+            throw CommonException.error(String.format("Twin id [%s] definition cannot be blank", twinId));
+        }
+
+        Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinition.getDefinition(), new TypeReference<>() {
+        });
+
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-        RedisUtil.addValue(getTwinDefinitionRedisKey(abilityCode, twinningDefinition.getCode()), objectMapper.writeValueAsString(twinningDefinition));
+        IgniteCacheUtil.addValue(getTwinDefinitionRedisKey(abilityCode, twinningDefinition.getCode()), objectMapper.writeValueAsString(twinningDefinition));
 
         DigitalTwin twin = new DigitalTwin();
         twin.setAbilityCode(abilityCode);
@@ -85,7 +97,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         build(processCode, digitalTwinDefine, twinningDefinition);
 
-        RedisUtil.addSetValues(Constant.DIGITAL_TWIN_CREATED_CODE, uniquerId);
+        IgniteCacheUtil.addSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, uniquerId);
 
         return Response.success("Create digital twin completed!");
     }
@@ -116,7 +128,16 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         "abilityCode = [%s] processCode = [%s] twinId = [%s]", abilityCode, processCode, twinId));
             }
 
-            Map<String, Object> digitalTwinDefine = twinJsonUtil.getDigitalTwinDefine("update_" + twinId);
+            FullTwinDefinition fullTwinDefinition = definitionMapper.selectByTwinIdAndType(Convert.toStr(twinId), 1);
+
+            if (null == fullTwinDefinition || null == fullTwinDefinition.getDefinition()){
+                log.error("Twin id [{}] definition cannot be blank", twinId);
+
+                throw CommonException.error(String.format("Twin id [%s] definition cannot be blank", twinId));
+            }
+
+            Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinition.getDefinition(), new TypeReference<>() {
+            });
 
             TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
@@ -211,7 +232,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             preDigitalTwin.startDigitalTwin();
             digitalTwinManager.replaceEntity(preDigitalTwin);
 
-            RedisUtil.addValue(getTwinDefinitionRedisKey(abilityCode, preDigitalTwin.getCode()), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
+            IgniteCacheUtil.addValue(getTwinDefinitionRedisKey(abilityCode, preDigitalTwin.getCode()), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
         }
     }
 
@@ -329,7 +350,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Override
     public void destroyDigitalTwin(String processCode, String twinId, String abilityCode, String twinCode) throws Exception {
-        RedisUtil.removeSetValues(Constant.DIGITAL_TWIN_CREATED_CODE, getUniquerId(abilityCode, processCode, twinId));
+        IgniteCacheUtil.delSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, getUniquerId(abilityCode, processCode, twinId));
 
         DigitalTwin inputParam = new DigitalTwin();
         inputParam.setProcessCode(processCode);

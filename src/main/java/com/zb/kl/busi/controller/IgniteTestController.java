@@ -1,8 +1,10 @@
 package com.zb.kl.busi.controller;
 
-import com.zb.kl.busi.service.IgniteCacheService;
 import com.zb.kl.busi.service.IgniteTestService;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -19,31 +21,37 @@ import java.util.List;
 @RestController
 @RequestMapping("/igniteTest")
 public class IgniteTestController {
-
-    @Resource
-    private IgniteCacheService igniteCacheService;
     @Resource
     private IgniteTestService igniteTestService;
+    @Resource
+    private DigitalTwinEntityMapper2 digitalTwinEntityMapper2;
+
+    @GetMapping(value = "/testDigitalTwinEntity")
+    public Response testDigitalTwinEntity() {
+        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper2.listDigitalSystemEntities();
+
+        return null;
+    }
 
     @GetMapping(value = "/setAngGetCacheTest")
     public Response setAngGetCacheTest() {
-        igniteCacheService.put("name", "yjh");
+        IgniteCacheService.put("name", "yjh");
 
-        igniteCacheService.get("name");
+        IgniteCacheService.get("name");
         return null;
     }
 
     @ApiOperation(value = "setCache",notes = "setCache")
     @GetMapping(value = "/setCache/{key}/{value}")
     public Response setCache(@PathVariable("key") String key, @PathVariable("value") String value) {
-        igniteCacheService.put(key, value);
+        IgniteCacheService.put(key, value);
         return null;
     }
 
     @ApiOperation(value = "getCache",notes = "getCache")
     @GetMapping(value = "/getCache/{key}")
     public Response getCache(@PathVariable("key") String key) {
-        Object value = igniteCacheService.get(key);
+        Object value = IgniteCacheService.get(key);
         return Response.success(value);
     }
 
