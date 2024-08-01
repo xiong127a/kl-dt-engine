@@ -30,8 +30,8 @@
     <select id="selectByTwinIdAndType" resultType="com.zb.kl.kldtskeleton.entity.FullTwinDefinition">
         select *
         from FULL_TWIN_DEFINITION
-        where TWIN_ID = #{twinId,jdbcType=VARCHAR}
-          and TYPE = #{type,jdbcType=TINYINT}
+        where TWIN_ID = #{twinId}
+          and TYPE = #{type}
     </select>
 
 </mapper>

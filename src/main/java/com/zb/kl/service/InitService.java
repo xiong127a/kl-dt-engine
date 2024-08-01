@@ -7,7 +7,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.DependsOn;
@@ -29,7 +29,7 @@ public class InitService {
     @Resource
     private DigitalTwinService digitalTwinService;
     @Resource
-    private DigitalTwinEntityMapper2 digitalTwinEntityMapper2;
+    private DigitalTwinEntityMapper digitalTwinEntityMapper;
 
     /**
      * 初始化配置
@@ -64,7 +64,7 @@ public class InitService {
      * 恢复孪生体实体id
      */
     void recoverDigitalTwinEntityIds() {
-        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper2.listDigitalSystemEntities();
+        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntities();
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {

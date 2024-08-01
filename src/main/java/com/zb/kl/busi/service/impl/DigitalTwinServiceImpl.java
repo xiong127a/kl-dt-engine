@@ -35,6 +35,7 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -61,7 +62,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     private final FullTwinDefinitionMapper definitionMapper;
 
-    @Transactional(rollbackFor = Exception.class)
+//    @Transactional(rollbackFor = Exception.class)
     @Override
     public Response<Object> createDigitalTwin(String processCode, String twinId, String abilityCode) throws Exception {
         String uniquerId = getUniquerId(abilityCode, processCode, twinId);

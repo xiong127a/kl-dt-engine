@@ -3,7 +3,7 @@ package com.zb.kl.busi.controller;
 import com.zb.kl.busi.service.IgniteTestService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -24,11 +24,11 @@ public class IgniteTestController {
     @Resource
     private IgniteTestService igniteTestService;
     @Resource
-    private DigitalTwinEntityMapper2 digitalTwinEntityMapper2;
+    private DigitalTwinEntityMapper digitalTwinEntityMapper;
 
     @GetMapping(value = "/testDigitalTwinEntity")
     public Response testDigitalTwinEntity() {
-        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper2.listDigitalSystemEntities();
+        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntities();
 
         return null;
     }

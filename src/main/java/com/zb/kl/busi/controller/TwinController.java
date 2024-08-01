@@ -25,7 +25,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/digitalTwin")
-public class DigitalTwinController {
+public class TwinController {
     private static final String ABILITY_CODE = "abilityCode";
 
     private static final String TWIN_ID = "twinId";
