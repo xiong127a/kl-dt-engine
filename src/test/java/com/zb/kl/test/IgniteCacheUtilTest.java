@@ -1,5 +1,10 @@
 package com.zb.kl.test;
 
+import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -77,6 +82,29 @@ public class IgniteCacheUtilTest {
         IgniteCacheUtil.hashDel(key,"hope map1");
         containHashKeyResult = IgniteCacheUtil.hasHashKey(key, "hope map1");
         log.info("Contain hash key result [{}]",containHashKeyResult);
+
+        IgniteCacheUtil.delKey(key);
+
+        containResult = IgniteCacheUtil.containKey(key);
+        log.info("Contain result [{}]",containResult);
+    }
+
+    @Test
+    public void object() throws JsonProcessingException {
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("key","value");
+        jsonObject.put("key2","value2");
+
+        IgniteCacheUtil.addValue(key,jsonObject.toJSONString());
+
+        Object objValue = IgniteCacheUtil.getObjValue(key);
+        Map<String, Object> map = new ObjectMapper().readValue(Convert.toStr(objValue), new TypeReference<>() {
+        });
+
+        log.info("String result [{}]", map);
+
+        boolean containResult = IgniteCacheUtil.containKey(key);
+        log.info("Contain result [{}]",containResult);
 
         IgniteCacheUtil.delKey(key);
 

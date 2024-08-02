@@ -19,12 +19,10 @@ import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtskeleton.entity.FullTwinDefinition;
 import com.zb.kl.kldtskeleton.managers.AspectModelManager;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.FullTwinDefinitionMapper;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -35,7 +33,6 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -60,22 +57,20 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     private final InternalDigitalSystemManager digitalSystemParser;
 
-    private final FullTwinDefinitionMapper definitionMapper;
-
-//    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Response<Object> createDigitalTwin(String processCode, String twinId, String abilityCode) throws Exception {
         String uniquerId = getUniquerId(abilityCode, processCode, twinId);
 
-        FullTwinDefinition fullTwinDefinition = definitionMapper.selectByTwinIdAndType(twinId,0);
+        Object fullTwinDefinitionObj = IgniteCacheUtil.getString(twinId);
 
-        if (null == fullTwinDefinition || null == fullTwinDefinition.getDefinition()){
+        if (null == fullTwinDefinitionObj) {
             log.error("Twin id [{}] definition cannot be blank", twinId);
 
             throw CommonException.error(String.format("Twin id [%s] definition cannot be blank", twinId));
         }
 
-        Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinition.getDefinition(), new TypeReference<>() {
+        Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
         });
 
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
@@ -129,15 +124,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         "abilityCode = [%s] processCode = [%s] twinId = [%s]", abilityCode, processCode, twinId));
             }
 
-            FullTwinDefinition fullTwinDefinition = definitionMapper.selectByTwinIdAndType(Convert.toStr(twinId), 1);
+            Object fullTwinDefinitionObj = IgniteCacheUtil.getString("update_" + twinId);
 
-            if (null == fullTwinDefinition || null == fullTwinDefinition.getDefinition()){
+            if (null == fullTwinDefinitionObj) {
                 log.error("Twin id [{}] definition cannot be blank", twinId);
 
                 throw CommonException.error(String.format("Twin id [%s] definition cannot be blank", twinId));
             }
 
-            Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinition.getDefinition(), new TypeReference<>() {
+            Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
             });
 
             TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
