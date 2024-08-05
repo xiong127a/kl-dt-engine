@@ -56,7 +56,7 @@ public class DigitalSystemManagerTest {
 
         digitalSystemManager.createEntity(digitalSystem());
 
-        System.out.println(digitalSystemManager.hasEntity(digitalSystem()));
+        System.out.println(digitalSystemManager.hasEntity(""));
     }
 
     @Test

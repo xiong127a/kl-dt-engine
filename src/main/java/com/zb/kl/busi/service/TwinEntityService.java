@@ -1,7 +1,7 @@
 package com.zb.kl.busi.service;
 
 import com.zb.kl.common.PageInfo;
-import com.zb.kl.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 
 /**

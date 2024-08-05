@@ -58,10 +58,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         String abilityCode = Convert.toStr(abilityCodeObj);
-        DigitalTwin inputParam = new DigitalTwin();
-        inputParam.setCode(twinCode);
-        inputParam.setAbilityCode(abilityCode);
-        DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(abilityCode, twinCode));
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
 
@@ -142,10 +139,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode) {
         ResourceManager resourceManager = ResourceManager.getInstance();
 
-        ResourceModel inputParamResource = new ResourceModel();
-        inputParamResource.setCode(resourceName);
-
-        ResourceModel resourceModel = resourceManager.getEntity(inputParamResource);
+        ResourceModel resourceModel = resourceManager.getEntity(resourceName);
 
         ServiceDefinition serviceDefinition = resourceModel.getServiceDefinition(serviceCode);
         List<FieldDefinition> parameters = serviceDefinition.getParameters();

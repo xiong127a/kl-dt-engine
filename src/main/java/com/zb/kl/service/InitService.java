@@ -80,13 +80,12 @@ public class InitService {
      * value：ip
      */
     private void recoverDigitalService() {
-        String prefixKey = "gateway:twinIp:*";
-        Set<String> hashKeys = IgniteCacheUtil.scanKeys(prefixKey);
+        Set<String> hashKeys = IgniteCacheUtil.scanKeys("gateway:twinIp:");
         for (String hashKey : hashKeys) {
             try {
                 Map<Object, Object> hashValues = IgniteCacheUtil.getHashEntries(hashKey);
                 String abilityCodeProcessCode = hashKey.replace("gateway:twinIp:", "");
-                String[] keyArr = abilityCodeProcessCode.split("_");
+                String[] keyArr = abilityCodeProcessCode.split(":");
                 String abilityCode = keyArr[0];
                 String processCode = keyArr[1];
                 for (Map.Entry<Object, Object> entry : hashValues.entrySet()) {
