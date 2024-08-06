@@ -16,6 +16,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
+import java.util.List;
+
 
 /**
  * ignite配置类
@@ -64,10 +67,14 @@ public class IgniteConfig {
         ignite.cluster().baselineAutoAdjustTimeout(300000);//ms
 
         // 创建redis缓存
-        cache = ignite.getOrCreateCache(getRedisCacheConfiguration());
-
+        ignite.getOrCreateCache(getRedisCacheConfiguration("redisCache"));
         //创建数据库模式BUILDER
         ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
+
+        List<String> cacheNames = new ArrayList<>();
+        cacheNames.add("redisCache");
+        cacheNames.add("BUILDER");
+        ignite.resetLostPartitions(cacheNames);
         return ignite;
     }
 
@@ -160,7 +167,7 @@ public class IgniteConfig {
                 //数据库
                 .setSqlSchema("BUILDER")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
-                .setCacheMode(CacheMode.REPLICATED)
+                .setCacheMode(CacheMode.PARTITIONED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性），默认是ATOMIC
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量。这意味着除了主要节点外，还会在另几个节点上存储缓存数据的副本，以提高数据的可靠性,最大为集群数-2。
@@ -175,12 +182,12 @@ public class IgniteConfig {
      * redis缓存配置
      * @return
      */
-    private CacheConfiguration<Object, Object> getRedisCacheConfiguration() {
-        return new CacheConfiguration<>("redisCache")
+    private CacheConfiguration<Object, Object> getRedisCacheConfiguration(String cacheName) {
+        return new CacheConfiguration<>(cacheName)
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
                 .setDataRegionName("engine")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
-                .setCacheMode(CacheMode.REPLICATED)
+                .setCacheMode(CacheMode.PARTITIONED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量为1。这意味着除了主要节点外，还会在另一个节点上存储缓存数据的副本，以提高数据的可靠性。
