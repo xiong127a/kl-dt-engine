@@ -3,7 +3,7 @@
 <mapper namespace="com.zb.kl.mapper.IgniteTestMapper">
 
     <select id="testQuery" resultType="java.lang.String">
-        select name from digital_system
+        select CODE from BUILDER_ASPECT
     </select>
 
 </mapper>

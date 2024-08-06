@@ -7,6 +7,7 @@ import org.apache.ignite.IgniteCache;
 import org.apache.ignite.Ignition;
 import org.apache.ignite.cache.CacheMode;
 import org.apache.ignite.cache.CacheWriteSynchronizationMode;
+import org.apache.ignite.cache.PartitionLossPolicy;
 import org.apache.ignite.cluster.ClusterState;
 import org.apache.ignite.configuration.*;
 import org.apache.ignite.events.EventType;
@@ -66,9 +67,7 @@ public class IgniteConfig {
         cache = ignite.getOrCreateCache(getRedisCacheConfiguration());
 
         //创建数据库模式BUILDER
-        CacheConfiguration<Object, Object> cacheCfg = new CacheConfiguration<>(getDBCacheConfiguration("BUILDER"));
-        cacheCfg.setSqlSchema("BUILDER");
-        ignite.getOrCreateCache(cacheCfg);
+        ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
         return ignite;
     }
 
@@ -107,6 +106,8 @@ public class IgniteConfig {
         //dsCfg.setWalSegmentSize(512 * 1024 * 1024);
         //设置WAL模式，FSYNC, LOG_ONLY, BACKGROUND, 和 NONE，默认是FSYNC,这意味着每次事务提交或数据更改时，相关的日志记录都会被同步到磁盘，以确保数据的持久性和一致性
         dsCfg.setWalMode(WALMode.FSYNC);
+        /*.setStoragePath(igniteWorkDir+"\\dateStorage")
+        .setWalArchivePath(igniteWorkDir+"\\walArchive");*/
         cfg.setDataStorageConfiguration(dsCfg);
 
         //设置ignite数据存储区域
@@ -156,6 +157,8 @@ public class IgniteConfig {
         return new CacheConfiguration<>(cacheName)
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
                 .setDataRegionName("engine")
+                //数据库
+                .setSqlSchema("BUILDER")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
                 .setCacheMode(CacheMode.REPLICATED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性），默认是ATOMIC
@@ -163,7 +166,9 @@ public class IgniteConfig {
                 // 设置缓存备份的数量。这意味着除了主要节点外，还会在另几个节点上存储缓存数据的副本，以提高数据的可靠性,最大为集群数-2。
                 .setBackups(1)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
-                .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
+                .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC)
+                //分区丢失策略：缓存丢失分区的读写尝试都会抛出异常，但是在线分区的读写是正常的。
+                .setPartitionLossPolicy(PartitionLossPolicy.READ_ONLY_SAFE);
     }
 
     /**
@@ -175,11 +180,11 @@ public class IgniteConfig {
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
                 .setDataRegionName("engine")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
-                .setCacheMode(CacheMode.PARTITIONED)
+                .setCacheMode(CacheMode.REPLICATED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量为1。这意味着除了主要节点外，还会在另一个节点上存储缓存数据的副本，以提高数据的可靠性。
-                .setBackups(2)
+                .setBackups(1)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
     }
