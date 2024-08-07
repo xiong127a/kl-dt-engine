@@ -1,7 +1,7 @@
 package com.zb.kl.test;
 
 import com.zb.kl.KlDtEngineApplication;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteEvents;
@@ -30,6 +30,9 @@ import java.util.UUID;
 public class IgniteEventsUnitTest {
     @Resource
     private Ignite ignite;
+    
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     @Test
     public void events() {
@@ -54,6 +57,6 @@ public class IgniteEventsUnitTest {
         }, filter, EventType.EVT_CACHE_OBJECT_PUT);
 
 
-        IgniteCacheUtil.addValue("key", "value");
+        igniteCacheAble.addValue("key", "value");
     }
 }

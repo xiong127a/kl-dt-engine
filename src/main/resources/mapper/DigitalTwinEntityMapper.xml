@@ -42,7 +42,7 @@
             </if>
 
             <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
-                and TWIN_ID like concat(#{twinEntity.twinId},'%')
+                and TWIN_ID = #{twinEntity.twinId}
             </if>
 
             <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
@@ -67,7 +67,7 @@
             </if>
 
             <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
-                and TWIN_ID like concat(#{twinEntity.twinId},'%')
+                and TWIN_ID = #{twinEntity.twinId}
             </if>
 
             <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
@@ -75,6 +75,15 @@
                 concat('%',#{twinEntity.entityName},'%')
             </if>
         </if>
+    </select>
+
+     <select id="countTwinEntity" resultType="java.lang.Long">
+        select count(*)
+        from DIGITAL_TWIN_ENTITY
+        where TWIN_ID in
+        <foreach collection="arrangeTwinIdList" separator="," item="id" open="(" close=")">
+            #{id}
+        </foreach>
     </select>
 
 </mapper>

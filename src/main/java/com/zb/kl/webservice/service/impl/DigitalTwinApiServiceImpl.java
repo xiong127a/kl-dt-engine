@@ -18,15 +18,15 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -38,12 +38,14 @@ import java.util.Map;
  **/
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     @Override
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode) throws Exception {
@@ -98,7 +100,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         assert null != entityCode : "Can't found the entity code.";
 
-        String entityDataId = IgniteCacheUtil.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
 
             if (isAddEntityReq) {

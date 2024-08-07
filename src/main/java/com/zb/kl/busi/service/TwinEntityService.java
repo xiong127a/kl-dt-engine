@@ -4,6 +4,8 @@ import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 
+import java.util.List;
+
 /**
  * @date 2024/8/1 10:07
  * @author chenghuikang
@@ -13,6 +15,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 public interface TwinEntityService {
     PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery);
 
-
     void deleteById(String id);
+
+    Long countTwinEntity(List<String> arrangeTwinIdList);
 }

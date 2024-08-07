@@ -8,7 +8,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
@@ -22,7 +22,7 @@ import java.util.Set;
 /**
  * 初始化方法
  **/
-@DependsOn({"springContextUtil","igniteCacheUtil"})
+@DependsOn({"springContextUtil","igniteCacheUtil2"})
 @Slf4j
 @Service
 public class InitService {
@@ -30,6 +30,8 @@ public class InitService {
     private DigitalTwinService digitalTwinService;
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     /**
      * 初始化配置
@@ -49,13 +51,13 @@ public class InitService {
      */
     void delGatewayTwinRela() {
         //孪生体id
-        IgniteCacheUtil.delKey(Constant.DIGITAL_TWIN_CREATED_CODE);
+        igniteCacheAble.delKey(Constant.DIGITAL_TWIN_CREATED_CODE);
 
         //孪生体实体id
-        IgniteCacheUtil.delKey(Constant.DIGITAL_TWIN_ENTITY_CODE);
+        igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_CODE);
 
         //孪生体更新时刘成使用的数据
-        IgniteCacheUtil.delPrefix(Constant.DIGITAL_TWIN_UPDATE);
+        igniteCacheAble.delPrefix(Constant.DIGITAL_TWIN_UPDATE);
 
         //RedisUtil.delPrefix(Constant.DIGITAL_TWIN_ENTITY_PRE);
     }
@@ -68,7 +70,7 @@ public class InitService {
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {
-                IgniteCacheUtil.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, digitalTwinEntity.getEntityCode());
+                igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, digitalTwinEntity.getEntityCode());
             }
         }
     }
@@ -80,10 +82,10 @@ public class InitService {
      * value：ip
      */
     private void recoverDigitalService() {
-        Set<String> hashKeys = IgniteCacheUtil.scanKeys("gateway:twinIp:");
+        Set<String> hashKeys = igniteCacheAble.scanKeys("gateway:twinIp:");
         for (String hashKey : hashKeys) {
             try {
-                Map<Object, Object> hashValues = IgniteCacheUtil.getHashEntries(hashKey);
+                Map<Object, Object> hashValues = igniteCacheAble.getHashEntries(hashKey);
                 String abilityCodeProcessCode = hashKey.replace("gateway:twinIp:", "");
                 String[] keyArr = abilityCodeProcessCode.split(":");
                 String abilityCode = keyArr[0];

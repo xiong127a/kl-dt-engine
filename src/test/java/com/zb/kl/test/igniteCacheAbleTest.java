@@ -6,13 +6,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.KlDtEngineApplication;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit4.SpringRunner;
 
+import javax.annotation.Resource;
 import java.util.Map;
 import java.util.Set;
 
@@ -26,66 +27,69 @@ import java.util.Set;
 @Slf4j
 @SpringBootTest(classes = KlDtEngineApplication.class)
 @RunWith(SpringRunner.class)
-public class IgniteCacheUtilTest {
+public class igniteCacheAbleTest {
     private static final String key = "andy";
+
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     @Test
     public void testString(){
-        IgniteCacheUtil.addValue(key,"hope");
+        igniteCacheAble.addValue(key,"hope");
 
-        String stringResult = IgniteCacheUtil.getString(key);
+        String stringResult = igniteCacheAble.getString(key);
         log.info("String result [{}]", stringResult);
 
-        boolean containResult = IgniteCacheUtil.containKey(key);
+        boolean containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
 
-        IgniteCacheUtil.delKey(key);
+        igniteCacheAble.delKey(key);
 
-        containResult = IgniteCacheUtil.containKey(key);
+        containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
     }
 
     @Test
     public void testSet(){
-        IgniteCacheUtil.addSetValue(key,"hope set1");
-        IgniteCacheUtil.addSetValue(key,"hope set2");
+        igniteCacheAble.addSetValue(key,"hope set1");
+        igniteCacheAble.addSetValue(key,"hope set2");
 
-        Set<String> setResult = IgniteCacheUtil.getSet(key);
+        Set<String> setResult = igniteCacheAble.getSet(key);
         log.info("Set result [{}]", setResult);
 
-        boolean containResult = IgniteCacheUtil.containKey(key);
+        boolean containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
 
-        IgniteCacheUtil.delKey(key);
+        igniteCacheAble.delKey(key);
 
-        containResult = IgniteCacheUtil.containKey(key);
+        containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
     }
 
     @Test
     public void testHashMap(){
-        IgniteCacheUtil.addHashValue(key,"hope map1","hope value1");
-        IgniteCacheUtil.addHashValue(key,"hope map2","hope value2");
+        igniteCacheAble.addHashValue(key,"hope map1","hope value1");
+        igniteCacheAble.addHashValue(key,"hope map2","hope value2");
 
-        Map<String, String> hashEntriesResult = IgniteCacheUtil.getHashEntries(key);
+        Map<String, String> hashEntriesResult = igniteCacheAble.getHashEntries(key);
         log.info("Hash result [{}]", hashEntriesResult);
 
-        String hashValue = IgniteCacheUtil.getHashValue(key, "hope map1");
+        String hashValue = igniteCacheAble.getHashValue(key, "hope map1");
         log.info("Hash value result [{}]", hashValue);
 
-        boolean containResult = IgniteCacheUtil.containKey(key);
+        boolean containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
 
-        boolean containHashKeyResult = IgniteCacheUtil.hasHashKey(key, "hope map1");
+        boolean containHashKeyResult = igniteCacheAble.hasHashKey(key, "hope map1");
         log.info("Contain hash key result [{}]",containHashKeyResult);
 
-        IgniteCacheUtil.hashDel(key,"hope map1");
-        containHashKeyResult = IgniteCacheUtil.hasHashKey(key, "hope map1");
+        igniteCacheAble.hashDel(key,"hope map1");
+        containHashKeyResult = igniteCacheAble.hasHashKey(key, "hope map1");
         log.info("Contain hash key result [{}]",containHashKeyResult);
 
-        IgniteCacheUtil.delKey(key);
+        igniteCacheAble.delKey(key);
 
-        containResult = IgniteCacheUtil.containKey(key);
+        containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
     }
 
@@ -95,20 +99,20 @@ public class IgniteCacheUtilTest {
         jsonObject.put("key","value");
         jsonObject.put("key2","value2");
 
-        IgniteCacheUtil.addValue(key,jsonObject.toJSONString());
+        igniteCacheAble.addValue(key,jsonObject.toJSONString());
 
-        Object objValue = IgniteCacheUtil.getObjValue(key);
+        Object objValue = igniteCacheAble.getObjValue(key);
         Map<String, Object> map = new ObjectMapper().readValue(Convert.toStr(objValue), new TypeReference<>() {
         });
 
         log.info("String result [{}]", map);
 
-        boolean containResult = IgniteCacheUtil.containKey(key);
+        boolean containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
 
-        IgniteCacheUtil.delKey(key);
+        igniteCacheAble.delKey(key);
 
-        containResult = IgniteCacheUtil.containKey(key);
+        containResult = igniteCacheAble.containKey(key);
         log.info("Contain result [{}]",containResult);
     }
 }
