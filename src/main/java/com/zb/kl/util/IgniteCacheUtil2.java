@@ -112,8 +112,24 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     public <V> void delSetValue(String key, V value) {
         Set<V> cacheSet = setCache.get(key);
 
-        if (!cacheSet.isEmpty()) {
-            cacheSet.remove(value);
+        if (null == cacheSet) {
+            log.error("Ignite cache key [{}] is null.", key);
+
+            throw CommonException.error(String.format("Set key [%s] is null.", key));
+        }
+
+        if (cacheSet.isEmpty()) {
+            log.error("Ignite cache set key [{}] is blank.", key);
+
+            throw CommonException.error(String.format("Set key [%s] is blank.", key));
+        }
+
+        cacheSet.remove(value);
+
+        if (cacheSet.isEmpty()) {
+            setCache.remove(key);
+        } else {
+            setCache.put(key, cacheSet);
         }
     }
 
@@ -167,6 +183,13 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     @Override
     public <K, V> boolean hashDel(String key, K hashKey) {
         Map<K, V> map = hashMapIgniteCache.get(key);
+
+        if (null == map) {
+            log.error("Ignite cache key [{}] is null.", key);
+
+            return false;
+        }
+
         if (!map.containsKey(hashKey)) {
             log.error("Ignite cache don't contain key [{}] hashKey [{}]", key, hashKey);
 
@@ -175,7 +198,11 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
 
         map.remove(hashKey);
 
-        hashMapIgniteCache.put(key, map);
+        if (map.isEmpty()) {
+            hashMapIgniteCache.remove(key);
+        } else {
+            hashMapIgniteCache.put(key, map);
+        }
 
         return true;
     }

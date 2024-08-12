@@ -16,6 +16,7 @@
             DESCRIPTION = #{description}
         where ID = #{id}
     </update>
+
     <delete id="deleteById">
         delete
         from DIGITAL_TWIN_ENTITY
@@ -58,6 +59,7 @@
         from DIGITAL_TWIN_ENTITY
         where ID = #{id}
     </select>
+
     <select id="total" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">

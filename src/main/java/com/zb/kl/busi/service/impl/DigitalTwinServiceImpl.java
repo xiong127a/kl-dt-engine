@@ -203,7 +203,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
             //TODO digital twin state need handle again
             preDigitalTwin.startDigitalTwin();
-            DigitalTwinManager.getInstance().replaceEntity(preDigitalTwin.getId());
+            DigitalTwinManager.getInstance().replaceEntity(preDigitalTwin.getAbilityTwinProcessCodes());
 
             igniteCacheAble.addValue(DigitalTwin.getTwinDefinitionRedisKey(abilityCode, preDigitalTwin.getCode()), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
         }

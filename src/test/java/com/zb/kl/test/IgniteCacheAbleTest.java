@@ -27,7 +27,7 @@ import java.util.Set;
 @Slf4j
 @SpringBootTest(classes = KlDtEngineApplication.class)
 @RunWith(SpringRunner.class)
-public class igniteCacheAbleTest {
+public class IgniteCacheAbleTest {
     private static final String key = "andy";
 
     @Resource

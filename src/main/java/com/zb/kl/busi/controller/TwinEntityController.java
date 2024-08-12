@@ -61,7 +61,7 @@ public class TwinEntityController {
     @ApiOperation(value = "根据编排后的孪生体id集合查询实体总数", notes = "根据编排后的孪生体id集合查询实体总数")
     @PostMapping(value = "/countTwinEntity")
     public Response<Long> countTwinEntity(@RequestBody List<String> arrangeTwinIdList) {
-        if (CollUtil.isEmpty(arrangeTwinIdList)){
+        if (CollUtil.isEmpty(arrangeTwinIdList)) {
             log.error("ArrangeTwinIdList cannot be blank.");
 
             throw CommonException.error("ArrangeTwinIdList cannot be blank.");
@@ -71,7 +71,7 @@ public class TwinEntityController {
 
         Long twinEntityNum = entityService.countTwinEntity(arrangeTwinIdList);
 
-        log.info("Twin entity countTwinEntity num is [{}].",twinEntityNum);
+        log.info("Twin entity countTwinEntity num is [{}].", twinEntityNum);
 
         return Response.success(twinEntityNum);
     }

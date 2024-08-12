@@ -5,11 +5,13 @@ import cn.hutool.core.util.StrUtil;
 import com.zb.kl.busi.service.ArrangeDigitalTwinManageMenuService;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
+import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -24,6 +26,7 @@ import java.util.List;
  * @description
  **/
 
+@Slf4j
 @Service
 public class TwinEntityServiceImpl implements TwinEntityService {
     @Resource
@@ -58,21 +61,27 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public void deleteById(String id) {
-        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
+        try {
+            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
 
-        String entityCode = twinEntity.getEntityCode();
+            String entityCode = twinEntity.getEntityCode();
 
-        //remove already created entityCode of cache
-        igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
+            //remove already created entityCode of cache
+            igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
-        //remove dbEntityCode mapping entityCode relation
-        igniteCacheAble.delKey(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+            //remove dbEntityCode mapping entityCode relation
+            igniteCacheAble.delKey(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
 
-        //remove entityDataId of cache
-        igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
-                ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
+            //remove entityDataId of cache
+            igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
+                    ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
 
-        digitalTwinEntityMapper.deleteById(id);
+            digitalTwinEntityMapper.deleteById(id);
+        } catch (Exception e) {
+            log.error("Delete twin entity error.", e);
+
+            throw CommonException.error("Delete twin entity error.", e);
+        }
     }
 
     @Override

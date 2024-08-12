@@ -18,4 +18,8 @@ public class CommonException extends RuntimeException {
     public static CommonException error(String message) {
         return new CommonException(message);
     }
+
+    public static CommonException error(String message, Throwable e) {
+        return new CommonException(message, e);
+    }
 }

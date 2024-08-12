@@ -13,11 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteEvents;
 import org.apache.ignite.events.CacheEvent;
-import org.apache.ignite.events.EventType;
-import org.apache.ignite.lang.IgniteBiPredicate;
 import org.apache.ignite.lang.IgnitePredicate;
 
-import java.io.Serial;
 import java.util.Map;
 import java.util.UUID;
 
@@ -63,7 +60,7 @@ public class IgniteChannel implements IEventChannel {
         };
 
         // Subscribe to the cache events on all nodes where the cache is hosted.
-        UUID uuid = events.remoteListen(new IgniteBiPredicate<>() {
+        /*UUID uuid = events.remoteListen(new IgniteBiPredicate<>() {
             @Serial
             private static final long serialVersionUID = 8711010908693989142L;
 
@@ -71,14 +68,16 @@ public class IgniteChannel implements IEventChannel {
             public boolean apply(UUID uuid, CacheEvent e) {
                 Object newValue = e.newValue();
 
-                // process the event
-                consumer.apply(eventUid, groupId, (Map<Object, Object>) newValue);
+                if (newValue instanceof Map<?, ?>) {
+                    // process the event
+                    consumer.apply(eventUid, groupId, (Map<Object, Object>) newValue);
+                }
 
                 return true; //continue listening
             }
         }, filter, EventType.EVT_CACHE_OBJECT_PUT);
 
-        subscribeUidMap.put(subscriber.generateSubscriberId(), uuid);
+        subscribeUidMap.put(subscriber.generateSubscriberId(), uuid);*/
     }
 
     @Override
