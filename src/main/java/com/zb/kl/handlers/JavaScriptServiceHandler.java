@@ -1,7 +1,5 @@
 package com.zb.kl.handlers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.GenericHTTPException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -12,20 +10,21 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
-import com.zb.kl.kldtskeleton.entity.AssociationEntity;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.DSLConverter;
 import com.zb.kl.kldtskeleton.handlers.JavaScriptServiceHandlerAble;
 import com.zb.kl.kldtskeleton.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
+import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Map;
 
 
 /**
@@ -46,8 +45,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
     private Script compiledScript;
 
     private JavaScriptWrapFactory wrapFactory;
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
     protected void initializeHandler() {
@@ -76,21 +73,17 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
                 ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(serviceProvider, scope));
 
                 if (serviceProvider instanceof DigitalTwin digitalTwin) {
-                    DataSet dataSet = DigitalTwin.getRelationEntityCode(digitalTwin.getAbilityCode(), digitalTwin.getCode(), null);
+                    addAssociationEntities(digitalTwin, scope);
 
-                    Map<String, Object> associationMap = Maps.newHashMap();
-                    for (KVCollection kvCollection : dataSet.getRows()) {
-                        associationMap.put(kvCollection.getStringValue("relationCode"), AssociationEntity.builder()
-                                .relationCode(kvCollection.getStringValue("relationCode"))
-                                .abilityCode(kvCollection.getStringValue("abilityCode"))
-                                .twinCode(kvCollection.getStringValue("twinCode"))
-                                .entityCode(kvCollection.getStringValue("entityCode"))
-                                .relationTwinCode(kvCollection.getStringValue("relationTwinCode"))
-                                .relationEntityCode(kvCollection.getStringValue("relationEntityCode")).build());
-                    }
+                    digitalTwin.recordTwinScopeRelation(digitalTwin, scope);
+                }
 
-                    if (!associationMap.isEmpty()) {
-                        ScriptableObject.putProperty(scope, "AssociationEntities", Context.javaToJS(associationMap, scope));
+                if (serviceProvider instanceof AspectModel aspectModel) {
+                    String digitalSystemID = aspectModel.getDigitalSystemID();
+                    if (null != digitalSystemID) {
+                        DigitalSystem<?> digitalSystem = DigitalSystemManager.getInstance().getEntityById(digitalSystemID);
+
+                        ScriptableObject.putProperty(scope, "DigitalSystems", Context.javaToJS(digitalSystem, scope));
                     }
                 }
 
