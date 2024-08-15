@@ -153,7 +153,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         String.format("Digital system definition lack necessary params! id = [%s] dbType = [%s] connectionParams = [%s]", id, dbType, connectionParams));
             }
 
+            //TODO Already init digital system need exclude
+
             DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(dbType));
+            digitalSystemDefinition.setDigitalSystemConnParam(digitalSystemConnParam);
             DigitalSystem digitalSystem = digitalSystemManager.fromDocument(digitalSystemDefinition);
             digitalSystem.setId(Convert.toStr(id));
 
@@ -185,6 +188,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             TwinningDefinition twinningDefinition = preDigitalTwin.getTwinningDefinition();
 
             for (PropertyBindingDefinition propertyBinding : twinningDefinition.getPropertyBindings()) {
+                //TODO Already active digital system need exclude
                 activeDigitalSystem(propertyBinding);
             }
 
@@ -233,9 +237,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             digitalSystemInputParam.setId(digitalSystemId);
 
             DigitalSystem preDigitalSystem = digitalSystemManager.getPreEntity(digitalSystemInputParam);
-            DigitalSystem originDigitalSystem = digitalSystemManager.getEntity(digitalSystemInputParam);
-
+            digitalSystemManager.initializeEntity(preDigitalSystem);
             digitalSystemManager.replaceEntity(preDigitalSystem);
+
+            DigitalSystem originDigitalSystem = digitalSystemManager.getEntity(digitalSystemInputParam);
             digitalSystemManager.cleanupEntity(originDigitalSystem);
         }
     }
