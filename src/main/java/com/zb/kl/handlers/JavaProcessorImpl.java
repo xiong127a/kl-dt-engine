@@ -88,7 +88,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
         t.addFieldDefinition(new FieldDefinition(fieldName, fieldName, fieldName, value.getDataType().name()));
 
         DataSet table = new DataSet();
-        table.setDataSchema(t);
+        table.setSchema(t);
         KVCollection values = new KVCollection();
         values.put(fieldName, value);
         table.addRow(values);
