@@ -227,7 +227,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
             return convertToDatasetResult(innerValue, resultDef);
 
         } catch (Exception e) {
-            //LOG.error("Process script sercive exception.", e);
+            //LOG.error("Process script service exception.", e);
 
             String errorMsg = null;
             String scriptMsg = null;
