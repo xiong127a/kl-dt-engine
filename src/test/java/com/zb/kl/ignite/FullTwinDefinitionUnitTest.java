@@ -1,15 +1,12 @@
-package com.zb.kl.test;
+package com.zb.kl.ignite;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.UUID;
-import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.kldtskeleton.entity.FullTwinDefinition;
 import com.zb.kl.kldtskeleton.mapper.FullTwinDefinitionMapper;
+import com.zb.kl.TestApplication;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
 import javax.annotation.Resource;
 
@@ -21,9 +18,7 @@ import javax.annotation.Resource;
  **/
 
 @Slf4j
-@SpringBootTest(classes = KlDtEngineApplication.class)
-@RunWith(SpringRunner.class)
-public class FullTwinDefinitionUnitTest {
+public class FullTwinDefinitionUnitTest extends TestApplication {
     @Resource
     private FullTwinDefinitionMapper definitionMapper;
 

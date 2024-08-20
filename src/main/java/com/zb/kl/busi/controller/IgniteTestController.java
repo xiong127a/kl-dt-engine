@@ -1,5 +1,9 @@
 package com.zb.kl.busi.controller;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.IgniteTestService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
@@ -9,10 +13,7 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -30,6 +31,8 @@ public class IgniteTestController {
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Resource
     private IgniteCacheAble igniteCacheAble;
+    @Resource
+    private ObjectMapper objectMapper;
 
     @GetMapping(value = "/testDigitalTwinEntity")
     public Response testDigitalTwinEntity() {
@@ -51,6 +54,30 @@ public class IgniteTestController {
     public Response setCache(@PathVariable("key") String key, @PathVariable("value") String value) {
         igniteCacheAble.addValue(key, value);
         return null;
+    }
+
+    @ApiOperation(value = "addStrCache", notes = "addStrCache")
+    @GetMapping(value = "/addStrCache/{key}")
+    public Response addStrCache(@PathVariable("key") String key, @RequestBody String value) {
+        JSONObject jsonObject = JSON.parseObject(value);
+
+        igniteCacheAble.addValue(key, jsonObject.toJSONString());
+        return Response.success();
+    }
+
+    //ERROR
+    @ApiOperation(value = "addStrCache2", notes = "addStrCache2")
+    @GetMapping(value = "/addStrCache2/{key}")
+    public Response addStrCache2(@PathVariable("key") String key, @RequestBody JSON json) {
+        igniteCacheAble.addValue(key, json.toJSONString());
+        return Response.success();
+    }
+
+    @ApiOperation(value = "addStrCache3", notes = "addStrCache3")
+    @GetMapping(value = "/addStrCache3/{key}")
+    public Response addStrCache3(@PathVariable("key") String key, @RequestBody Map<String,Object> map) throws JsonProcessingException {
+        igniteCacheAble.addValue(key, objectMapper.writeValueAsString(map));
+        return Response.success();
     }
 
     @ApiOperation(value = "getCache", notes = "getCache")

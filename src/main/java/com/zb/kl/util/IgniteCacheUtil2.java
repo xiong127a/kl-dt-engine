@@ -81,14 +81,23 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     private final IgniteCache<String, Set> setCache;
 
     @Override
-    public <V> void addSetValue(String key, V value) {
+    public <V> void addSet(String key, Set<V> value) {
+        setCache.put(key, value);
+    }
+
+    @SafeVarargs
+    @Override
+    public final <V> void addSetValue(String key, V... values) {
         Set<V> set = setCache.getAndPutIfAbsent(key, Sets.newHashSet());
 
         if (null == set) {
             set = setCache.get(key);
         }
 
-        set.add(value);
+        for (V value : values) {
+            set.add(value);
+        }
+
         setCache.put(key, set);
     }
 
@@ -109,7 +118,7 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     }
 
     @Override
-    public <V> void delSetValue(String key, V value) {
+    public <V> void delSetValue(String key, V... values) {
         Set<V> cacheSet = setCache.get(key);
 
         if (null == cacheSet) {
@@ -124,7 +133,9 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
             throw CommonException.error(String.format("Set key [%s] is blank.", key));
         }
 
-        cacheSet.remove(value);
+        for (V value : values) {
+            cacheSet.remove(value);
+        }
 
         if (cacheSet.isEmpty()) {
             setCache.remove(key);

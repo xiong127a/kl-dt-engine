@@ -1,4 +1,4 @@
-package com.zb.kl.test;
+package com.zb.kl.minio;
 
 import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.util.DigitalTwinJsonUtil;

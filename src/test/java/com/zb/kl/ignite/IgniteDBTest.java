@@ -1,13 +1,10 @@
-package com.zb.kl.test;
+package com.zb.kl.ignite;
 
-import com.zb.kl.KlDtEngineApplication;
+import com.zb.kl.TestApplication;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
 import javax.annotation.Resource;
 
@@ -19,9 +16,7 @@ import javax.annotation.Resource;
  **/
 
 @Slf4j
-@SpringBootTest(classes = KlDtEngineApplication.class)
-@RunWith(SpringRunner.class)
-public class IgniteDBTest {
+public class IgniteDBTest extends TestApplication {
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
 

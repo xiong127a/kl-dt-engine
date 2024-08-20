@@ -1,16 +1,13 @@
 package com.zb.kl.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.KlDtEngineApplication;
+import com.zb.kl.TestApplication;
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import org.junit.Assert;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
 /**
  * @date 2024/2/20 16:32
@@ -19,9 +16,7 @@ import org.springframework.test.context.junit4.SpringRunner;
  * @description
  **/
 
-@RunWith(SpringRunner.class)
-@SpringBootTest(classes = KlDtEngineApplication.class)
-public class DigitalSystemManagerTest {
+public class DigitalSystemManagerTest extends TestApplication {
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 
     private final String digitalSystemJson = "{\"digitalSystemData\":{\"digitalSystemCode\":\"test\",\"digitalSystemPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem\",\"digitalSystemConnectionPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystemConnParam\"},\"digitalSystemConnParam\":{\"id\":\"1\",\"name\":\"noah\",\"host\":\"127.0.0.1\",\"port\":\"8080\"}}";

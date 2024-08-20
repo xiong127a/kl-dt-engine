@@ -1,6 +1,6 @@
-package com.zb.kl.test;
+package com.zb.kl.ignite;
 
-import com.zb.kl.KlDtEngineApplication;
+import com.zb.kl.TestApplication;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
@@ -10,9 +10,6 @@ import org.apache.ignite.events.EventType;
 import org.apache.ignite.lang.IgniteBiPredicate;
 import org.apache.ignite.lang.IgnitePredicate;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
 import javax.annotation.Resource;
 import java.util.UUID;
@@ -25,9 +22,7 @@ import java.util.UUID;
  **/
 
 @Slf4j
-@SpringBootTest(classes = KlDtEngineApplication.class)
-@RunWith(SpringRunner.class)
-public class IgniteEventsUnitTest {
+public class IgniteEventsUnitTest extends TestApplication {
     @Resource
     private Ignite ignite;
     

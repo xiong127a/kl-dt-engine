@@ -1,17 +1,14 @@
-package com.zb.kl.test;
+package com.zb.kl.ignite;
 
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.KlDtEngineApplication;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.TestApplication;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
 import javax.annotation.Resource;
 import java.util.Map;
@@ -25,9 +22,7 @@ import java.util.Set;
  **/
 
 @Slf4j
-@SpringBootTest(classes = KlDtEngineApplication.class)
-@RunWith(SpringRunner.class)
-public class IgniteCacheAbleTest {
+public class IgniteCacheAbleTest extends TestApplication {
     private static final String key = "andy";
 
     @Resource
