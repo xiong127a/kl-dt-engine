@@ -50,7 +50,7 @@ public class RedisStreamChannel implements IEventChannel {
     }
 
     @Override
-    public void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException {
+    public void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, String eventName, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException {
         if (!checkConsumerGroupExists(eventUid, groupId)) {
             createConsumerGroup(eventUid, groupId);
         }
@@ -72,7 +72,9 @@ public class RedisStreamChannel implements IEventChannel {
         });
 
         try {
-            List<Disposable> disposables = DISPOSABLE_MAP.computeIfAbsent(subscriber.generateSubscriberId(), l -> Lists.newArrayList());
+            //To fit ignite
+//            List<Disposable> disposables = DISPOSABLE_MAP.computeIfAbsent(subscriber.generateSubscriberId(), l -> Lists.newArrayList());
+            List<Disposable> disposables = DISPOSABLE_MAP.computeIfAbsent(subscriber.generateSubscriberId(eventName), l -> Lists.newArrayList());
             disposables.add(disposable);
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -82,7 +84,22 @@ public class RedisStreamChannel implements IEventChannel {
     //TODO consumeGroup not remove still
     @Override
     public void cancelSubscribe(SubscriberReference subscriber) throws StatusCodeException {
-        String subscriberId = subscriber.generateSubscriberId();
+        List<String> subscriberIds = subscriber.generateSubscriberIds();
+        for (String subscriberId : subscriberIds) {
+            List<Disposable> disposables = DISPOSABLE_MAP.remove(subscriberId);
+
+            if (CollUtil.isNotEmpty(disposables)) {
+
+                for (Disposable disposable : disposables) {
+                    disposable.dispose();
+                }
+
+                log.info("Subscriber [{}] cancel subscribe completed.", subscriberId);
+            }
+        }
+
+        //To fit ignite
+        /*String subscriberId = subscriber.generateSubscriberId();
         List<Disposable> disposables = DISPOSABLE_MAP.remove(subscriberId);
 
         if (CollUtil.isNotEmpty(disposables)) {
@@ -92,7 +109,7 @@ public class RedisStreamChannel implements IEventChannel {
             }
 
             log.info("Subscriber [{}] cancel subscribe completed.", subscriberId);
-        }
+        }*/
     }
 
     private boolean checkConsumerGroupExists(String streamKey, String groupName) {

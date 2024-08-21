@@ -1,5 +1,6 @@
 package com.zb.kl.handlers;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -31,9 +32,11 @@ public final class JavaProcessorImpl implements JavaProcessor {
     private Class<?>[] parameterTypes;
     private String[] parameterNames;
     private DataType[] dataTypes;
+    @JsonIgnore
     private Object[] defaultValues;
     private DataType resultType;
     private String resultName;
+    @JsonIgnore
     private Method method;
 
     public JavaProcessorImpl() {

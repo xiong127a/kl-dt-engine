@@ -5,12 +5,15 @@ import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.TestApplication;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 
 import javax.annotation.Resource;
+import java.io.Serializable;
 import java.util.Map;
 import java.util.Set;
 
@@ -61,8 +64,26 @@ public class IgniteCacheAbleTest extends TestApplication {
         log.info("Contain result [{}]",containResult);
     }
 
+    interface Student extends Serializable {
+        void apply();
+    }
+
+    @Data
+    static class StudentImpl implements Student{
+        String id;
+        @Override
+        public void apply() {
+            System.out.println("It's ok.");
+        }
+    }
+
     @Test
-    public void testHashMap(){
+    public void testHashMap() throws JsonProcessingException {
+        AspectModel aspectModel = new AspectModel();
+        String s = new ObjectMapper().writeValueAsString(aspectModel);
+
+        String s1 = new ObjectMapper().writeValueAsString(new StudentImpl());
+
         igniteCacheAble.addHashValue(key,"hope map1","hope value1");
         igniteCacheAble.addHashValue(key,"hope map2","hope value2");
 

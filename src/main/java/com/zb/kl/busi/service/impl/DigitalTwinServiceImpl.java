@@ -78,7 +78,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             log.info("Digital twin enabled completed! Twin name = [{}]", digitalTwin.getCode());
 
-            return Response.success("Digital twin enabled completed! Twin name = [{}]", digitalTwin.getCode());
+            return Response.success(String.format("Digital twin enabled completed! Twin name = [%s]", digitalTwin.getCode()));
         }
 
         build(processCode, digitalTwinDefine, twinningDefinition);

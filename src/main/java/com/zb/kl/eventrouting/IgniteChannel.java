@@ -2,8 +2,8 @@ package com.zb.kl.eventrouting;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -11,12 +11,19 @@ import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteMessaging;
+import org.apache.ignite.lang.IgniteBiPredicate;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * @date 2024/4/18 16:15
@@ -25,12 +32,16 @@ import java.util.Set;
  * @description
  **/
 
-
+@Data
 @Slf4j
 public class IgniteChannel implements IEventChannel {
     private final IgniteMessaging message = SpringContextUtil.getBean(Ignite.class).message(SpringContextUtil.getBean(Ignite.class).cluster().forServers());
-    private final ObjectMapper objectMapper = new ObjectMapper();
+
     private final IgniteCacheAble igniteCache = SpringContextUtil.getBean(IgniteCacheAble.class);
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private final Map<String, SubscribeEventPredicate> predicateMap = Maps.newHashMap();
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
@@ -51,42 +62,52 @@ public class IgniteChannel implements IEventChannel {
     }
 
     @Override
-    public void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException {
-        String subscriberId = subscriber.generateSubscriberId();
+    public void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, String eventName, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException {
+        String subscriberId = subscriber.generateSubscriberId(eventName);
         //Use for send event
         igniteCache.addSetValue(eventUid, subscriberId);
-        //Use for cancel subscribe
-        igniteCache.addSetValue(subscriberId, eventUid);
 
-        message.localListen(subscriberId, (uuid, msg) -> {
-            try {
-                log.info(objectMapper.writeValueAsString(msg));
-            } catch (JsonProcessingException e) {
-                throw new RuntimeException(e);
-            }
-
-            consumer.apply(eventUid, groupId, (Map<Object, Object>) msg);
+        IgniteBiPredicate<UUID, Map<Object, Object>> igniteBiPredicate = (uuid, msg) -> {
+            consumer.apply(eventUid, groupId, msg);
 
             return true;
-        });
+        };
+
+        message.localListen(subscriberId, igniteBiPredicate);
+
+        //Use for cancel subscribe
+        predicateMap.put(subscriberId, SubscribeEventPredicate.builder()
+                .eventId(eventUid)
+                .igniteBiPredicate(igniteBiPredicate).build());
     }
 
     @Override
     public void cancelSubscribe(SubscriberReference subscriber) throws StatusCodeException {
-        String subscriberId = subscriber.generateSubscriberId();
+        List<String> subscriberIds = subscriber.generateSubscriberIds();
 
-        Set<String> eventIds = igniteCache.getSet(subscriberId);
-        if (CollUtil.isNotEmpty(eventIds)) {
-
-            for (String eventId : eventIds) {
-                igniteCache.delSetValue(eventId, subscriberId);
-            }
+        if (CollUtil.isEmpty(subscriberIds)) {
+            return;
         }
 
-        igniteCache.delKey(subscriberId);
+        for (String subscriberId : subscriberIds) {
+            SubscribeEventPredicate subscribeEventPredicate = predicateMap.get(subscriberId);
 
-        message.stopLocalListen(subscriberId, (uuid, o) -> false);
+            message.stopLocalListen(subscriberId, subscribeEventPredicate.getIgniteBiPredicate());
 
-        log.info("Subscriber [{}] cancel subscribe completed.", subscriberId);
+            igniteCache.delSetValue(subscribeEventPredicate.getEventId(), subscriberId);
+
+            predicateMap.remove(subscriberId);
+
+            log.info("Subscriber [{}] cancel subscribe completed.", subscriberId);
+        }
+    }
+
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Data
+    static class SubscribeEventPredicate {
+        private String eventId;
+        private IgniteBiPredicate<UUID, Map<Object, Object>> igniteBiPredicate;
     }
 }
