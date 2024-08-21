@@ -29,7 +29,6 @@ public class DigitalTwinInitScriptHandler implements DigitalTwinInitScriptHandle
 
     private JavaScriptWrapFactory wrapFactory;
 
-    //TODO
     @Override
     public void initializeHandler(String source) {
         this.scriptContent = source;
@@ -39,7 +38,6 @@ public class DigitalTwinInitScriptHandler implements DigitalTwinInitScriptHandle
         prepare();
     }
 
-    //TODO
     @Override
     public String generateDigitalEntityID(DigitalTwin twin) throws Exception {
         try {

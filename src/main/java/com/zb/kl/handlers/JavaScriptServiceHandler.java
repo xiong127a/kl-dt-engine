@@ -81,7 +81,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
                 if (serviceProvider instanceof AspectModel aspectModel) {
                     String digitalSystemID = aspectModel.getDigitalSystemID();
                     if (null != digitalSystemID) {
-                        DigitalSystem<?> digitalSystem = DigitalSystemManager.getInstance().getEntityById(digitalSystemID);
+                        DigitalSystem<?> digitalSystem = DigitalSystemManager.getInstance().getEntity(digitalSystemID);
 
                         ScriptableObject.putProperty(scope, "DigitalSystems", Context.javaToJS(digitalSystem, scope));
                     }
@@ -153,7 +153,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
                 return new DataSet();
             }
 
-            Object result = scope.get(resultDef.getName(), scope);
+            Object result = scope.get(resultDef.getCode(), scope);
             if (result instanceof Undefined) {
 
                 if (LOG.isDebugEnabled()) {

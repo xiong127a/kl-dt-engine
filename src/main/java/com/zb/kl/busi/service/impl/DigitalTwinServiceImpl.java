@@ -250,11 +250,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
     }
 
-    @NotNull
-    private String getUniquerId(String abilityCode, String processCode, String twinId) {
-        return abilityCode + "_" + processCode + "_" + twinId;
-    }
-
     private void buildDigitalTwin(String processCode, TwinningDefinition twinningDefinition, List<AspectDefinition> aspectDefinitions) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
