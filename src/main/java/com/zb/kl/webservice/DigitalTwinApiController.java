@@ -56,9 +56,9 @@ public class DigitalTwinApiController {
 
             return result;
         } catch (Exception e) {
-            log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", twinCode, serviceCode, e.getMessage());
+            log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed.", twinCode, serviceCode, e);
 
-            return ResponseToJsonUtil.toJSON( Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
         }
     }
 

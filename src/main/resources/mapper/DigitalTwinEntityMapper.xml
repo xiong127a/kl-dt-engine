@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper">
+    <insert id="save">
+        insert into DIGITAL_TWIN_ENTITY (ID, ENTITY_CODE, ENTITY_NAME, TWIN_ID, TWIN_CODE, TWIN_NAME, PROCESS_CODE,
+                                         ENTITY_DATA_ID, ENTITY_DATA_COLUMN_NAME, TWIN_PROP_NAME, ABILITY_CODE,
+                                         GENERATE_TYPE, DESCRIPTION, CREATE_TIME, UPDATE_TIME)
+        values (#{id}, #{entityCode}, #{entityName}, #{twinId}, #{twinCode}, #{twinName}, #{processCode},
+                #{entityDataId}, #{entityDataColumnName}, #{twinPropName}, #{abilityCode},
+                #{generateType}, #{description}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        update DIGITAL_TWIN_ENTITY
+        set ENTITY_NAME = #{entityName},
+            DESCRIPTION = #{description}
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete
+        from DIGITAL_TWIN_ENTITY
+        where ID = #{id}
+    </delete>
+
+    <select id="queryEntityByCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT *
+        FROM DIGITAL_TWIN_ENTITY
+        where ENTITY_CODE = #{entityCode}
+    </select>
+
+    <select id="listDigitalSystemEntities" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT *
+        FROM DIGITAL_TWIN_ENTITY
+    </select>
+
+    <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select * from DIGITAL_TWIN_ENTITY
+        <if test="null != twinEntity">
+            where 1 = 1
+            <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
+                and ABILITY_CODE = #{twinEntity.abilityCode}
+            </if>
+
+            <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
+                and TWIN_ID = #{twinEntity.twinId}
+            </if>
+
+            <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
+                and ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like
+                concat('%',#{twinEntity.entityName},'%')
+            </if>
+        </if>
+        limit #{limitCount}, #{pageSize}
+    </select>
+
+    <select id="getById" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select *
+        from DIGITAL_TWIN_ENTITY
+        where ID = #{id}
+    </select>
+
+    <select id="total" resultType="java.lang.Long">
+        select count(*) from DIGITAL_TWIN_ENTITY
+        <if test="null != twinEntity">
+            where 1 = 1
+            <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
+                and ABILITY_CODE = #{twinEntity.abilityCode}
+            </if>
+
+            <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
+                and TWIN_ID = #{twinEntity.twinId}
+            </if>
+
+            <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
+                and ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like
+                concat('%',#{twinEntity.entityName},'%')
+            </if>
+        </if>
+    </select>
+
+     <select id="countTwinEntity" resultType="java.lang.Long">
+        select count(*)
+        from DIGITAL_TWIN_ENTITY
+        where TWIN_ID in
+        <foreach collection="arrangeTwinIdList" separator="," item="id" open="(" close=")">
+            #{id}
+        </foreach>
+    </select>
+
+</mapper>

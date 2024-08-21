@@ -5,7 +5,6 @@ import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -19,14 +18,15 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -38,12 +38,14 @@ import java.util.Map;
  **/
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     @Override
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode) throws Exception {
@@ -58,10 +60,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         String abilityCode = Convert.toStr(abilityCodeObj);
-        DigitalTwin inputParam = new DigitalTwin();
-        inputParam.setCode(twinCode);
-        inputParam.setAbilityCode(abilityCode);
-        DigitalTwin digitalTwin = digitalTwinManager.getEntity(inputParam);
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(abilityCode, twinCode));
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
 
@@ -101,7 +100,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         assert null != entityCode : "Can't found the entity code.";
 
-        String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
 
             if (isAddEntityReq) {
@@ -142,10 +141,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode) {
         ResourceManager resourceManager = ResourceManager.getInstance();
 
-        ResourceModel inputParamResource = new ResourceModel();
-        inputParamResource.setCode(resourceName);
-
-        ResourceModel resourceModel = resourceManager.getEntity(inputParamResource);
+        ResourceModel resourceModel = resourceManager.getEntity(resourceName);
 
         ServiceDefinition serviceDefinition = resourceModel.getServiceDefinition(serviceCode);
         List<FieldDefinition> parameters = serviceDefinition.getParameters();
@@ -180,7 +176,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
-            log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode);
+            log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode, e);
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
         }

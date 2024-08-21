@@ -30,7 +30,7 @@ public class ResourceModelTest {
     private static void radarBlindSpotInformation() throws Exception {
         MANAGER.initializeAllEntities();
 
-        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+        ResourceModel jalgServices = MANAGER.getEntity("JalgServices");
         String radar = "[\n" +
                 "    {\n" +
                 "        \"name\": \"radar-1\",\n" +
@@ -96,7 +96,7 @@ public class ResourceModelTest {
     private static void relation() {
         MANAGER.initializeAllEntities();
 
-        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+        ResourceModel jalgServices = MANAGER.getEntity("JalgServices");
 
         KVCollection params = new KVCollection();
         params.put("region", new BasicString("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))"));
@@ -112,7 +112,7 @@ public class ResourceModelTest {
     private static void joinedLocationTime() throws Exception {
         MANAGER.initializeAllEntities();
 
-        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+        ResourceModel jalgServices = MANAGER.getEntity("JalgServices");
 
         JSONArray jsonArray = new JSONArray();
 
@@ -162,7 +162,7 @@ public class ResourceModelTest {
 
         MANAGER.initializeAllEntities();
 
-        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+        ResourceModel jalgServices = MANAGER.getEntity("JalgServices");
 
         KVCollection params = new KVCollection();
         params.put("region", new BasicString("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))"));
@@ -181,7 +181,7 @@ public class ResourceModelTest {
 
         MANAGER.initializeAllEntities();
 
-        ResourceModel jalgServices = MANAGER.getEntityById("JalgServices");
+        ResourceModel jalgServices = MANAGER.getEntity("JalgServices");
 
         JSONArray jsonArray = new JSONArray();
 

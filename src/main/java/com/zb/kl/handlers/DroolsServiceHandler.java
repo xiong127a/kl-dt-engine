@@ -44,7 +44,6 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
     private final List<RuleTextObject> allTextObjectList = new ArrayList<>();
     //结果项里用到的孪生体属性
     private final Map<String, RuleTextObject> thenTextObjectMap = new HashMap<>();
-    DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
     private String droolsContent;
     //规则用到的属性
     private Map<String, Map<String, Object>> ruleTextObjectMap;
@@ -126,7 +125,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
 //                        DigitalTwin digitalTwinParam = new DigitalTwin();
 //                        digitalTwinParam.setAbilityCode(abilityId);
 //                        digitalTwinParam.setName(twinName);
-//                        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+//                        DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(digitalTwinParam);
                         KVCollection kvCollection = new KVCollection();
                         kvCollection.put("propertyName", new BasicString(propertyName));
                         kvCollection.put("aspectPropertyNames", new BasicString(aspectPropName));
@@ -240,11 +239,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             aspectPropName = "height";*/
             DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
             //TODO 通过孪生体名称、属性面、属性获取值
-            DigitalTwin digitalTwinParam = new DigitalTwin();
-            String abilityId = digitalTwin.getAbilityCode();
-            digitalTwinParam.setAbilityCode(abilityId);
-            digitalTwinParam.setCode(ruleTextObject.getTwinName());
-            DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+            DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(digitalTwin.getAbilityCode(), ruleTextObject.getTwinName()));
 
             KVCollection kvCollection = new KVCollection();
             kvCollection.put("propertyName", new BasicString(ruleTextObject.getPropertyName()));

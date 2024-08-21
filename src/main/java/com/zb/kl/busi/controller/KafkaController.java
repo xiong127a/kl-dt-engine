@@ -30,8 +30,8 @@ public class KafkaController {
 
     @RequestMapping("/sendMsg/{topic}")
     @ResponseBody
-    public String sendMsg(@PathVariable("topic") String topic, @RequestBody Map<String, Object> map) throws JsonProcessingException {
-        kafkaTemplate.send(topic, objectMapper.writeValueAsString(map));
+    public String sendMsg(@PathVariable("topic") String topic, @RequestBody Map<String, Object> content) throws JsonProcessingException {
+        kafkaTemplate.send(topic, objectMapper.writeValueAsString(content));
 
         log.info(SUCCESS_LOG);
 

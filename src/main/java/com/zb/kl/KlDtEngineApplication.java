@@ -11,7 +11,7 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
 /**
  * @author lenovo
  */
-@MapperScan(basePackages = {"com.zb.kl.mapper"})
+@MapperScan(basePackages = {"com.zb.kl.mapper","com.zb.kl.kldtskeleton.mapper"})
 @SpringBootApplication
 @EnableSwagger2
 public class KlDtEngineApplication {
