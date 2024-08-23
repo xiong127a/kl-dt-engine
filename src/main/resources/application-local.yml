@@ -123,3 +123,9 @@ ignite:
     maxSize: 2147483648
     # 设置是否持久化到磁盘
     persistenceEnabled: true
+
+persistence:
+  openTSDB:
+    url:
+      put: http://192.168.6.86:4242/api/put
+      query: http://192.168.6.86:4242/api/query
