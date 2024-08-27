@@ -60,6 +60,29 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 删除能力中心
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteAbilityCenter(AbilityCenterCreateDto request) {
+        List<CommonVo> list = null;
+        try {
+            GraphCreateSpace graphCreateSpace = GraphCreateSpace.builder()
+                    .space(request.getAbilityCode())
+                    .build();
+            list = spaceService.dropSpace(graphCreateSpace);
+            if (list.isEmpty()){
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            log.error("deleteAbilityCenter异常,e={}", e);
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
      * 创建孪生体实体表
      * @param request
      * @return

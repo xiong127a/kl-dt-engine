@@ -29,6 +29,16 @@ public class SpaceService {
         return list;
     }
 
+    /**
+     * 删除图空间
+     * @param graphCreateSpace
+     * @return
+     */
+    public List<CommonVo> dropSpace(GraphCreateSpace graphCreateSpace) {
+        List list = graphCommonService.executeJson(NebulaUtil.dropSpace(graphCreateSpace), CommonVo.class);
+        return list;
+    }
+
     public List<DetailSpace> detailSpace(GraphShowAttribute graphShowAttribute) {
 
         // 所有图空间

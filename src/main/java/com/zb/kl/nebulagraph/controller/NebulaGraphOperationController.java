@@ -27,6 +27,12 @@ public class NebulaGraphOperationController {
         return nebulaGraphOperationService.createAbilityCenter(request);
     }
 
+    @PostMapping("/deleteAbilityCenter")
+    @ApiOperation("删除能力中心")
+    public Response deleteAbilityCenter(@RequestBody AbilityCenterCreateDto request) {
+        return nebulaGraphOperationService.deleteAbilityCenter(request);
+    }
+
     @PostMapping("/createTwinEntity")
     @ApiOperation("创建孪生体实体表")
     public Response createTwinEntity(@RequestBody TwinEntityCreateDto request) {

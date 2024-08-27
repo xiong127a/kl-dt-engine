@@ -66,6 +66,17 @@ public class NebulaUtil {
 
     /**
      * @return java.lang.String
+     * @Description 删除空间
+     * @Param [graphCreateSpace]
+     **/
+    public static String dropSpace(GraphCreateSpace graphCreateSpace) {
+        String dropSpace = String.format("DROP SPACE `%s`", graphCreateSpace.getSpace());
+        log.info("删除空间-gql语句:{}", dropSpace);
+        return dropSpace;
+    }
+
+    /**
+     * @return java.lang.String
      * @Description 切换空间
      * @Param [spaceName]
      **/
