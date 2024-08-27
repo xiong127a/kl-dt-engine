@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 @Component
 public class MinioComponent {
     @Resource
-    private MinioClient minio;
+    private MinioClient minioClient;
 
     /**
      * 检查存储桶是否存在
@@ -31,7 +31,7 @@ public class MinioComponent {
      */
     @SneakyThrows
     public boolean bucketExists(String bucketName) {
-        return !minio.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
+        return !minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
     }
 
     /**
@@ -41,7 +41,7 @@ public class MinioComponent {
     @SneakyThrows
     public void makeBucket(String bucketName) {
         if (bucketExists(bucketName)) {
-            minio.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
+            minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
         }
     }
 
@@ -61,7 +61,7 @@ public class MinioComponent {
      */
     @SneakyThrows
     public List<Bucket> listBuckets() {
-        return minio.listBuckets();
+        return minioClient.listBuckets();
     }
 
     /**
@@ -80,7 +80,7 @@ public class MinioComponent {
             }
         }
         // 删除存储桶，注意，只有存储桶为空时才能删除成功。
-        minio.removeBucket(RemoveBucketArgs.builder().bucket(bucketName).build());
+        minioClient.removeBucket(RemoveBucketArgs.builder().bucket(bucketName).build());
         return bucketExists(bucketName);
     }
 
@@ -95,7 +95,7 @@ public class MinioComponent {
                 //minio服务器创建桶
                 makeBucket("test");
             }
-            minio.putObject(
+            minioClient.putObject(
                     PutObjectArgs.builder().bucket("test").object(fileName).stream(
                                     new ByteArrayInputStream(new byte[]{}), 0, -1)
                             .build());
@@ -111,7 +111,7 @@ public class MinioComponent {
      */
     @SneakyThrows
     public Iterable<Result<Item>> listObjects(String bucketName) {
-        return minio.listObjects(ListObjectsArgs.builder().bucket(bucketName).build());
+        return minioClient.listObjects(ListObjectsArgs.builder().bucket(bucketName).build());
     }
 
     /**
@@ -144,7 +144,7 @@ public class MinioComponent {
                 .contentType(multipartFile.getContentType())
                 .stream(multipartFile.getInputStream(), multipartFile.getSize(), -1)
                 .build();
-        return minio.putObject(args);
+        return minioClient.putObject(args);
     }
 
     /**
@@ -164,7 +164,7 @@ public class MinioComponent {
                 .contentType(contentType)
                 .stream(in, in.available(), -1)
                 .build();
-        return minio.putObject(args);
+        return minioClient.putObject(args);
     }
 
     /**
@@ -182,7 +182,7 @@ public class MinioComponent {
 
         return resp == null
                 ? null
-                : minio.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
+                : minioClient.getObject(GetObjectArgs.builder().bucket(bucketName).object(objectName).build());
     }
 
     public void downLoadFile() {
@@ -200,7 +200,7 @@ public class MinioComponent {
     public StatObjectResponse statObject(String bucketName, String objectName) {
         return bucketExists(bucketName)
                 ? null
-                : minio.statObject(StatObjectArgs.builder().bucket(bucketName).object(objectName).build());
+                : minioClient.statObject(StatObjectArgs.builder().bucket(bucketName).object(objectName).build());
     }
 
     /**
@@ -211,7 +211,7 @@ public class MinioComponent {
     @SneakyThrows
     public void removeObject(String bucketName, String fileName) {
         try {
-            minio.removeObject(RemoveObjectArgs.builder().bucket(bucketName).object(fileName).build());
+            minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucketName).object(fileName).build());
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -231,7 +231,7 @@ public class MinioComponent {
                 .object(objectName)
 //                .expiry(60 * 60 * 24)
                 .build();
-        return minio.getPresignedObjectUrl(build);
+        return minioClient.getPresignedObjectUrl(build);
     }
 }
 

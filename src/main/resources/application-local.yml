@@ -84,6 +84,7 @@ minio:
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
   bucketName: digital-twin
+  objectStorageBucketName: digital-twin
 
 # 数字线程相关
 digitaltwin:
@@ -139,3 +140,4 @@ nebula:
   maxConnSize: 10
   timeout: 300000
   idleTime: 180000
+
