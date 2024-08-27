@@ -295,6 +295,12 @@
             <version>0.0.1-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
+        <!-- 数据库持久扩展 -->
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-ppp</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
 
     </dependencies>
 
