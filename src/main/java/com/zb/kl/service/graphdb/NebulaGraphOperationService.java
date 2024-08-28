@@ -208,7 +208,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphCreateVertex graphCreateVertex = GraphCreateVertex.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .pointKey(request.getTwinId())
+                    .pointKey(request.getEntityCode()+"_"+request.getPropertyCode())//主键,entityCode+propertyId
                     .tagName("twin_entity_" + request.getTwinId())//表名：twimin_entity_ + 孪生体id
                     .tagList(tagList)//要插入的字段
                     .tagValueList(tagValueList)//要插入的字段的值,顺序要和字段一致
