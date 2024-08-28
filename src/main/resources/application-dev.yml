@@ -84,6 +84,7 @@ minio:
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
   bucketName: digital-twin
+  objectStorageBucketName: digital-twin
 
 # 数字线程相关
 digitaltwin:
@@ -124,6 +125,11 @@ ignite:
     # 设置是否持久化到磁盘
     persistenceEnabled: true
 
+persistence:
+  openTSDB:
+    url:
+      put: http://192.168.6.86:4242/api/put
+      query: http://192.168.6.86:4242/api/query
 # Nebula Graph图数据库
 nebula:
   userName: root
