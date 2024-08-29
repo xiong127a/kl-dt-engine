@@ -4,6 +4,7 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.nebulagraph.dto.*;
+import com.zb.kl.nebulagraph.dto.PropertyBean;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
 import com.zb.kl.nebulagraph.service.SpaceService;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
@@ -93,14 +94,13 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体表字段
             List<PropertyBean> propertyList = new ArrayList<>();
-            propertyList.add(new PropertyBean("twin_id", "string", "孪生体id", "NOT NULL", "NULL"));
-            propertyList.add(new PropertyBean("twin_code", "string", "孪生体code", "NOT NULL", "NULL"));
-            propertyList.add(new PropertyBean("twin_name", "string", "孪生体名称", "NOT NULL", "NULL"));
             propertyList.add(new PropertyBean("entity_code", "string", "孪生体实体code", "NOT NULL", "NULL"));
             propertyList.add(new PropertyBean("entity_name", "string", "孪生体实体名称", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("property_id", "string", "孪生体属性id", "NOT NULL", "NULL"));
-            propertyList.add(new PropertyBean("property_code", "string", "孪生体属性code", "NOT NULL", "NULL"));
-            propertyList.add(new PropertyBean("property_name", "string", "孪生体属性名称", "NULL", "NULL"));
+            List<TwinEntityPropertyDto> propertys = request.getPropertyList();
+            //实体属性，动态生成
+            for (TwinEntityPropertyDto property : propertys) {
+                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), "NULL", "NULL"));
+            }
 
 
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
@@ -239,9 +239,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("twin_entity_rela_" + request.getTwinId())//表名：twin_entity_rela_ + 孪生体id
-                    .srcVid(request.getTwinId())
-                    .dstVid(request.getRelaTwinId())
+                    .edgeName("twin_entity_rela_" + request.getRelationCode())//表名：twin_entity_rela_ + 【关联code】
+                    .srcVid(request.getEntityCode())//被关联的实体code
+                    .dstVid(request.getRelaEntityCode())//要关联的实体code
                     .edgeList(edgeList)
                     .edgeValueList(edgeValueList)
                     .build();
