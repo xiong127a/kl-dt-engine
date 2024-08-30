@@ -185,30 +185,24 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         List list = null;
         try {
             String vidType = graphCommonService.getVidType(request.getAbilityCode());
+            List<TwinEntityPropertyDto> propertyList = request.getPropertyList();
 
+            //字段名
             List<String> tagList = new ArrayList<>();
-            tagList.add("twin_id");
-            tagList.add("twin_code");
-            tagList.add("twin_name");
+            //字段值
+            List<Object> tagValueList = new ArrayList<>();
             tagList.add("entity_code");
             tagList.add("entity_name");
-            tagList.add("property_id");
-            tagList.add("property_code");
-            tagList.add("property_name");
-
-            List<Object> tagValueList = new ArrayList<>();
-            tagValueList.add(request.getTwinId());
-            tagValueList.add(request.getTwinCode());
-            tagValueList.add(request.getTwinName());
             tagValueList.add(request.getEntityCode());
             tagValueList.add(request.getEntityName());
-            tagValueList.add(request.getPropertyId());
-            tagValueList.add(request.getPropertyCode());
-            tagValueList.add(request.getPropertyName());
+            for (TwinEntityPropertyDto property : propertyList) {
+                tagList.add(property.getPropertyCode());
+                tagValueList.add(property.getPropertyValue());
+            }
 
             GraphCreateVertex graphCreateVertex = GraphCreateVertex.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .pointKey(request.getEntityCode()+"_"+request.getPropertyCode())//主键,entityCode+propertyId
+                    .pointKey(request.getEntityCode())//主键,entityCode
                     .tagName("twin_entity_" + request.getTwinId())//表名：twimin_entity_ + 孪生体id
                     .tagList(tagList)//要插入的字段
                     .tagValueList(tagValueList)//要插入的字段的值,顺序要和字段一致
@@ -272,9 +266,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphUpdateEdge graphUpdateEdge = GraphUpdateEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("twin_entity_rela_" + request.getTwinId())//表名：twin_entity_rela_ + 孪生体id
-                    .srcVid(request.getTwinId())
-                    .dstVid(request.getRelaTwinId())
+                    .edgeName("twin_entity_rela_" + request.getEntityCode())//表名：twin_entity_rela_ + 孪生体id
+                    .srcVid(request.getEntityCode())
+                    .dstVid(request.getRelaEntityCode())
                     .edgeList(edgeList)
                     .edgeValueList(edgeValueList)
                     .build();
@@ -299,9 +293,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("twin_entity_rela_" + request.getTwinId())//表名：twin_entity_rela_ + 孪生体id
-                    .srcVid(request.getTwinId())
-                    .dstVid(request.getRelaTwinId())
+                    .edgeName("twin_entity_rela_" + request.getEntityCode())//表名：twin_entity_rela_ + 孪生体id
+                    .srcVid(request.getEntityCode())
+                    .dstVid(request.getRelaEntityCode())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.deleteEdge(graphInsertEdge,vidType), CommonVo.class);
