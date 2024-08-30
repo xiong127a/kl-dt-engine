@@ -105,7 +105,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .tagEdgeName("twin_entity_" + request.getTwinId())//表名：twimin_entity_ + 孪生体id
+                    .tagEdgeName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 【孪生体code】
                     .tagEdgeComment("孪生体实体")
                     .propertyList(propertyList)//字段
                     .type("tag")
@@ -132,7 +132,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             GraphDropTag graphDropTag = GraphDropTag.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .tagName("twin_entity_" + request.getTwinId())//表名：twimin_entity_ + 孪生体id
+                    .tagName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 孪生体code
                     .build();
             list = graphCommonService.executeJson(NebulaUtil.dropTag(graphDropTag), CommonVo.class);
             if (list.isEmpty()){
@@ -159,7 +159,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .tagEdgeName("twin_entity_rela_" + request.getTwinId())//表名：twin_entity_rela_ + 孪生体id
+                    .tagEdgeName("twin_entity_rela_" + request.getRelationCode())//表名：twin_entity_rela_ + 实体关联code
                     .tagEdgeComment("孪生体实体关系")
                     .propertyList(propertyList)//字段
                     .type("edge")
@@ -203,7 +203,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             GraphCreateVertex graphCreateVertex = GraphCreateVertex.builder()
                     .space(request.getAbilityCode())//能力中心code
                     .pointKey(request.getEntityCode())//主键,entityCode
-                    .tagName("twin_entity_" + request.getTwinId())//表名：twimin_entity_ + 孪生体id
+                    .tagName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 孪生体id
                     .tagList(tagList)//要插入的字段
                     .tagValueList(tagValueList)//要插入的字段的值,顺序要和字段一致
                     .build();
