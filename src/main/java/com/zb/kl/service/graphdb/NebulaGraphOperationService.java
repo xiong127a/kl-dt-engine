@@ -102,7 +102,6 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), "NULL", "NULL"));
             }
 
-
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
                     .tagEdgeName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 【孪生体code】
@@ -112,6 +111,49 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .color("")
                     .build();
             list = graphCommonService.executeJson(NebulaUtil.createTagEdge(graphCreateTagEdge), CommonVo.class);
+            if (list.isEmpty()){
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 孪生体实体数据保存入参
+     * @param request
+     * @return
+     */
+    @Override
+    public Response insertTwinEntityData(TwinEntityDataInsertDto request) {
+        List list = null;
+        try {
+            String vidType = graphCommonService.getVidType(request.getAbilityCode());
+            List<TwinEntityPropertyDto> propertyList = request.getPropertyList();
+
+            //字段名
+            List<String> tagList = new ArrayList<>();
+            //字段值
+            List<Object> tagValueList = new ArrayList<>();
+            tagList.add("entity_code");
+            tagList.add("entity_name");
+            tagValueList.add(request.getEntityCode());
+            tagValueList.add(request.getEntityName());
+
+            for (TwinEntityPropertyDto property : propertyList) {
+                tagList.add(property.getPropertyCode());
+                tagValueList.add(property.getPropertyValue());
+            }
+
+            GraphCreateVertex graphCreateVertex = GraphCreateVertex.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .tagName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 孪生体id
+                    .pointKey(request.getEntityCode())//主键,entityCode
+                    .tagList(tagList)//要插入的字段
+                    .tagValueList(tagValueList)//要插入的字段的值,顺序要和字段一致
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.createPoint(graphCreateVertex, vidType), CommonVo.class);
             if (list.isEmpty()){
                 return Response.failure();
             }
@@ -180,49 +222,6 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 孪生体实体数据保存入参
-     * @param request
-     * @return
-     */
-    @Override
-    public Response insertTwinEntityData(TwinEntityDataInsertDto request) {
-        List list = null;
-        try {
-            String vidType = graphCommonService.getVidType(request.getAbilityCode());
-            List<TwinEntityPropertyDto> propertyList = request.getPropertyList();
-
-            //字段名
-            List<String> tagList = new ArrayList<>();
-            //字段值
-            List<Object> tagValueList = new ArrayList<>();
-            tagList.add("entity_code");
-            tagList.add("entity_name");
-            tagValueList.add(request.getEntityCode());
-            tagValueList.add(request.getEntityName());
-
-            for (TwinEntityPropertyDto property : propertyList) {
-                tagList.add(property.getPropertyCode());
-                tagValueList.add(property.getPropertyValue());
-            }
-
-            GraphCreateVertex graphCreateVertex = GraphCreateVertex.builder()
-                    .space(request.getAbilityCode())//能力中心code
-                    .pointKey(request.getEntityCode())//主键,entityCode
-                    .tagName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 孪生体id
-                    .tagList(tagList)//要插入的字段
-                    .tagValueList(tagValueList)//要插入的字段的值,顺序要和字段一致
-                    .build();
-            list = graphCommonService.executeJson(NebulaUtil.createPoint(graphCreateVertex, vidType), CommonVo.class);
-            if (list.isEmpty()){
-                return Response.failure();
-            }
-        } catch (Exception e) {
-            return Response.failure(e.getMessage());
-        }
-        return Response.success(list);
-    }
-
-    /**
      * 插入孪生体实体关系数据
      * @param request
      * @return
@@ -237,7 +236,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
-                edgeValueList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropValue(), "NULL", "NULL"));
+                edgeValueList.add(twinEntityRelaPropDto.getEntityRelaPropValue());
             }
 
             GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
