@@ -199,6 +199,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<PropertyBean> propertyList = new ArrayList<>();
             //关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            propertyList.add(new PropertyBean("twin_code", "string", request.getRelaTwinCode(), "NULL", "NULL"));
+            propertyList.add(new PropertyBean("rela_twin_code", "string", request.getRelaTwinCode(), "NULL", "NULL"));
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 propertyList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropName(), "NULL", "NULL"));
             }
@@ -234,6 +236,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             //关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            edgeList.add("twin_code");
+            edgeValueList.add(request.getTwinCode());
+            edgeList.add("rela_twin_code");
+            edgeValueList.add(request.getRelaTwinCode());
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
                 edgeValueList.add(twinEntityRelaPropDto.getEntityRelaPropValue());
