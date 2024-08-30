@@ -163,7 +163,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .tagEdgeName("twin_entity_rela_" + request.getRelationCode())//表名：twin_entity_rela_ + 实体关联code
+                    .tagEdgeName("twin_entity_rela_" + request.getTwinCode() + "_" + request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体关联code】
                     .tagEdgeComment("孪生体实体关系")
                     .propertyList(propertyList)//字段
                     .type("edge")
@@ -199,6 +199,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             tagList.add("entity_name");
             tagValueList.add(request.getEntityCode());
             tagValueList.add(request.getEntityName());
+
             for (TwinEntityPropertyDto property : propertyList) {
                 tagList.add(property.getPropertyCode());
                 tagValueList.add(property.getPropertyValue());
@@ -241,7 +242,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("twin_entity_rela_" + request.getRelationCode())//表名：twin_entity_rela_ + 【关联code】
+                    .edgeName("twin_entity_rela_"+request.getTwinCode()+"_"+request.getTwinRelationCode())//表名：twin_entity_rela_【】_【关联code】
                     .srcVid(request.getEntityCode())//被关联的实体code
                     .dstVid(request.getRelaEntityCode())//要关联的实体code
                     .edgeList(edgeList)
@@ -277,7 +278,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphUpdateEdge graphUpdateEdge = GraphUpdateEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("twin_entity_rela_" + request.getEntityCode())//表名：twin_entity_rela_ + 孪生体id
+                    .edgeName("twin_entity_rela_"+request.getTwinCode()+"_"+request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
                     .edgeList(edgeList)
@@ -304,7 +305,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("twin_entity_rela_" + request.getEntityCode())//表名：twin_entity_rela_ + 孪生体id
+                    .edgeName("twin_entity_rela_"+request.getTwinCode()+"_"+request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
                     .build();
