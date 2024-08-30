@@ -155,7 +155,11 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体关联表字段
             List<PropertyBean> propertyList = new ArrayList<>();
-            propertyList.add(new PropertyBean("relation_code", "string", "关联code", "NOT NULL", "NULL"));
+            //关联属性
+            List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
+                propertyList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropName(), "NULL", "NULL"));
+            }
 
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
@@ -226,10 +230,14 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         List list = null;
         try {
             List<String> edgeList = new ArrayList<>();
-            edgeList.add("relation_code");
-
             List<Object> edgeValueList = new ArrayList<>();
-            edgeValueList.add(request.getRelationCode());
+
+            //关联属性
+            List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
+                edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
+                edgeValueList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropValue(), "NULL", "NULL"));
+            }
 
             GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
@@ -259,10 +267,13 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         List list = null;
         try {
             List<String> edgeList = new ArrayList<>();
-            edgeList.add("relation_code");
-
             List<Object> edgeValueList = new ArrayList<>();
-            edgeValueList.add(request.getRelationCode());
+            //关联属性
+            List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
+                edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
+                edgeValueList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropValue(), "NULL", "NULL"));
+            }
 
             GraphUpdateEdge graphUpdateEdge = GraphUpdateEdge.builder()
                     .space(request.getAbilityCode())//能力中心code

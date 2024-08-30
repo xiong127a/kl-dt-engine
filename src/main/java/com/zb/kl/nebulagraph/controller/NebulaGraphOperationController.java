@@ -45,16 +45,16 @@ public class NebulaGraphOperationController {
         return nebulaGraphOperationService.deleteTwinEntity(request);
     }
 
-    @PostMapping("/createTwinEntityRela")
-    @ApiOperation("创建孪生体实体关系表")
-    public Response createTwinEntityRela(@RequestBody TwinEntityRelaCreateDto request) {
-        return nebulaGraphOperationService.createTwinEntityRela(request);
-    }
-
     @PostMapping("/insertTwinEntityData")
     @ApiOperation("孪生体实体数据保存入参")
     public Response insertTwinEntityData(@RequestBody TwinEntityDataInsertDto request) {
         return nebulaGraphOperationService.insertTwinEntityData(request);
+    }
+
+    @PostMapping("/createTwinEntityRela")
+    @ApiOperation("创建孪生体实体关系表")
+    public Response createTwinEntityRela(@RequestBody TwinEntityRelaCreateDto request) {
+        return nebulaGraphOperationService.createTwinEntityRela(request);
     }
 
     @PostMapping("/insertTwinEntityRelaData")
