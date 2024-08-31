@@ -111,18 +111,6 @@ public class OpenTSDB implements TSDBPersistence {
         return true;
     }
 
-    /*@Override
-    public DataSet get(long start, long end, String abilityCode, String entityCode, String entityPropCode, PropertyDefinition aspectAttrDefinition) {
-        DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(
-                aspectAttrDefinition,
-                new FieldDefinition("timestamp", "timestamp", "timestamp", DataType.LONG)
-        )));
-
-        queryAndSetResult(start, end, entityCode, entityPropCode, Lists.newArrayList(aspectAttrDefinition), dataSet);
-
-        return dataSet;
-    }*/
-
     @Override
     public DataSet get(TSDBQueryDto tsdbQueryDto) {
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
