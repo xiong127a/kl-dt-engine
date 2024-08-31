@@ -1,23 +1,35 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.zb.kl.busi.service.ArrangeDigitalTwinManageMenuService;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
+import com.zb.kl.config.MinioComponent;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinEntityVo;
+import com.zb.kl.util.MenuUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * @date 2024/8/1 10:07
@@ -37,6 +49,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
+
+    @Resource
+    private MinioComponent minIoUtils;
+
+    @Value("${minio.bucketName}")
+    private String bucketName;
 
     @Override
     public PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery) {
@@ -88,4 +106,102 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public Long countTwinEntity(List<String> arrangeTwinIdList) {
         return digitalTwinEntityMapper.countTwinEntity(arrangeTwinIdList);
     }
+
+    @Override
+    public boolean filesUpload(String id, String fileName, MultipartFile file) {
+        try {
+            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
+            if(twinEntity == null){
+                log.error("id = {}, 没有获取到实体", id);
+                return false;
+            }
+            if(StringUtils.isNotEmpty(twinEntity.getFileUrl())){
+                // 删除minio文件
+                String[] split = twinEntity.getFileUrl().split(",");
+                if(split.length == 2){
+                    minIoUtils.removeObject(bucketName, split[1]);
+                }
+                twinEntity.setFileUrl("");
+            }
+
+            if(file != null && file.getSize() > 0){
+                // 上传
+                MinIoUploadResDTO resFile = minIoUtils.upload(file, bucketName, MinioComponent.MINIO_BUCKET_FILE_PATH);
+                String path = fileName+","+resFile.getMinFileName();
+                twinEntity.setFileUrl(path);
+            }
+            digitalTwinEntityMapper.update(twinEntity);
+            return true;
+        }catch (Exception e){
+            log.error("filesUpload twin entity error.", e);
+        }
+        return false;
+    }
+
+    @Override
+    public List<TwinEntityVo> getTwinEntityVoList(String twinCode, String abilityCode) {
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByTwinCodeAndAbilityCode(twinCode, abilityCode);
+        if(list.isEmpty()){
+            return null;
+        }
+        List<TwinEntityVo> voList = new ArrayList<>(list.size());
+        for(DigitalTwinEntity entity : list){
+            TwinEntityVo vo = new TwinEntityVo();
+            vo.setId(entity.getId());
+            vo.setEntityCode(entity.getEntityCode());
+            vo.setEntityName(entity.getEntityName());
+            voList.add(vo);
+        }
+        return voList;
+    }
+
+    @Override
+    public List<Node> organizationTree(String abilityCode, String queryParam) {
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, queryParam);
+        if(list.isEmpty()){
+            return null;
+        }
+        List<Node> voList = new ArrayList<>(list.size());
+        for(DigitalTwinEntity entity : list){
+            Node vo = Node.builder()
+                    .id(entity.getId()).code(entity.getEntityCode())
+                    .name(entity.getEntityName()).parentNodeId(entity.getOrganizationId()).build();
+            voList.add(vo);
+        }
+        MenuUtils menuTree = new MenuUtils(voList);
+        voList = menuTree.buildTree();
+        return voList;
+    }
+
+    @Override
+    public Boolean deleteOrganization(String abilityCode, String id) {
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, null);
+        if(list.isEmpty()){
+            return null;
+        }
+        List<String> idList = buildChileTree(id, list);
+        int count = digitalTwinEntityMapper.countTwinEntityByRelation(idList);
+        if(count > 0){
+            return false;
+        }
+        digitalTwinEntityMapper.deleteTwinEntityById(idList);
+        return true;
+    }
+
+    public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {
+        Set<String> idList = new HashSet<>();
+        idList.add(id);
+        for (DigitalTwinEntity entity : list) {
+            if (CharSequenceUtil.isEmpty(entity.getOrganizationId())) {
+                continue;
+            }
+            if (entity.getOrganizationId().equals(id)) {
+                idList.add(entity.getOrganizationId());
+                buildChileTree(entity.getOrganizationId(), list);
+            }
+        }
+        return new ArrayList<>(idList);
+    }
+
+
 }
