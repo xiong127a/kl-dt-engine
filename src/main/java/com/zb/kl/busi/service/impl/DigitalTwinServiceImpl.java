@@ -6,25 +6,30 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.ArrangeDigitalTwinRelation;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
-import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
-import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
-import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
-import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
+import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityPropertyDto;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaCreateDto;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaPropDto;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.TwinRelationMapper;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +58,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
+
+    @Resource
+    private NebulaGraphOperationService graphOperationService;
+
+    @Resource
+    private TwinRelationMapper twinRelationMapper;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -84,7 +95,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         build(processCode, digitalTwinDefine, twinningDefinition);
 
         String abilityProcessTwinIdCodes = DigitalTwin.getAbilityTwinProcessCodes(abilityCode, twinningDefinition.getCode(), processCode);
-
         igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, abilityProcessTwinIdCodes);
 
         return Response.success("Create digital twin completed!");
@@ -260,7 +270,83 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         //TODO need add redis prefix, reset status, check hashKey type
         digitalTwin.startDigitalTwin();
 
+        createTwinTagDefinition(twinningDefinition, aspectDefinitions, digitalTwin);
+
+        createTwinRelationEdgeDefinition(digitalTwin);
+
         log.info("Build digital twin completed ! twinCode = [{}]", digitalTwin.getCode());
+    }
+
+    /**
+     * Create twin relation edge definition
+     * @param digitalTwin
+     */
+    private void createTwinRelationEdgeDefinition(DigitalTwin digitalTwin) {
+        List<ArrangeDigitalTwinRelation> relationList = twinRelationMapper.getRelationList(digitalTwin.getId());
+        if (CollUtil.isNotEmpty(relationList)) {
+
+            for (ArrangeDigitalTwinRelation twinRelation : relationList) {
+                TwinEntityRelaCreateDto entityRelaCreateDto = TwinEntityRelaCreateDto.builder()
+                        .abilityCode(digitalTwin.getAbilityCode())
+                        .twinCode(digitalTwin.getCode())
+                        .twinRelationCode(twinRelation.getCode())
+                        .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
+                                .entityRelaPropCode("relationCode")
+                                .entityRelaPropName("关联code")
+                                .build())).build();
+
+                graphOperationService.createTwinEntityRela(entityRelaCreateDto);
+            }
+        }
+    }
+
+    /**
+     * Create twin tag definition
+     * @param twinningDefinition
+     * @param aspectDefinitions
+     * @param digitalTwin
+     */
+    private void createTwinTagDefinition(TwinningDefinition twinningDefinition, List<AspectDefinition> aspectDefinitions, DigitalTwin digitalTwin) {
+        List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
+        List<PropertyBindingDefinition> propertyBindings = twinningDefinition.getPropertyBindings();
+        if (CollUtil.isNotEmpty(propertyBindings)) {
+            for (PropertyBindingDefinition propertyBinding : propertyBindings) {
+                //Obtain twin property code
+                String twinPropertyCode = twinningDefinition.getProperties().stream()
+                        .filter(propertyDefinition -> propertyBinding.getId().equals(propertyDefinition.getId())).toList()
+                        .get(0).getCode();
+
+                //Obtain aspect definition
+                List<AspectDefinition> specialAspectDefinitions = aspectDefinitions.stream()
+                        .filter(definition -> propertyBinding.getAspectId().equals(definition.getId())).toList();
+
+                //Obtain aspect properties
+                List<PropertyDefinition> aspectProperties = specialAspectDefinitions.get(0).getProperties();
+                for (PropertyDefinition aspectProperty : aspectProperties) {
+
+                    propertyList.add(TwinEntityPropertyDto.builder()
+                            .propertyCode(twinPropertyCode + "-" + aspectProperty.getCode())
+                            .propertyName(aspectProperty.getName()).build());
+                }
+            }
+        }
+
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("code")
+                .propertyName("编码").build());
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("name")
+                .propertyName("名称").build());
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("description")
+                .propertyName("描述").build());
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("parentName")
+                .propertyName("父孪生体code").build());
+        graphOperationService.createTwinEntity(TwinEntityCreateDto.builder()
+                .abilityCode(digitalTwin.getAbilityCode())
+                .propertyList(propertyList)
+                .twinCode(digitalTwin.getCode()).build());
     }
 
     private void buildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) throws Exception {

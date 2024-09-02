@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.TwinRelationMapper">
+
+    <select id="getRelation" resultType="com.zb.kl.kldtcommons.entity.ArrangeDigitalTwinRelation">
+        select *
+        from arrange_digital_twin_relation
+        where arrange_twin_id = #{twinId}
+          and code = #{relationCode}
+    </select>
+
+    <select id="getRelationList" resultType="com.zb.kl.kldtcommons.entity.ArrangeDigitalTwinRelation">
+        select *
+        from arrange_digital_twin_relation
+        where arrange_twin_id = #{twinId}
+    </select>
+
+</mapper>
