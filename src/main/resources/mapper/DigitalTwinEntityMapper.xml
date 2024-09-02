@@ -4,18 +4,56 @@
     <insert id="save">
         insert into DIGITAL_TWIN_ENTITY (ID, ENTITY_CODE, ENTITY_NAME, TWIN_ID, TWIN_CODE, TWIN_NAME, PROCESS_CODE,
                                          ENTITY_DATA_ID, ENTITY_DATA_COLUMN_NAME, TWIN_PROP_NAME, ABILITY_CODE,
-                                         GENERATE_TYPE, DESCRIPTION, CREATE_TIME, UPDATE_TIME)
+                                         GENERATE_TYPE, DESCRIPTION, CREATE_TIME, UPDATE_TIME, FILE_URL, ORGANIZATION_ID, ENTITY_TYPE)
         values (#{id}, #{entityCode}, #{entityName}, #{twinId}, #{twinCode}, #{twinName}, #{processCode},
                 #{entityDataId}, #{entityDataColumnName}, #{twinPropName}, #{abilityCode},
-                #{generateType}, #{description}, #{createTime}, #{updateTime})
+                #{generateType}, #{description}, #{createTime}, #{updateTime}, #{fileUrl}, #{organizationId}, #{entityType})
     </insert>
 
     <update id="update">
         update DIGITAL_TWIN_ENTITY
         set ENTITY_NAME = #{entityName},
             DESCRIPTION = #{description}
+        <if test="null != entityCode and '' != entityCode">
+            , ENTITY_CODE = #{entityCode}
+        </if>
+        <if test="null != updateTime">
+            , UPDATE_TIME = #{updateTime}
+        </if>
+        <if test="null != organizationId and '' != organizationId">
+            , ORGANIZATION_ID = #{organizationId}
+        </if>
+        <if test="null != fileUrl and '' != fileUrl">
+            , FILE_URL = #{fileUrl}
+        </if>
         where ID = #{id}
     </update>
+
+    <select id="getTwinEntityByTwinCodeAndAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select ID, ENTITY_CODE, ENTITY_NAME
+        from DIGITAL_TWIN_ENTITY where TWIN_CODE = #{twinCode} and ABILITY_CODE = #{abilityCode}
+    </select>
+
+    <select id="getTwinEntityByEntityType" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY where ABILITY_CODE = #{abilityCode} and ENTITY_TYPE = #{entityType}
+        <if test="null != queryParam and '' != queryParam">
+            and ENTITY_CODE like concat('%',#{queryParam},'%') or ENTITY_NAME like concat('%',#{queryParam},'%')
+        </if>
+    </select>
+
+    <select id="countTwinEntityByRelation" resultType="java.lang.Long">
+        SELECT count(1) FROM DIGITAL_TWIN_ENTITY where ENTITY_TYPE = 1 and ID in
+        <foreach collection="idList" separator="," item="id" open="(" close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <delete id="deleteTwinEntityById">
+        delete from DIGITAL_TWIN_ENTITY where ENTITY_TYPE = 1 ID in
+        <foreach collection="idList" separator="," item="id" open="(" close=")">
+            #{id}
+        </foreach>
+    </delete>
 
     <delete id="deleteById">
         delete
@@ -38,12 +76,19 @@
         select * from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">
             where 1 = 1
+            <if test="null != twinEntity.entityType">
+                and (ENTITY_TYPE = #{twinEntity.entityType} or ENTITY_TYPE is null)
+            </if>
             <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
                 and ABILITY_CODE = #{twinEntity.abilityCode}
             </if>
 
             <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
                 and TWIN_ID = #{twinEntity.twinId}
+            </if>
+
+            <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">
+                and ORGANIZATION_ID = #{twinEntity.organizationId}
             </if>
 
             <if test="null != twinEntity.entityName and '' != twinEntity.entityName">

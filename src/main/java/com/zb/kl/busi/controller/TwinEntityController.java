@@ -9,11 +9,16 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinEntityVo;
 import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -74,5 +79,55 @@ public class TwinEntityController {
         log.info("Twin entity countTwinEntity num is [{}].", twinEntityNum);
 
         return Response.success(twinEntityNum);
+    }
+
+    @ApiImplicitParam(name = "filesUpload", value = "孪生体实体id集合", example = "")
+    @ApiOperation(value = "根据编排后的孪生体id集合查询实体总数", notes = "根据编排后的孪生体id集合查询实体总数")
+    @PostMapping(value = "/filesUpload/{id}")
+    public Response<Boolean> filesUpload(@PathVariable("id") String id, @RequestParam("fileName") String fileName, @RequestBody MultipartFile file) {
+        if(file == null || file.isEmpty() || StringUtils.isEmpty(id)){
+            return Response.failure(7, "filesUpload 参数为null");
+        }
+        return Response.success(entityService.filesUpload(id,fileName,file));
+    }
+
+    @ApiOperation(value = "根据领域code和孪生体code获取实体",notes = "根据领域code和孪生体code获取实体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "twinCode", value = "孪生体code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
+    })
+    @GetMapping(value = "/getTwinEntityVoList")
+    public Response<List<TwinEntityVo>> getTwinEntityVoList(@RequestParam("twinCode")String twinCode, @RequestParam("abilityCode")String abilityCode){
+        if(StringUtils.isEmpty(abilityCode) || StringUtils.isEmpty(twinCode)){
+            return Response.failure(7, "getTwinEntityVoList 参数为null");
+        }
+        return Response.success(entityService.getTwinEntityVoList(twinCode, abilityCode));
+    }
+
+    @ApiOperation(value = "根据领域code和孪生体code获取实体",notes = "根据领域code和孪生体code获取实体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "queryParam", value = "查询参数", dataType = "String"),
+    })
+    @GetMapping(value = "/organizationTree")
+    public Response<List<Node>> organizationTree(String abilityCode, String queryParam){
+        if(StringUtils.isEmpty(abilityCode)){
+            return Response.failure(7, "organizationTree 参数为null");
+        }
+        return Response.success(entityService.organizationTree(abilityCode, queryParam));
+    }
+
+    @ApiOperation(value = "根据组织id删除组织数据",notes = "根据组织id删除组织")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "id", value = "组织id", dataType = "String", required = true),
+    })
+    @GetMapping(value = "/deleteOrganization")
+    public Response<Boolean> deleteOrganization(String abilityCode, String id){
+        boolean result = entityService.deleteOrganization(abilityCode, id);
+        if(!result){
+            return Response.failure(8, "该组织下有元素实体，不可以删除！");
+        }
+        return Response.success("删除成功！");
     }
 }

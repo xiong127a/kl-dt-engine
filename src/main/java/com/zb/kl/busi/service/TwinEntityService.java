@@ -3,6 +3,9 @@ package com.zb.kl.busi.service;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinEntityVo;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -18,4 +21,12 @@ public interface TwinEntityService {
     void deleteById(String id);
 
     Long countTwinEntity(List<String> arrangeTwinIdList);
+
+    boolean filesUpload(String id, String fileName, MultipartFile file);
+
+    List<TwinEntityVo> getTwinEntityVoList(String twinId, String abilityCode);
+
+    List<Node> organizationTree(String abilityCode, String queryParam);
+
+    Boolean deleteOrganization(String abilityCode, String id);
 }
