@@ -32,7 +32,7 @@ public class MinioComponent {
 
     private static final String SEPARATOR_STR = "";
 
-    public static final String MINIO_BUCKET_FILE_PATH = "ability-file/";
+    public static final String MINIO_BUCKET_FILE_PATH = "entity-file/";
 
     /**
      * 默认过期时间(分钟)
@@ -178,7 +178,7 @@ public class MinioComponent {
         directory = Optional.ofNullable(directory).orElse("");
         String minFileName = directory + minFileName(Objects.requireNonNull(multipartFile.getOriginalFilename()));
         //上传文件到指定目录
-        minio.putObject(PutObjectArgs.builder()
+        minioClient.putObject(PutObjectArgs.builder()
                 .bucket(bucketName)
                 .object(minFileName)
                 .contentType(multipartFile.getContentType())
@@ -201,7 +201,7 @@ public class MinioComponent {
     @SneakyThrows
     public String getObjectUrl(String bucketName, String objectName, Integer expiry) {
         expiry = expiryHandle(expiry);
-        return minio.getPresignedObjectUrl(
+        return minioClient.getPresignedObjectUrl(
                 GetPresignedObjectUrlArgs.builder()
                         .method(Method.GET)
                         .bucket(bucketName)
