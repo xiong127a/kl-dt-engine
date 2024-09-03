@@ -84,3 +84,25 @@ server:
   servlet:
     context-path: /kunlun
   port: 7667
+
+
+nebula:
+  url:
+    #创建能力中心
+    createAbilityCenter: ${server.port}${server.servlet.context-path}/nebulaController/createAbilityCenter
+    #删除能力中心
+    deleteAbilityCenter: ${server.port}${server.servlet.context-path}/nebulaController/deleteAbilityCenter
+    #创建孪生体实体定义
+    createTwinEntity: ${server.port}${server.servlet.context-path}/nebulaController/createTwinEntity
+    #删除孪生体实体定义
+    deleteTwinEntity: ${server.port}${server.servlet.context-path}/nebulaController/deleteTwinEntity
+    #插入孪生体实体数据
+    insertTwinEntityData: ${server.port}${server.servlet.context-path}/nebulaController/insertTwinEntityData
+    #创建孪生体实体关系表
+    createTwinEntityRela: ${server.port}${server.servlet.context-path}/nebulaController/createTwinEntityRela
+    #插入孪生体实体关系数据
+    insertTwinEntityRelaData: ${server.port}${server.servlet.context-path}/nebulaController/insertTwinEntityRelaData
+    #删除孪生体实体关系数据
+    deleteTwinEntityRelaData: ${server.port}${server.servlet.context-path}/nebulaController/deleteTwinEntityRelaData
+    #根据一个实体code查询其直接相关联的实体信息
+    getRelaEntityInfo: ${server.port}${server.servlet.context-path}/nebulaController/getRelaEntityInfo

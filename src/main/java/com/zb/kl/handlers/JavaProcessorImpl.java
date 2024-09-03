@@ -166,7 +166,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
                     continue;
                 }
 
-                String paramName = paramAnnotation.name();
+                String paramName = paramAnnotation.code();
                 parameterNames[argIndex] = paramName;
                 dataTypes[argIndex] = DataType.lookup(paramAnnotation.dataType());
 
