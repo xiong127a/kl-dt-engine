@@ -916,4 +916,22 @@ public class NebulaUtil {
         log.info("match查询 -gql语句:{}", findPathList);
         return findPathList;
     }
+
+    /**
+     * 根据一个点查询其关联的所有点信息
+     * MATCH (v)-[:twin_entity_rela_twinCode_0830_1_twinRelationCode_1]->(n) WHERE id(v) == 'entityCode_0830_1' RETURN properties(n)
+     * @param space
+     * @param edge
+     * @param vid
+     * @return
+     */
+    public static String getRelatedVertexInfo(GraphRelationQuery request) {
+        String space = request.getSpace();
+        String edge = request.getEdge();
+        String vid = request.getVid();
+        String vertexTagsQuery = String.format("USE `%s`; MATCH (v)-[:%s]->(n) WHERE id(v) == '%s' RETURN properties(n)"
+                , space, edge, vid);
+        log.info("根据一个点查询其关联的所有点信息-gql语句:{}", vertexTagsQuery);
+        return vertexTagsQuery;
+    }
 }

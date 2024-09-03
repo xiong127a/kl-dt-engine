@@ -1,13 +1,14 @@
 package com.zb.kl.service.graphdb;
 
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.nebulagraph.dto.*;
-import com.zb.kl.nebulagraph.dto.PropertyBean;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
 import com.zb.kl.nebulagraph.service.SpaceService;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
+import com.zb.kl.nebulagraph.vo.AttributeVo;
 import com.zb.kl.nebulagraph.vo.CommonVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -325,4 +328,51 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         return Response.success(list);
     }
 
+    /**
+     * 根据一个实体code查询其直接相关联的实体信息
+     * @param request
+     * @return
+     */
+    public Response getRelaEntityInfo(TwinEntityRelaDataQueryDto request) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            GraphRelationQuery graphRelationQuery = GraphRelationQuery.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .edge("twin_entity_rela_"+request.getTwinCode()+"_"+request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
+                    .vid(request.getEntityCode())
+                    .build();
+            //list = graphCommonService.executeJson(NebulaUtil.getRelatedVertexInfo(graphRelationQuery), CommonVo.class);
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.getRelatedVertexInfo(graphRelationQuery), AttributeVo.class);
+            if (attributeVoList.isEmpty()){
+                return Response.failure();
+            }
+            for (AttributeVo attributeVo : attributeVoList) {
+                List<AttributeVo.DataBean> dataBeanList= attributeVo.getData();
+                for (AttributeVo.DataBean dataBean : dataBeanList) {
+                    List<String> row = dataBean.getRow();
+                    System.out.println(row);
+                    Map<String, Object> map = convertRowToMap(row);
+                    result.add(map);
+                }
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(result);
+    }
+
+    /**
+     * 将 List<String> 转换为 Map<String, Boolean>
+     * 每个字符串作为键，值统一设置为 true
+     *
+     * @param row 需要转换的列表
+     * @return 转换后的映射
+     */
+    private static Map<String, Object> convertRowToMap(List<String> row) {
+        Map<String, Object> result = new HashMap<>();
+        for (String item : row) {
+            result.putAll(JSON.parseObject(item, Map.class));
+        }
+        return result;
+    }
 }

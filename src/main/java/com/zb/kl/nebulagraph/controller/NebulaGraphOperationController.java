@@ -75,4 +75,10 @@ public class NebulaGraphOperationController {
         return nebulaGraphOperationService.deleteTwinEntityRelaData(request);
     }
 
+    @PostMapping("/getRelaEntityCode")
+    @ApiOperation("根据一个实体code查询其直接相关联的实体信息")
+    public Response getRelaEntityInfo(@RequestBody TwinEntityRelaDataQueryDto request) {
+        return nebulaGraphOperationService.getRelaEntityInfo(request);
+    }
+
 }
