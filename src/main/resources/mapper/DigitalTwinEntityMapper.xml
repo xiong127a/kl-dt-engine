@@ -33,7 +33,7 @@
 
     <select id="getTwinEntityByTwinCodeAndAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select ID, ENTITY_CODE, ENTITY_NAME
-        from DIGITAL_TWIN_ENTITY where TWIN_CODE = #{twinCode} and ABILITY_CODE = #{abilityCode}
+        from DIGITAL_TWIN_ENTITY where ENTITY_TYPE = 1 and TWIN_CODE = #{twinCode} and ABILITY_CODE = #{abilityCode}
     </select>
 
     <select id="getTwinEntityByEntityType" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
