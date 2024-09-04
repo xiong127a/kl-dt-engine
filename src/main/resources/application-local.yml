@@ -83,8 +83,10 @@ minio:
   accessKey: root
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
-  bucketName: digital-twin
-  objectStorageBucketName: digital-twin
+  bucketName: digital-twin-icon
+  objectStorageBucketName: digital-twin-icon
+
+download_url: http://192.168.6.86:9999/kl-dt-models/ability/imageUrl/
 
 # 数字线程相关
 digitaltwin:
@@ -94,7 +96,7 @@ digitaltwin:
 # zk注册中心
 zookeeper:
   curator:
-    ip: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    ip: zk1:2181,zk2:2181,zk3:2181
     sessionTimeOut: 50000
     sleepMsBetweenRetry: 1000
     maxRetries: 3
@@ -104,10 +106,10 @@ zookeeper:
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: D:\server\igniteWorkDir
+  workDirectory: C:\server\igniteWorkDir
   zkDiscoverySpi:
     # zookeeper集群地址
-    zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    zkConnectionString: zk1:2181,zk2:2181,zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite-local
     # session超时时间,ms

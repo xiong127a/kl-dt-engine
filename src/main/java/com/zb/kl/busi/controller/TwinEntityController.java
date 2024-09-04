@@ -129,4 +129,13 @@ public class TwinEntityController {
         }
         return Response.success("删除成功！");
     }
+
+    @ApiOperation(value = "实体详情",notes = "实体详情")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "id", value = "实体id", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/entityDetails")
+    public Object entityDetails(String id){
+        return Response.success(entityService.entityDetails(id));
+    }
 }

@@ -29,4 +29,6 @@ public interface TwinEntityService {
     List<Node> organizationTree(String abilityCode, String queryParam);
 
     Boolean deleteOrganization(String abilityCode, String id);
+
+    DigitalTwinEntity entityDetails(String id);
 }

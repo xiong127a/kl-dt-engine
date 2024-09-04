@@ -56,6 +56,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Value("${minio.bucketName}")
     private String bucketName;
 
+    @Value("${download_url}")
+    private String uploadUrl;
+
     @Override
     public PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery) {
         DigitalTwinEntity twinEntity = BeanUtil.copyProperties(twinEntityQuery, DigitalTwinEntity.class, "name", "arrangeTwinId", "twinId");
@@ -186,6 +189,29 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         digitalTwinEntityMapper.deleteTwinEntityById(idList);
         return true;
+    }
+
+    @Override
+    public DigitalTwinEntity entityDetails(String id) {
+        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
+        if(twinEntity == null){
+            return null;
+        }
+        if(StrUtil.isNotEmpty(twinEntity.getFileUrl())){
+            String[] array = twinEntity.getFileUrl().split(",");
+            String filePath = array[1];
+            String[] arrayData = filePath.split("/");
+            String imageName = arrayData[arrayData.length - 1];
+            twinEntity.setImageUrl(uploadUrl + imageName);
+        }
+        // 获取组织名称
+        if(StrUtil.isNotEmpty(twinEntity.getOrganizationId())){
+            DigitalTwinEntity organization = digitalTwinEntityMapper.getById(twinEntity.getOrganizationId());
+            if(organization != null){
+                twinEntity.setOrganizationName(organization.getEntityName());
+            }
+        }
+        return twinEntity;
     }
 
     public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {

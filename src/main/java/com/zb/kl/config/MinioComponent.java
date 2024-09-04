@@ -32,7 +32,7 @@ public class MinioComponent {
 
     private static final String SEPARATOR_STR = "";
 
-    public static final String MINIO_BUCKET_FILE_PATH = "entity-file/";
+    public static final String MINIO_BUCKET_FILE_PATH = "ability-file/";
 
     /**
      * 默认过期时间(分钟)
