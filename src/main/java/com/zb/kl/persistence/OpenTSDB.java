@@ -332,6 +332,8 @@ public class OpenTSDB implements TSDBPersistence {
 
         private long end;
 
+        private boolean msResolution = true;
+
         private List<QueryCondition> queries;
     }
 
