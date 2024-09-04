@@ -81,8 +81,7 @@ public class TwinEntityController {
         return Response.success(twinEntityNum);
     }
 
-    @ApiImplicitParam(name = "filesUpload", value = "孪生体实体id集合", example = "")
-    @ApiOperation(value = "根据编排后的孪生体id集合查询实体总数", notes = "根据编排后的孪生体id集合查询实体总数")
+    @ApiOperation(value = "上传图片", notes = "上传图片")
     @PostMapping(value = "/filesUpload/{id}")
     public Response<Boolean> filesUpload(@PathVariable("id") String id, @RequestParam("fileName") String fileName, @RequestBody MultipartFile file) {
         if(file == null || file.isEmpty() || StringUtils.isEmpty(id)){
@@ -91,7 +90,7 @@ public class TwinEntityController {
         return Response.success(entityService.filesUpload(id,fileName,file));
     }
 
-    @ApiOperation(value = "根据领域code和孪生体code获取实体",notes = "根据领域code和孪生体code获取实体")
+    @ApiOperation(value = "上级组织",notes = "根据领域code和孪生体code获取实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "twinCode", value = "孪生体code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
@@ -104,7 +103,7 @@ public class TwinEntityController {
         return Response.success(entityService.getTwinEntityVoList(twinCode, abilityCode));
     }
 
-    @ApiOperation(value = "根据领域code和孪生体code获取实体",notes = "根据领域code和孪生体code获取实体")
+    @ApiOperation(value = "组织树",notes = "根据领域code和孪生体code获取实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "queryParam", value = "查询参数", dataType = "String"),
