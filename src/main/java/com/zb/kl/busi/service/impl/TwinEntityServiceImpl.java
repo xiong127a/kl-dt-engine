@@ -167,8 +167,10 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         List<Node> voList = new ArrayList<>(list.size());
         for(DigitalTwinEntity entity : list){
             Node vo = Node.builder()
-                    .id(entity.getId()).code(entity.getEntityCode())
-                    .name(entity.getEntityName()).parentNodeId(entity.getOrganizationId()).build();
+                    .id(entity.getId())
+                    .code(entity.getEntityCode())
+                    .name(entity.getEntityName())
+                    .parentNodeId(entity.getOrganizationId()).build();
             voList.add(vo);
         }
         MenuUtils menuTree = new MenuUtils(voList);
