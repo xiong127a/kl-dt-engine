@@ -116,6 +116,10 @@
                 and TWIN_ID = #{twinEntity.twinId}
             </if>
 
+            <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">
+                and ORGANIZATION_ID = #{twinEntity.organizationId}
+            </if>
+
             <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
                 and ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like
                 concat('%',#{twinEntity.entityName},'%')
