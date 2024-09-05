@@ -135,7 +135,7 @@ public class TwinEntityController {
             @ApiImplicitParam(paramType = "query", name = "id", value = "实体id", dataType = "String", required = true)
     })
     @GetMapping(value = "/entityDetails")
-    public Object entityDetails(String id){
+    public Response<DigitalTwinEntity> entityDetails(String id){
         return Response.success(entityService.entityDetails(id));
     }
 }
