@@ -186,7 +186,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         List<String> idList = buildChileTree(id, list);
         if(!idList.isEmpty()){
-            if(digitalTwinEntityMapper.countTwinEntityByRelation(idList) > 0){
+            if(digitalTwinEntityMapper.countTwinEntityByRelation(idList) > 0L){
                 return false;
             }
         }
