@@ -185,11 +185,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             return null;
         }
         List<String> idList = buildChileTree(id, list);
-        int count = digitalTwinEntityMapper.countTwinEntityByRelation(idList);
-        if(count > 0){
-            return false;
+        if(!idList.isEmpty()){
+            if(digitalTwinEntityMapper.countTwinEntityByRelation(idList) > 0){
+                return false;
+            }
         }
-        digitalTwinEntityMapper.deleteTwinEntityById(idList);
+        digitalTwinEntityMapper.deleteById(id);
         return true;
     }
 
@@ -218,18 +219,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {
         Set<String> idList = new HashSet<>();
-        idList.add(id);
         for (DigitalTwinEntity entity : list) {
             if (CharSequenceUtil.isEmpty(entity.getOrganizationId())) {
                 continue;
             }
             if (entity.getOrganizationId().equals(id)) {
-                idList.add(entity.getOrganizationId());
-                buildChileTree(entity.getOrganizationId(), list);
+                idList.add(entity.getId());
+                buildChileTree(entity.getId(), list);
             }
         }
         return new ArrayList<>(idList);
     }
-
 
 }
