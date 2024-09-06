@@ -17,22 +17,21 @@ import org.junit.Test;
  **/
 
 public class DigitalSystemManagerTest extends TestApplication {
-    private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
-
-    private final String digitalSystemJson = "{\"digitalSystemData\":{\"digitalSystemCode\":\"test\",\"digitalSystemPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem\",\"digitalSystemConnectionPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystemConnParam\"},\"digitalSystemConnParam\":{\"id\":\"1\",\"name\":\"noah\",\"host\":\"127.0.0.1\",\"port\":\"8080\"}}";
+    private final BaseManager<DigitalSystem<?>, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
     public void testFromDoc() throws Exception {
-        DigitalSystem digitalSystem = digitalSystem();
+        DigitalSystem<?> digitalSystem = digitalSystem();
 
         Assert.assertNotNull("digitalSystem cannot be null", digitalSystem);
 
         System.out.println(digitalSystem);
     }
 
-    private DigitalSystem digitalSystem() throws Exception {
+    private DigitalSystem<?> digitalSystem() throws Exception {
+        String digitalSystemJson = "{\"digitalSystemData\":{\"digitalSystemCode\":\"test\",\"digitalSystemPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem\",\"digitalSystemConnectionPath\":\"com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystemConnParam\"},\"digitalSystemConnParam\":{\"id\":\"1\",\"name\":\"noah\",\"host\":\"127.0.0.1\",\"port\":\"8080\"}}";
         DigitalSystemDefinition digitalSystemDefinition = objectMapper.readValue(digitalSystemJson, DigitalSystemDefinition.class);
 
         return digitalSystemManager.fromDocument(digitalSystemDefinition);
@@ -60,7 +59,7 @@ public class DigitalSystemManagerTest extends TestApplication {
 
         digitalSystemManager.createEntity(digitalSystem());
 
-        DigitalSystem digitalSystem = digitalSystem();
+        DigitalSystem<?> digitalSystem = digitalSystem();
 
         Assert.assertNotNull("digitalSystem cannot be null", digitalSystem);
 
@@ -74,7 +73,5 @@ public class DigitalSystemManagerTest extends TestApplication {
         Assert.assertNotNull("digitalSystemManager cannot be null", digitalSystemManager);
 
         digitalSystemManager.createEntity(digitalSystem());
-
-        digitalSystemManager.deleteEntity(digitalSystem());
     }
 }

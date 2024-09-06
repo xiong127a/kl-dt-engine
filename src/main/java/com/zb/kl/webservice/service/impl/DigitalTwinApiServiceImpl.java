@@ -4,7 +4,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -60,19 +59,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         String abilityCode = Convert.toStr(abilityCodeObj);
-        DigitalTwin digitalTwin = digitalTwinManager.getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(abilityCode, twinCode));
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
 
             return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
-
-        if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
-            log.error("The digitalTwin status = [{}], It's Off-line state  !", digitalTwin.getStatus());
-
-            return Response.failure(String.format("The digitalTwin [%s] status = [%s], It's Off-line state  !", digitalTwin.getStatus(), twinCode));
-        }
-
 
         String entityCode;
         boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);

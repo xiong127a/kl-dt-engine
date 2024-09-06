@@ -80,11 +80,7 @@ public class DigitalTwinManagerTest extends TestApplication {
 
         create();
 
-        DigitalTwin digitalTwin = new DigitalTwin();
-        digitalTwin.setId(twinCode);
-        digitalTwin.setProcessCode("test");
-
-        digitalTwinManager.deleteEntity(digitalTwin);
+        digitalTwinManager.deleteEntity(twinCode);
     }
 
     private void create() throws Exception {
@@ -106,7 +102,6 @@ public class DigitalTwinManagerTest extends TestApplication {
         });
 
         DigitalTwin digitalTwin = DigitalTwin.fromDocument(twin);
-        digitalTwin.setProcessCode("test");
         digitalTwinManager.createEntity(digitalTwin);
         digitalTwinManager.initializeEntity(digitalTwin);
     }

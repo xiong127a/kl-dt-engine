@@ -1,7 +1,6 @@
 package com.zb.kl.service;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
@@ -22,7 +21,7 @@ import java.util.Set;
 /**
  * 初始化方法
  **/
-@DependsOn({"springContextUtil","igniteCacheUtil2"})
+@DependsOn({"springContextUtil", "igniteCacheUtil2"})
 @Slf4j
 @Service
 public class InitService {
@@ -77,22 +76,20 @@ public class InitService {
 
     /**
      * 引擎重启后恢复创建的孪生体服务
-     * key: gateway:twinIp:【abilityCode】_【processCode】
-     * hashKey: twinCode
-     * value：ip
+     * key: DIGITAL:TWIN:【twinCode】
+     * hashKey: ip
+     * value：
      */
     private void recoverDigitalService() {
-        Set<String> hashKeys = igniteCacheAble.scanKeys("gateway:twinIp:");
-        for (String hashKey : hashKeys) {
+        Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
+        for (String key : keys) {
             try {
-                Map<Object, Object> hashValues = igniteCacheAble.getHashEntries(hashKey);
-                String abilityCodeProcessCode = hashKey.replace("gateway:twinIp:", "");
-                String[] keyArr = abilityCodeProcessCode.split(":");
-                String abilityCode = keyArr[0];
-                String processCode = keyArr[1];
-                for (Map.Entry<Object, Object> entry : hashValues.entrySet()) {
-                    String twinCode = (String) entry.getKey();
-                    String ip = (String) entry.getValue();
+                Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(key);
+                if (null != ipEntries) {
+                    Set<Object> ipSet = ipEntries.keySet();
+                    String ip = (String) ipSet.toArray(new Object[0])[0];
+                    String[] keyArr = key.split(":");
+                    String twinCode = keyArr[2];
                     //本机IP
                     String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
                     //初始化当前服务器上的孪生体服务
@@ -105,7 +102,7 @@ public class InitService {
                         log.info("初始化孪生体服务开始,url={},入参={}", url, JSON.toJSON(methodParam));
                         String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
                         System.out.println(resultStr);*/
-                        Response<Object> result = digitalTwinService.createDigitalTwin(Convert.toStr(processCode), Convert.toStr(twinCode), Convert.toStr(abilityCode));
+                        Response<Object> result = digitalTwinService.createDigitalTwin(twinCode);
                         log.info("孪生体{}服务恢复完成", twinCode);
                     }
                 }
@@ -113,7 +110,6 @@ public class InitService {
                 log.error("recoverDigitalService异常,e={}", e);
             }
         }
-
     }
 
 }

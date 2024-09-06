@@ -30,7 +30,7 @@ public class IgniteEventsUnitTest extends TestApplication {
     private IgniteCacheAble igniteCacheAble;
 
     @Test
-    public void events() {
+    public void localEvents() {
         IgniteEvents events = ignite.events();
 
         IgnitePredicate<CacheEvent> filter = evt -> {
@@ -51,7 +51,29 @@ public class IgniteEventsUnitTest extends TestApplication {
             }
         }, filter, EventType.EVT_CACHE_OBJECT_PUT);
 
+        igniteCacheAble.addHashValue("key","hashKey","newValue");
+    }
 
-        igniteCacheAble.addValue("key", "value");
+    @Test
+    public void remoteEvents(){
+        IgniteEvents events = ignite.events();
+
+        IgnitePredicate<CacheEvent> filter = evt -> {
+            System.out.println("remote event: " + evt.name());
+            return true;
+        };
+
+        // Subscribe to the cache events on all nodes where the cache is hosted.
+        UUID uuid = events.remoteListen(new IgniteBiPredicate<UUID, CacheEvent>() {
+
+            @Override
+            public boolean apply(UUID uuid, CacheEvent e) {
+
+                // process the event
+
+                return true; //continue listening
+            }
+        }, filter, EventType.EVT_CACHE_OBJECT_PUT);
+
     }
 }

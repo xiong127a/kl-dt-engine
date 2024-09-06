@@ -75,8 +75,15 @@ public class IgniteTestController {
 
     @ApiOperation(value = "addStrCache3", notes = "addStrCache3")
     @GetMapping(value = "/addStrCache3/{key}")
-    public Response addStrCache3(@PathVariable("key") String key, @RequestBody Map<String,Object> map) throws JsonProcessingException {
+    public Response addStrCache3(@PathVariable("key") String key, @RequestBody Map<String, Object> map) throws JsonProcessingException {
         igniteCacheAble.addValue(key, objectMapper.writeValueAsString(map));
+        return Response.success();
+    }
+
+    @ApiOperation(value = "addStrCache4", notes = "addStrCache4")
+    @GetMapping(value = "/addStrCache4")
+    public Response addStrCache4(@RequestParam("key") String key, @RequestParam("hashKey") String hashKey, @RequestBody Map<String, Object> map) throws JsonProcessingException {;
+        igniteCacheAble.addHashValue(key, hashKey, objectMapper.writeValueAsString(map));
         return Response.success();
     }
 

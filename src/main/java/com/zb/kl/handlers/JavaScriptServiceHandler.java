@@ -10,16 +10,15 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.DSLConverter;
 import com.zb.kl.kldtskeleton.handlers.JavaScriptServiceHandlerAble;
 import com.zb.kl.kldtskeleton.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
-import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +44,8 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
     private Script compiledScript;
 
     private JavaScriptWrapFactory wrapFactory;
+
+    private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     @Override
     protected void initializeHandler() {
@@ -76,15 +77,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
                     addAssociationEntities(digitalTwin, scope);
 
                     digitalTwin.recordTwinScopeRelation(digitalTwin, scope);
-                }
-
-                if (serviceProvider instanceof AspectModel aspectModel) {
-                    String digitalSystemID = aspectModel.getDigitalSystemID();
-                    if (null != digitalSystemID) {
-                        DigitalSystem<?> digitalSystem = DigitalSystemManager.getInstance().getEntity(digitalSystemID);
-
-                        ScriptableObject.putProperty(scope, "DigitalSystems", Context.javaToJS(digitalSystem, scope));
-                    }
                 }
 
                 if (LOG.isDebugEnabled()) {

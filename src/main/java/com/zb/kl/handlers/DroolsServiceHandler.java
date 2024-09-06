@@ -239,7 +239,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             aspectPropName = "height";*/
             DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
             //TODO 通过孪生体名称、属性面、属性获取值
-            DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(digitalTwin.getAbilityCode(), ruleTextObject.getTwinName()));
+            DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(digitalTwin.getCode());
 
             KVCollection kvCollection = new KVCollection();
             kvCollection.put("propertyName", new BasicString(ruleTextObject.getPropertyName()));
