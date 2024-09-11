@@ -31,4 +31,6 @@ public interface TwinEntityService {
     Boolean deleteOrganization(String abilityCode, String id);
 
     DigitalTwinEntity entityDetails(String id);
+
+    List<TwinEntityVo> getAllElementTwin();
 }

@@ -138,4 +138,10 @@ public class TwinEntityController {
     public Response<DigitalTwinEntity> entityDetails(String id){
         return Response.success(entityService.entityDetails(id));
     }
+
+    @ApiOperation(value = "所属孪生体",notes = "获取元素实体下的所有孪生体")
+    @GetMapping(value = "/getAllElementTwin")
+    public Response<List<TwinEntityVo>> getAllElementTwin(){
+        return Response.success(entityService.getAllElementTwin());
+    }
 }

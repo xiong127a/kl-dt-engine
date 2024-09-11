@@ -217,6 +217,22 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return twinEntity;
     }
 
+    @Override
+    public List<TwinEntityVo> getAllElementTwin() {
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin();
+        if(list.isEmpty()){
+            return null;
+        }
+        List<TwinEntityVo> voList = new ArrayList<>();
+        for(DigitalTwinEntity entity : list){
+            TwinEntityVo vo = new TwinEntityVo();
+            vo.setId(entity.getTwinId());
+            vo.setEntityCode(entity.getTwinCode());
+            vo.setEntityName(entity.getTwinName());
+        }
+        return voList;
+    }
+
     public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {
         Set<String> idList = new HashSet<>();
         for (DigitalTwinEntity entity : list) {
