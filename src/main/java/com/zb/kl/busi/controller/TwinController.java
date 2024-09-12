@@ -1,5 +1,6 @@
 package com.zb.kl.busi.controller;
 
+import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.utils.response.Response;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2024/1/24 11:23
@@ -36,8 +38,10 @@ public class TwinController {
 
     @RequestMapping("/create")
     @ApiOperation("创建孪生体")
-    public Response<Object> createDigitalTwin(String twinCode) {
+    public Response<Object> createDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         try {
+            String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
+
             log.info("Create digitalTwin [twinCode={}]", twinCode);
 
             Response<Object> result = digitalTwinService.createDigitalTwin(twinCode);
@@ -54,8 +58,10 @@ public class TwinController {
 
     @ApiOperation("销毁孪生体")
     @RequestMapping("/destroyDigitalTwin")
-    public Response<Boolean> destroyDigitalTwin(String twinCode) {
+    public Response<Boolean> destroyDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         try {
+            String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
+
             log.info("Destroy twin code [{}] start...", twinCode);
 
             digitalTwinService.destroyDigitalTwin(twinCode);

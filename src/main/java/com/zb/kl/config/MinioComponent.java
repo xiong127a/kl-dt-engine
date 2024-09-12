@@ -47,7 +47,7 @@ public class MinioComponent {
      */
     @SneakyThrows
     public boolean bucketExists(String bucketName) {
-        return !minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
+        return minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
     }
 
     /**
@@ -56,7 +56,7 @@ public class MinioComponent {
      */
     @SneakyThrows
     public void makeBucket(String bucketName) {
-        if (bucketExists(bucketName)) {
+        if (!bucketExists(bucketName)) {
             minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
         }
     }
@@ -171,9 +171,7 @@ public class MinioComponent {
      * @Description 文件上传
      */
     public MinIoUploadResDTO upload(MultipartFile multipartFile, String bucketName, String directory) throws Exception {
-        if (!this.bucketExists(bucketName)) {
-            this.makeBucket(bucketName);
-        }
+        this.makeBucket(bucketName);
         InputStream inputStream = multipartFile.getInputStream();
         directory = Optional.ofNullable(directory).orElse("");
         String minFileName = directory + minFileName(Objects.requireNonNull(multipartFile.getOriginalFilename()));
