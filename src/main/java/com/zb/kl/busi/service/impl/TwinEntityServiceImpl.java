@@ -145,7 +145,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public List<TwinEntityVo> getTwinEntityVoList(String twinCode, String abilityCode) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByTwinCodeAndAbilityCode(twinCode, abilityCode);
         if(list.isEmpty()){
-            return null;
+            return new ArrayList<>();
         }
         List<TwinEntityVo> voList = new ArrayList<>(list.size());
         for(DigitalTwinEntity entity : list){
@@ -162,7 +162,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public List<Node> organizationTree(String abilityCode, String queryParam) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, queryParam);
         if(list.isEmpty()){
-            return null;
+            return new ArrayList<>();
         }
         List<Node> voList = new ArrayList<>(list.size());
         for(DigitalTwinEntity entity : list){
@@ -178,11 +178,20 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return voList;
     }
 
+    public static void main(String[] args) {
+        List<Node> voList = new ArrayList<>();
+        Node vo = Node.builder().id("8c57cf3b-b576-451e-8f52-2c3ce0de8495").code("1").name("1").build();
+        voList.add(vo);
+        MenuUtils menuTree = new MenuUtils(voList);
+        voList = menuTree.buildTree();
+        System.out.println(voList);
+    }
+
     @Override
     public Boolean deleteOrganization(String abilityCode, String id) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, null);
         if(list.isEmpty()){
-            return null;
+            return false;
         }
         List<String> idList = buildChileTree(id, list);
         if(!idList.isEmpty()){
@@ -221,7 +230,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public List<TwinEntityVo> getAllElementTwin() {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin();
         if(list.isEmpty()){
-            return null;
+            return new ArrayList<>();
         }
         List<TwinEntityVo> voList = new ArrayList<>();
         for(DigitalTwinEntity entity : list){
