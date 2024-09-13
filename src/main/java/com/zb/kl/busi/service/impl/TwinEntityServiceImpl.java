@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import com.zb.kl.busi.service.ArrangeDigitalTwinManageMenuService;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
-import com.zb.kl.config.MinioComponent;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
@@ -14,6 +13,7 @@ import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.MinioAble;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.MenuUtils;
@@ -51,7 +51,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private IgniteCacheAble igniteCacheAble;
 
     @Resource
-    private MinioComponent minIoUtils;
+    private MinioAble minIoUtils;
 
     @Value("${minio.bucketName}")
     private String bucketName;
@@ -129,7 +129,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             if(file != null && file.getSize() > 0){
                 // 上传
-                MinIoUploadResDTO resFile = minIoUtils.upload(file, bucketName, MinioComponent.MINIO_BUCKET_FILE_PATH);
+                MinIoUploadResDTO resFile = minIoUtils.upload(file, bucketName, MinioAble.MINIO_BUCKET_FILE_PATH);
                 String path = fileName+","+resFile.getMinFileName();
                 twinEntity.setFileUrl(path);
             }

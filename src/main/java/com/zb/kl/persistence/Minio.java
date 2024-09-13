@@ -1,8 +1,8 @@
 package com.zb.kl.persistence;
 
-import com.zb.kl.config.MinioComponent;
 import com.zb.kl.kldtppp.entity.dto.ObjectStorageSaveDto;
 import com.zb.kl.kldtppp.objectstorage.ObjectStoragePersistence;
+import com.zb.kl.kldtskeleton.utils.MinioAble;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
@@ -22,7 +22,7 @@ public class Minio implements ObjectStoragePersistence {
     @Value("${minio.objectStorageBucketName}")
     private String bucketName;
     @Resource
-    private MinioComponent minioComponent;
+    private MinioAble minioComponent;
 
     @Override
     public String save(ObjectStorageSaveDto saveDto) {

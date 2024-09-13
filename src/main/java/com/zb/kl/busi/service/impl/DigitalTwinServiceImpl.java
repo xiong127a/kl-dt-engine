@@ -104,8 +104,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().createEntity(digitalTwin);
         digitalTwin.startDigitalTwin();
 
-        createTwinTagDefinition(twinningDefinition, aspectDefinitions, digitalTwin);
-        createTwinRelationEdgeDefinition(digitalTwin);
+//        createTwinTagDefinition(twinningDefinition, aspectDefinitions, digitalTwin);
+//        createTwinRelationEdgeDefinition(digitalTwin);
 
         log.info("Build digital twin [{}] completed.", digitalTwin.getCode());
     }

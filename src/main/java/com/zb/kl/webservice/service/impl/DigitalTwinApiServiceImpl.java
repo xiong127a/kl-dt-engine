@@ -55,6 +55,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 || StringUtils.isBlank(serviceCode)) {
 
             log.error("Lack abilityCode!");
+
             return Response.failure("Lack abilityCode !");
         }
 

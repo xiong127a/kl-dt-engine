@@ -7,7 +7,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
-import com.zb.kl.config.MinioComponent;
+import com.zb.kl.kldtskeleton.utils.MinioAble;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,7 +31,7 @@ import java.util.Map;
 @Component
 public class DigitalTwinJsonUtil {
     @Resource
-    private MinioComponent minioComponent;
+    private MinioAble minioComponent;
 
     @Resource
     private ObjectMapper objectMapper;
