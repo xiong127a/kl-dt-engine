@@ -65,13 +65,21 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         if (StrUtil.isNotBlank(twinEntityQuery.getTwinId())) {
             String arrangeTwinId = twinManageMenuService.findArrangeTwinByTwinId(twinEntityQuery.getTwinId(), twinEntityQuery.getAbilityCode());
-
             twinEntity.setTwinId(arrangeTwinId);
         }
 
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
         List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
+        for(DigitalTwinEntity entity : twinEntities){
+            // 获取组织名称
+            if(StrUtil.isNotEmpty(entity.getOrganizationId())){
+                DigitalTwinEntity organization = digitalTwinEntityMapper.getById(entity.getOrganizationId());
+                if(organization != null){
+                    entity.setOrganizationName(organization.getEntityName());
+                }
+            }
+        }
         long total = digitalTwinEntityMapper.total(twinEntity);
         long totalPage = BigDecimal.valueOf(total)
                 .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP)
