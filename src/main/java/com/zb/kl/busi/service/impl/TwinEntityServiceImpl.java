@@ -15,6 +15,7 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
 import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.MenuUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -235,17 +236,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public List<TwinEntityVo> getAllElementTwin() {
+    public List<TwinBaseVo> getAllElementTwin() {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin();
         if(list.isEmpty()){
             return new ArrayList<>();
         }
-        List<TwinEntityVo> voList = new ArrayList<>();
+        List<TwinBaseVo> voList = new ArrayList<>();
         for(DigitalTwinEntity entity : list){
-            TwinEntityVo vo = new TwinEntityVo();
-            vo.setId(entity.getTwinId());
-            vo.setEntityCode(entity.getTwinCode());
-            vo.setEntityName(entity.getTwinName());
+            TwinBaseVo vo = new TwinBaseVo();
+            vo.setTwinId(entity.getTwinId());
+            vo.setTwinCode(entity.getTwinCode());
+            vo.setTwinName(entity.getTwinName());
             voList.add(vo);
         }
         return voList;

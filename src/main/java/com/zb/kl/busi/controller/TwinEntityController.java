@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -141,7 +142,7 @@ public class TwinEntityController {
 
     @ApiOperation(value = "所属孪生体",notes = "获取元素实体下的所有孪生体")
     @GetMapping(value = "/getAllElementTwin")
-    public Response<List<TwinEntityVo>> getAllElementTwin(){
+    public Response<List<TwinBaseVo>> getAllElementTwin(){
         return Response.success(entityService.getAllElementTwin());
     }
 }

@@ -4,6 +4,7 @@ import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,5 +33,5 @@ public interface TwinEntityService {
 
     DigitalTwinEntity entityDetails(String id);
 
-    List<TwinEntityVo> getAllElementTwin();
+    List<TwinBaseVo> getAllElementTwin();
 }
