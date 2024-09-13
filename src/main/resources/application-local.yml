@@ -84,7 +84,6 @@ minio:
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
   bucketName: digital-twin-icon
-  multimediaBucketName: digital-twin-multimedia
   objectStorageBucketName: digital-twin-icon
 
 download_url: http://192.168.6.86:9999/kl-dt-models/ability/imageUrl/
