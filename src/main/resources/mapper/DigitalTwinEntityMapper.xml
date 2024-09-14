@@ -81,7 +81,10 @@
     <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select * from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">
-            where 1 = 1 and ENTITY_TYPE = 2
+            where 1 = 1
+            <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+                and ENTITY_TYPE = #{twinEntity.entityType}
+            </if>
             <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
                 and ABILITY_CODE = #{twinEntity.abilityCode}
             </if>
