@@ -19,6 +19,8 @@ import java.util.List;
 public interface TwinEntityService {
     PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery);
 
+    List<DigitalTwinEntity> getDigitalTwinEntityList(TwinEntityQuery twinEntityQuery);
+
     void deleteById(String id);
 
     Long countTwinEntity(List<String> arrangeTwinIdList);

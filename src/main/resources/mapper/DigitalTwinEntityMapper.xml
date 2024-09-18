@@ -105,6 +105,17 @@
         limit #{limitCount}, #{pageSize}
     </select>
 
+    <!-- 根据领域code获取实体列表 -->
+    <select id="getDigitalTwinEntityList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select * from DIGITAL_TWIN_ENTITY
+        <if test="null != twinEntity">
+            where 1 = 1
+            <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
+                and ABILITY_CODE = #{twinEntity.abilityCode}
+            </if>
+        </if>
+    </select>
+
     <select id="getById" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select *
         from DIGITAL_TWIN_ENTITY

@@ -89,6 +89,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return PageInfo.page(twinEntities, total, totalPage, pageNo, pageSize);
     }
 
+    /**
+     * 查询实体列表
+     * @param twinEntity
+     * @return
+     */
+    @Override
+    public List<DigitalTwinEntity> getDigitalTwinEntityList(TwinEntityQuery twinEntity) {
+        List<DigitalTwinEntity> twinEntityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntity);
+        return twinEntityList;
+    }
+
     @Override
     public void deleteById(String id) {
         try {
