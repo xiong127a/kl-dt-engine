@@ -64,11 +64,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery) {
         DigitalTwinEntity twinEntity = BeanUtil.copyProperties(twinEntityQuery, DigitalTwinEntity.class);
         twinEntity.setEntityName(twinEntityQuery.getName());
-        if (StrUtil.isNotBlank(twinEntityQuery.getTwinId())) {
-            String arrangeTwinId = twinManageMenuService.findArrangeTwinByTwinId(twinEntityQuery.getTwinId(), twinEntityQuery.getAbilityCode());
-            twinEntity.setTwinId(arrangeTwinId);
-        }
-
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
         List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
