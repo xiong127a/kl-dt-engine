@@ -41,6 +41,8 @@ import java.util.Map;
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
 
+    private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
+
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
     @Resource
@@ -165,13 +167,41 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
+            if(ENTITY_RESOURCE_SERVICE.equals(resourceName)){
+                Object twinCodeObj = params.get("twinCode");
+                if(twinCodeObj == null){
+                    return Response.failure("Lack twinCode !");
+                }
+                String twinCode = twinCodeObj.toString();
+                DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
+                if (null == digitalTwin) {
+                    log.error("Current engine has no [{}] digitalTwin", twinCode);
+                    return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
+                }
+                Object abilityCodeObj = params.get("abilityCode");
+                Integer entityType = Convert.toInt(params.get("entityType"));
+                String entityCode = params.get("entityCode").toString();
+                String abilityCode;
+                if(entityType == 3){
+                    abilityCode = Constant.PUBLIC_DOMAIN_CODE;
+                }else{
+                    abilityCode = abilityCodeObj.toString();
+                }
+                ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                        .abilityCode(abilityCode)
+                        .twinCode(twinCode)
+                        .entityCode(entityCode)
+                        .entityDataId(entityCode)
+                        .build());
+            }
             DataSet dataSet = resourceModel.executeService(serviceCode, kvCollection);
 
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
             log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode, e);
-
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
+        } finally {
+            ThreadLocalUtil.clear();
         }
     }
 
