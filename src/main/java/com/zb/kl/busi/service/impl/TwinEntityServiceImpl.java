@@ -62,7 +62,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery) {
-        DigitalTwinEntity twinEntity = BeanUtil.copyProperties(twinEntityQuery, DigitalTwinEntity.class, "name", "arrangeTwinId", "twinId");
+        DigitalTwinEntity twinEntity = BeanUtil.copyProperties(twinEntityQuery, DigitalTwinEntity.class);
         twinEntity.setEntityName(twinEntityQuery.getName());
         if (StrUtil.isNotBlank(twinEntityQuery.getTwinId())) {
             String arrangeTwinId = twinManageMenuService.findArrangeTwinByTwinId(twinEntityQuery.getTwinId(), twinEntityQuery.getAbilityCode());
