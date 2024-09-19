@@ -66,9 +66,10 @@ public class TwinEntityController {
     @GetMapping(value = "/deleteById")
     public Response<Void> deleteById(@RequestParam("id") String id) {
         log.info("Twin entity deleteById id : [{}]", id);
-
-        entityService.deleteById(id);
-
+        String[] ids = id.split(",");
+        for (String str : ids) {
+            entityService.deleteById(str);
+        }
         log.info("Twin entity deleteById completed.");
 
         return Response.success();
