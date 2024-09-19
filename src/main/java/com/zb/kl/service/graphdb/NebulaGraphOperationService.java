@@ -99,6 +99,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<PropertyBean> propertyList = new ArrayList<>();
             propertyList.add(new PropertyBean("entity_code", "string", "孪生体实体code", "NOT NULL", "NULL"));
             propertyList.add(new PropertyBean("entity_name", "string", "孪生体实体名称", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("ability_code", "string", "能力中心code", "NULL", "NULL"));
             List<TwinEntityPropertyDto> propertys = request.getPropertyList();
             //实体属性，动态生成
             for (TwinEntityPropertyDto property : propertys) {
@@ -202,8 +203,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<PropertyBean> propertyList = new ArrayList<>();
             //关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
-            propertyList.add(new PropertyBean("twin_code", "string", request.getRelaTwinCode(), "NULL", "NULL"));
-            propertyList.add(new PropertyBean("rela_twin_code", "string", request.getRelaTwinCode(), "NULL", "NULL"));
+            propertyList.add(new PropertyBean("twin_code", "string", "孪生体code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("rela_twin_code", "string", "关联的孪生体code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("ability_code", "string", "能力中心code", "NULL", "NULL"));
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 propertyList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropName(), "NULL", "NULL"));
             }
