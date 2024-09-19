@@ -102,8 +102,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().createEntity(digitalTwin);
         digitalTwin.startDigitalTwin();
 
-//        createTwinTagDefinition(twinningDefinition, aspectDefinitions, digitalTwin);
-//        createTwinRelationEdgeDefinition(digitalTwin);
+        createTwinTagDefinition(twinningDefinition, aspectDefinitions, digitalTwin);
+        createTwinRelationEdgeDefinition(digitalTwin);
 
         log.info("Build digital twin [{}] completed.", digitalTwin.getCode());
     }
@@ -184,7 +184,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             for (ArrangeDigitalTwinRelation twinRelation : relationList) {
                 TwinEntityRelaCreateDto entityRelaCreateDto = TwinEntityRelaCreateDto.builder()
-                        .abilityCode(digitalTwin.getAbilityCode())
                         .twinCode(digitalTwin.getCode())
                         .twinRelationCode(twinRelation.getCode())
                         .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
@@ -241,7 +240,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 .propertyCode("parentName")
                 .propertyName("父孪生体code").build());
         graphOperationService.createTwinEntity(TwinEntityCreateDto.builder()
-                .abilityCode(digitalTwin.getAbilityCode())
                 .propertyList(propertyList)
                 .twinCode(digitalTwin.getCode()).build());
     }
