@@ -6,6 +6,7 @@ import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,64 +21,81 @@ public class NebulaGraphOperationController {
 
     @Resource
     NebulaGraphOperationService nebulaGraphOperationService;
+    //能力中心code
+    @Value("${nebula.abilityCenterCode}")
+    private String abilityCenterCode;
+    //能力中心名称
+    @Value("${nebula.abilityCenterName}")
+    private String abilityCenterName;
 
     @PostMapping("/createAbilityCenter")
     @ApiOperation("创建能力中心")
     public Response createAbilityCenter(@RequestBody AbilityCenterCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        request.setAbilityName(abilityCenterName);
         return nebulaGraphOperationService.createAbilityCenter(request);
     }
 
     @PostMapping("/deleteAbilityCenter")
     @ApiOperation("删除能力中心")
     public Response deleteAbilityCenter(@RequestBody AbilityCenterCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.deleteAbilityCenter(request);
     }
 
     @PostMapping("/createTwinEntity")
     @ApiOperation("创建孪生体实体表")
     public Response createTwinEntity(@RequestBody TwinEntityCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.createTwinEntity(request);
     }
 
     @PostMapping("/deleteTwinEntity")
     @ApiOperation("删除孪生体实体表")
     public Response deleteTwinEntity(@RequestBody TwinEntityCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.deleteTwinEntity(request);
     }
 
     @PostMapping("/insertTwinEntityData")
     @ApiOperation("孪生体实体数据保存入参")
     public Response insertTwinEntityData(@RequestBody TwinEntityDataInsertDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.insertTwinEntityData(request);
     }
 
     @PostMapping("/createTwinEntityRela")
     @ApiOperation("创建孪生体实体关系表")
     public Response createTwinEntityRela(@RequestBody TwinEntityRelaCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.createTwinEntityRela(request);
     }
 
     @PostMapping("/insertTwinEntityRelaData")
     @ApiOperation("插入孪生体实体关系数据")
     public Response insertTwinEntityRelaData(@RequestBody TwinEntityRelaDataInsertDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.insertTwinEntityRelaData(request);
     }
 
     @PostMapping("/updateTwinEntityRelaData")
     @ApiOperation("更新孪生体实体关系中的关联属性")
     public Response updateTwinEntityRelaData(@RequestBody TwinEntityRelaDataUpdateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.updateTwinEntityRelaData(request);
     }
 
     @PostMapping("/deleteTwinEntityRelaData")
     @ApiOperation("删除孪生体实体关系数据")
     public Response deleteTwinEntityRelaData(@RequestBody TwinEntityRelaDataDeleteDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.deleteTwinEntityRelaData(request);
     }
 
     @PostMapping("/getRelaEntityCode")
     @ApiOperation("根据一个实体code查询其直接相关联的实体信息")
     public Response getRelaEntityInfo(@RequestBody TwinEntityRelaDataQueryDto request) {
+        request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.getRelaEntityInfo(request);
     }
 

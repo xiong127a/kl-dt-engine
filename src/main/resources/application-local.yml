@@ -8,7 +8,8 @@ spring:
           username: root
           password: Jd2019
         igniteBuilder:
-          url: jdbc:ignite:thin://127.0.0.1/BUILDER
+          #url: jdbc:ignite:thin://127.0.0.1/BUILDER
+          url: jdbc:ignite:thin://192.168.6.104/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
@@ -96,7 +97,7 @@ digitaltwin:
 # zk注册中心
 zookeeper:
   curator:
-    ip: zk1:2181,zk2:2181,zk3:2181
+    ip: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     sessionTimeOut: 50000
     sleepMsBetweenRetry: 1000
     maxRetries: 3
@@ -106,10 +107,10 @@ zookeeper:
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: C:\server\igniteWorkDir
+  workDirectory: D:\server\igniteWorkDir
   zkDiscoverySpi:
     # zookeeper集群地址
-    zkConnectionString: zk1:2181,zk2:2181,zk3:2181
+    zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite-local
     # session超时时间,ms
@@ -142,4 +143,7 @@ nebula:
   maxConnSize: 10
   timeout: 300000
   idleTime: 180000
+  # 能力中心code，固定的一个
+  abilityCenterCode: kl_ability_center
+  abilityCenterName: 能力中心_默认
 
