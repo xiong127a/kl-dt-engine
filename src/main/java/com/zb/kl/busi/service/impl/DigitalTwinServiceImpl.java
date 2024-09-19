@@ -79,8 +79,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-        igniteCacheAble.addValue(DigitalTwin.getTwinDefinitionRedisKey(twinCode), objectMapper.writeValueAsString(twinningDefinition));
-
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null != digitalTwin && !(digitalTwin instanceof RemoteDigitalTwin)) {
             log.info("Digital twin [{}] had existed.", twinCode);
@@ -153,8 +151,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
             preDigitalTwin.startDigitalTwin();
             DigitalTwinManager.getInstance().replaceEntity(twinCode);
-
-            igniteCacheAble.addValue(DigitalTwin.getTwinDefinitionRedisKey(twinCode), objectMapper.writeValueAsString(preDigitalTwin.getTwinningDefinition()));
         }
     }
 
