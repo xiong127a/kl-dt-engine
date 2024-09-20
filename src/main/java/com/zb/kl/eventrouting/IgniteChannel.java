@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -42,6 +43,8 @@ public class IgniteChannel implements IEventChannel {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private final Map<String, SubscribeEventPredicate> predicateMap = Maps.newHashMap();
+
+    private final Map<String, IgniteBiPredicate<UUID, Map<Object, Object>>> topicPredicateMap = Maps.newHashMap();
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
@@ -103,6 +106,19 @@ public class IgniteChannel implements IEventChannel {
     }
 
     @Override
+    public void cancelSubscribe(String topic) {
+        IgniteBiPredicate<UUID, Map<Object, Object>> predicate = topicPredicateMap.get(topic);
+
+        if (null == predicate) {
+            log.error("Topic[{}] not subscribe message.", topic);
+
+            throw CommonException.error(String.format("Topic[%s] not subscribe message.", topic));
+        }
+
+        message.stopLocalListen(topic, predicate);
+    }
+
+    @Override
     public void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object, Object>> eventConsumer) {
         IgniteBiPredicate<UUID, Map<Object, Object>> predicate = new IgniteBiPredicate<>() {
             @Override
@@ -115,10 +131,7 @@ public class IgniteChannel implements IEventChannel {
 
         message.localListen(topic, predicate);
 
-        predicateMap.put(topic, SubscribeEventPredicate.builder()
-                .eventId(topic)
-                .igniteBiPredicate(predicate)
-                .build());
+        topicPredicateMap.put(topic, predicate);
     }
 
     @Builder

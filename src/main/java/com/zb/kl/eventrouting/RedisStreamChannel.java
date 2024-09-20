@@ -114,6 +114,11 @@ public class RedisStreamChannel implements IEventChannel {
     }
 
     @Override
+    public void cancelSubscribe(String topic) {
+
+    }
+
+    @Override
     public void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object, Object>> eventConsumer) {
 
     }

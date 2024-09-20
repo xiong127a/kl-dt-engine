@@ -56,7 +56,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         Map<String, Object> requestParams = Maps.newHashMap();
 
         for (Map.Entry<String, IBasicType> entry : params.entrySet()) {
-            requestParams.put(entry.getKey(), entry.getValue().getValue());
+            requestParams.put(entry.getKey(), entry.getValue() != null ? entry.getValue().getValue() : null);
         }
 
         requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
