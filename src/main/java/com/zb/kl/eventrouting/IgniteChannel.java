@@ -9,6 +9,7 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.AllArgsConstructor;
@@ -22,7 +23,6 @@ import org.apache.ignite.lang.IgniteBiPredicate;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -50,15 +50,15 @@ public class IgniteChannel implements IEventChannel {
             eventData.put("eventData", JSONUtilities.writeJSON(dtEvent.getEventData().toJSON()));
         }
 
-        String eventUid = dtEvent.getEventUid(false);
-        Set<String> subscribeIds = igniteCache.getSet(eventUid);
+        message.sendOrdered(dtEvent.getTopic(), eventData, 3 * 1000L);
+        /*Set<String> subscribeIds = igniteCache.getSet(eventUid);
 
         if (CollUtil.isNotEmpty(subscribeIds)) {
 
             for (String subscribeId : subscribeIds) {
                 message.sendOrdered(subscribeId, eventData, 3 * 1000L);
             }
-        }
+        }*/
     }
 
     @Override
@@ -100,6 +100,25 @@ public class IgniteChannel implements IEventChannel {
 
             log.info("Subscriber [{}] cancel subscribe completed.", subscriberId);
         }
+    }
+
+    @Override
+    public void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object, Object>> eventConsumer) {
+        IgniteBiPredicate<UUID, Map<Object, Object>> predicate = new IgniteBiPredicate<>() {
+            @Override
+            public boolean apply(UUID uuid, Map<Object, Object> msg) {
+                eventConsumer.apply(topic, topic, msg);
+
+                return true;
+            }
+        };
+
+        message.localListen(topic, predicate);
+
+        predicateMap.put(topic, SubscribeEventPredicate.builder()
+                .eventId(topic)
+                .igniteBiPredicate(predicate)
+                .build());
     }
 
     @Builder

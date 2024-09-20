@@ -161,5 +161,14 @@
     <select id="countByName" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_NAME = #{entityName}
     </select>
+    <select id="listTwinEntitiesByTwinCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select * from DIGITAL_TWIN_ENTITY where TWIN_CODE = #{twinCode}
+    </select>
+    <select id="listTwinEntitiesByEntityCodes" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select * from DIGITAL_TWIN_ENTITY where ENTITY_CODE in
+        <foreach collection="entitySet" separator="," item="entityCode" open="(" close=")">
+            #{entityCode}
+        </foreach>
+    </select>
 
 </mapper>

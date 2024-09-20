@@ -21,7 +21,7 @@ import java.util.Set;
 /**
  * 初始化方法
  **/
-@DependsOn({"springContextUtil", "igniteCacheUtil2"})
+@DependsOn({"springContextUtil", "igniteCacheUtil2","internalTwinningManager"})
 @Slf4j
 @Service
 public class InitService {

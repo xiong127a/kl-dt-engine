@@ -10,6 +10,7 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.Consumer;
@@ -110,6 +111,11 @@ public class RedisStreamChannel implements IEventChannel {
 
             log.info("Subscriber [{}] cancel subscribe completed.", subscriberId);
         }*/
+    }
+
+    @Override
+    public void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object, Object>> eventConsumer) {
+
     }
 
     private boolean checkConsumerGroupExists(String streamKey, String groupName) {
