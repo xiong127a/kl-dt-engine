@@ -116,6 +116,8 @@ public class IgniteChannel implements IEventChannel {
         }
 
         message.stopLocalListen(topic, predicate);
+
+        log.info("Digital twin cancel subscribe [topic={}] completed.", topic);
     }
 
     @Override
@@ -132,6 +134,8 @@ public class IgniteChannel implements IEventChannel {
         message.localListen(topic, predicate);
 
         topicPredicateMap.put(topic, predicate);
+
+        log.info("Digital twin [twinCode={}] subscribe [topic={}] completed.", digitalTwin.getCode(), topic);
     }
 
     @Builder

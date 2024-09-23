@@ -3,7 +3,6 @@ package com.zb.kl.busi.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
-import com.zb.kl.busi.service.ArrangeDigitalTwinManageMenuService;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
@@ -11,6 +10,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
+import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
@@ -46,16 +46,19 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
 
     @Resource
-    private ArrangeDigitalTwinManageMenuService twinManageMenuService;
-
-    @Resource
     private IgniteCacheAble igniteCacheAble;
 
     @Resource
     private MinioAble minIoUtils;
 
+    @Resource
+    private GraphDBOperations graphDBOperations;
+
     @Value("${minio.bucketName}")
     private String bucketName;
+
+    @Value("${nebula.abilityCenterCode}")
+    private String abilityCenterCode;
 
     @Value("${download_url}")
     private String uploadUrl;
@@ -67,11 +70,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
         List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
-        for(DigitalTwinEntity entity : twinEntities){
+        for (DigitalTwinEntity entity : twinEntities) {
             // 获取组织名称
-            if(StrUtil.isNotEmpty(entity.getOrganizationId())){
+            if (StrUtil.isNotEmpty(entity.getOrganizationId())) {
                 DigitalTwinEntity organization = digitalTwinEntityMapper.getById(entity.getOrganizationId());
-                if(organization != null){
+                if (organization != null) {
                     entity.setOrganizationName(organization.getEntityName());
                 }
             }
@@ -112,6 +115,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
                     ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
 
+            //TODO :remove entity from graph
+            /*graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+                    .abilityCode(abilityCenterCode)
+                    .twinCode(twinEntity.getEntityCode())
+                    .build());*/
+
             digitalTwinEntityMapper.deleteById(id);
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
@@ -119,6 +128,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             throw CommonException.error("Delete twin entity error.", e);
         }
     }
+
 
     @Override
     public Long countTwinEntity(List<String> arrangeTwinIdList) {
@@ -129,28 +139,28 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public boolean filesUpload(String id, String fileName, MultipartFile file) {
         try {
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
-            if(twinEntity == null){
+            if (twinEntity == null) {
                 log.error("id = {}, 没有获取到实体", id);
                 return false;
             }
-            if(StringUtils.isNotEmpty(twinEntity.getFileUrl())){
+            if (StringUtils.isNotEmpty(twinEntity.getFileUrl())) {
                 // 删除minio文件
                 String[] split = twinEntity.getFileUrl().split(",");
-                if(split.length == 2){
+                if (split.length == 2) {
                     minIoUtils.removeObject(bucketName, split[1]);
                 }
                 twinEntity.setFileUrl("");
             }
 
-            if(file != null && file.getSize() > 0){
+            if (file != null && file.getSize() > 0) {
                 // 上传
                 MinIoUploadResDTO resFile = minIoUtils.upload(file, bucketName, MinioAble.MINIO_BUCKET_FILE_PATH);
-                String path = fileName+","+resFile.getMinFileName();
+                String path = fileName + "," + resFile.getMinFileName();
                 twinEntity.setFileUrl(path);
             }
             digitalTwinEntityMapper.update(twinEntity);
             return true;
-        }catch (Exception e){
+        } catch (Exception e) {
             log.error("filesUpload twin entity error.", e);
         }
         return false;
@@ -159,11 +169,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public List<TwinEntityVo> getTwinEntityVoList(String twinCode, String abilityCode) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByTwinCodeAndAbilityCode(twinCode, abilityCode);
-        if(list.isEmpty()){
+        if (list.isEmpty()) {
             return new ArrayList<>();
         }
         List<TwinEntityVo> voList = new ArrayList<>(list.size());
-        for(DigitalTwinEntity entity : list){
+        for (DigitalTwinEntity entity : list) {
             TwinEntityVo vo = new TwinEntityVo();
             vo.setId(entity.getId());
             vo.setEntityCode(entity.getEntityCode());
@@ -176,11 +186,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public List<Node> organizationTree(String abilityCode, String queryParam) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, queryParam);
-        if(list.isEmpty()){
+        if (list.isEmpty()) {
             return new ArrayList<>();
         }
         List<Node> voList = new ArrayList<>(list.size());
-        for(DigitalTwinEntity entity : list){
+        for (DigitalTwinEntity entity : list) {
             Node vo = Node.builder()
                     .id(entity.getId())
                     .code(entity.getEntityCode())
@@ -205,12 +215,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public Boolean deleteOrganization(String abilityCode, String id) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, null);
-        if(list.isEmpty()){
+        if (list.isEmpty()) {
             return false;
         }
         List<String> idList = buildChileTree(id, list);
-        if(!idList.isEmpty()){
-            if(digitalTwinEntityMapper.countTwinEntityByRelation(idList) > 0L){
+        if (!idList.isEmpty()) {
+            if (digitalTwinEntityMapper.countTwinEntityByRelation(idList) > 0L) {
                 return false;
             }
         }
@@ -221,10 +231,10 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public DigitalTwinEntity entityDetails(String id) {
         DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
-        if(twinEntity == null){
+        if (twinEntity == null) {
             return null;
         }
-        if(StrUtil.isNotEmpty(twinEntity.getFileUrl())){
+        if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
             String[] array = twinEntity.getFileUrl().split(",");
             String filePath = array[1];
             String[] arrayData = filePath.split("/");
@@ -232,9 +242,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             twinEntity.setImageUrl(uploadUrl + imageName);
         }
         // 获取组织名称
-        if(StrUtil.isNotEmpty(twinEntity.getOrganizationId())){
+        if (StrUtil.isNotEmpty(twinEntity.getOrganizationId())) {
             DigitalTwinEntity organization = digitalTwinEntityMapper.getById(twinEntity.getOrganizationId());
-            if(organization != null){
+            if (organization != null) {
                 twinEntity.setOrganizationName(organization.getEntityName());
             }
         }
@@ -244,11 +254,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public List<TwinBaseVo> getAllElementTwin() {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin();
-        if(list.isEmpty()){
+        if (list.isEmpty()) {
             return new ArrayList<>();
         }
         List<TwinBaseVo> voList = new ArrayList<>();
-        for(DigitalTwinEntity entity : list){
+        for (DigitalTwinEntity entity : list) {
             TwinBaseVo vo = new TwinBaseVo();
             vo.setTwinId(entity.getTwinId());
             vo.setTwinCode(entity.getTwinCode());

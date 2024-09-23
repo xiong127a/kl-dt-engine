@@ -5,7 +5,8 @@
     <select id="getRelation" resultType="com.zb.kl.kldtcommons.entity.ArrangeDigitalTwinRelation">
         select *
         from arrange_digital_twin_relation
-        where arrange_twin_id = #{twinId}
+        where delete_flag = '1'
+          and twin_id = #{twinId}
           and code = #{relationCode}
     </select>
 

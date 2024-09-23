@@ -225,7 +225,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 for (PropertyDefinition aspectProperty : aspectProperties) {
 
                     propertyList.add(TwinEntityPropertyDto.builder()
-                            .propertyCode(twinPropertyCode + "-" + aspectProperty.getCode())
+                            .propertyCode(twinPropertyCode + "·" + aspectProperty.getCode())
                             .propertyName(aspectProperty.getName()).build());
                 }
             }

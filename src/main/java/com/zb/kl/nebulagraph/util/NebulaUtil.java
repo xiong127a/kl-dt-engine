@@ -153,7 +153,7 @@ public class NebulaUtil {
             pointKey = "'" + StringEscapeUtils.unescapeHtml(pointKey.toString()) + "'";
         }
 
-        String createPoint = String.format("USE `%s`;INSERT VERTEX IF NOT EXISTS `%s`(%s) VALUES %s: (" + bufferString + ");"
+        String createPoint = String.format("USE `%s`;INSERT VERTEX `%s`(%s) VALUES %s: (" + bufferString + ");"
                 , graphCreateVertex.getSpace(), graphCreateVertex.getTagName(), stringBufferTagList,
                 pointKey);
         log.info("创建vertex-gql语句:{}", createPoint);
