@@ -125,7 +125,10 @@
     <select id="total" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">
-            where 1 = 1 and ENTITY_TYPE = 2
+            where 1 = 1
+            <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+                and ENTITY_TYPE = #{twinEntity.entityType}
+            </if>
             <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
                 and ABILITY_CODE = #{twinEntity.abilityCode}
             </if>
@@ -171,4 +174,7 @@
         </foreach>
     </select>
 
+    <select id="countEntityByAbilityCode" resultType="java.lang.Long">
+        SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode}
+    </select>
 </mapper>

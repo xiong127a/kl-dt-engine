@@ -258,6 +258,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return voList;
     }
 
+    @Override
+    public Long countEntityByAbilityCode(String abilityCode) {
+        return digitalTwinEntityMapper.countEntityByAbilityCode(abilityCode);
+    }
+
     public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {
         Set<String> idList = new HashSet<>();
         for (DigitalTwinEntity entity : list) {

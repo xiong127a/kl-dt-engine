@@ -157,4 +157,13 @@ public class TwinEntityController {
     public Response<List<TwinBaseVo>> getAllElementTwin(){
         return Response.success(entityService.getAllElementTwin());
     }
+
+    @ApiOperation(value = "实体数量",notes = "根据能力code查询实体数量")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/countEntityByAbilityCode")
+    public Response<Long> countEntityByAbilityCode(String abilityCode){
+        return Response.success(entityService.countEntityByAbilityCode(abilityCode));
+    }
 }
