@@ -36,7 +36,7 @@ public class EventMonitor {
     @Resource
     private DigitalSystemCollection digitalSystemCollection;
 
-    @PostConstruct
+//    @PostConstruct
     private void monitorDSDefinitionCache() {
         IgniteEvents events = ignite.events();
 
