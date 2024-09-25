@@ -60,7 +60,14 @@ public class OpenTSDB implements TSDBPersistence {
         String entityCode = tsdbSaveDto.getEntityCode();
         String entityPropCode = tsdbSaveDto.getEntityPropCode();
         String aspectAttrCode = tsdbSaveDto.getAspectAttrCode();
-        String propertyValue = tsdbSaveDto.getPropertyValue().getStringValue();
+        Object propertyValue;
+        try {
+            propertyValue = DataType.convertToPrimitive(tsdbSaveDto.getPropertyValue().getValue(), tsdbSaveDto.getPropertyValue().getDataType()).getValue();
+        } catch (Exception e) {
+            log.error("Data[{}] convert to primitive error", tsdbSaveDto.getPropertyValue(), e);
+
+            throw new RuntimeException(e);
+        }
 
         String metric = String.format("%s#%s#%s", entityCode, entityPropCode, aspectAttrCode);
         PutBody putBody = PutBody.builder()
@@ -119,25 +126,52 @@ public class OpenTSDB implements TSDBPersistence {
 
         DataSet dataSet = new DataSet(new DataSchemaDefinition(fieldDefinitions));
 
-        queryAndSetResult(tsdbQueryDto.getStart(), tsdbQueryDto.getEnd(), tsdbQueryDto.getEntityCode(), tsdbQueryDto.getEntityPropCode(), tsdbQueryDto.getPropertyDefinitions(), dataSet);
+        queryAndSetResult(tsdbQueryDto, dataSet);
 
         return dataSet;
     }
 
-    private void queryAndSetResult(long start, long end, String entityCode, String entityPropCode, List<PropertyDefinition> aspectAttrDefinitions, DataSet dataSet) {
+    private void queryAndSetResult(TSDBQueryDto tsdbQueryDto, DataSet dataSet) {
+        String entityCode = tsdbQueryDto.getEntityCode();
+        String entityPropCode = tsdbQueryDto.getEntityPropCode();
+        long start = tsdbQueryDto.getStart();
+        long end = tsdbQueryDto.getEnd();
         List<QueryCondition> conditions = Lists.newArrayList();
+        List<PropertyDefinition> aspectAttrDefinitions = tsdbQueryDto.getPropertyDefinitions();
         for (PropertyDefinition aspectAttrDefinition : aspectAttrDefinitions) {
 
             String aspectAttrCode = aspectAttrDefinition.getCode();
-            conditions.add(QueryCondition.builder()
+
+            QueryCondition queryCondition = QueryCondition.builder()
                     .metric(String.format("%s#%s#%s", entityCode, entityPropCode, aspectAttrCode))
-                    .build());
+                    .aggregator(tsdbQueryDto.getAggregator())
+                    .build();
+            if (null != tsdbQueryDto.getInterval() && null != tsdbQueryDto.getAggregate() && null != tsdbQueryDto.getFillPolicy()) {
+                String downsample = String.format("%s-%s-%s", tsdbQueryDto.getInterval(), tsdbQueryDto.getAggregate(), tsdbQueryDto.getFillPolicy());
+
+                queryCondition.setDownsample(downsample);
+            }
+
+            if (null != tsdbQueryDto.getType() && null != tsdbQueryDto.getTagk() && null != tsdbQueryDto.getFilter() && null != tsdbQueryDto.getGroupBy()) {
+                List<Filter> filters = Lists.newArrayList(Filter.builder()
+                        .type(tsdbQueryDto.getType())
+                        .tagk(tsdbQueryDto.getTagk())
+                        .filter(tsdbQueryDto.getFilter())
+                        .groupBy(tsdbQueryDto.getGroupBy())
+                        .build());
+
+                queryCondition.setFilters(filters);
+            }
+
+            conditions.add(queryCondition);
         }
 
         Map<String, PropertyDefinition> propertyDefinitionMap = aspectAttrDefinitions.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
         QueryBody queryBody = QueryBody.builder()
                 .start(start)
                 .end(end)
+                .showTSUIDs(true)
+                .msResolution(tsdbQueryDto.isMsResolution())
                 .queries(conditions).build();
 
         String responseStr;
@@ -248,17 +282,23 @@ public class OpenTSDB implements TSDBPersistence {
                  *    }
                  * ]
                  */
+                //适用同一个实体不同字段结果集处理，按照时间戳合并字段值
                 Map<String, Map<String, Object>> timestampMap = Maps.newHashMap();
                 for (Map<String, Map<String, Object>> dpsCodeValue : dpsCodeValues) {
 
-                    for (String timestamp : dpsCodeValue.keySet()) {
+                    for (Map.Entry<String, Map<String, Object>> timestampValueEntry : dpsCodeValue.entrySet()) {
 
-                        if (!timestampMap.containsKey(timestamp)) {
-                            timestampMap.putAll(dpsCodeValue);
-                        } else {
-                            Map<String, Object> originMap = timestampMap.get(timestamp);
-                            originMap.putAll(dpsCodeValue.get(timestamp));
+                        String timestamp = timestampValueEntry.getKey();
+                        Map<String, Object> value = timestampValueEntry.getValue();
+
+                        if (timestampMap.containsKey(timestamp)) {
+                            Map<String, Object> originTimeMap = timestampMap.get(timestamp);
+                            originTimeMap.putAll(value);
+
+                            continue;
                         }
+
+                        timestampMap.put(timestamp, value);
                     }
 
                 }
@@ -317,7 +357,7 @@ public class OpenTSDB implements TSDBPersistence {
 
         private long timestamp;
 
-        private String value;
+        private Object value;
 
         private Tags tags;
     }
@@ -332,7 +372,9 @@ public class OpenTSDB implements TSDBPersistence {
 
         private long end;
 
-        private boolean msResolution = true;
+        private boolean msResolution;
+
+        private boolean showTSUIDs;
 
         private List<QueryCondition> queries;
     }
@@ -344,6 +386,22 @@ public class OpenTSDB implements TSDBPersistence {
     static class QueryCondition {
         private String metric;
 
+        /**
+         * 计算函数 <avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)
+         */
+        private String aggregator;
+
+        /**
+         * downsample字段是一个字符串，该字段由 interval-aggregate-fill policy 组成，分别表示时间间隔、聚合方法、缺少的值补齐的方法
+         * 2s-min-zero - 下采样间隔为2s，聚合方法是取聚合区间的最小值，并且缺少的值用0补齐：
+         */
+        private String downsample;
+
+        private List<Filter> filters;
+
+        /**
+         * 查询时不使用tags条件
+         */
         private Tags tags;
     }
 
@@ -351,5 +409,40 @@ public class OpenTSDB implements TSDBPersistence {
     @Data
     static class Tags {
         private String abilityCode;
+    }
+
+    /**
+     *  eg:
+     *  {
+     *     "type":"literal_or",
+     *     "tagk":"host",
+     *    "filter":"web01|web02",
+     *    "groupBy":true
+     *   }
+     */
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    static class Filter {
+        /**
+         * 过滤器的类型，可以访问 /api/config/filters 接口查看支持的所有类型，这里 literal_or 表示value是一个枚举
+         */
+        private String type;
+
+        /**
+         * 指定过滤的key
+         */
+        private String tagk;
+
+        /**
+         * 和type相对应，这里表示对web01和web02都进行匹配
+         */
+        private String filter;
+
+        /**
+         * 是否对匹配到的数据进行分组
+         */
+        private Boolean groupBy;
     }
 }
