@@ -12,7 +12,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.ArrangeDigitalTwinRelation;
+import com.zb.kl.kldtcommons.entity.ModelRelation;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import com.zb.kl.kldtmetadata.metadata.*;
@@ -183,10 +183,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
      * @param digitalTwin
      */
     private void createTwinRelationEdgeDefinition(DigitalTwin digitalTwin) {
-        List<ArrangeDigitalTwinRelation> relationList = twinRelationMapper.getRelationList(digitalTwin.getId());
+        List<ModelRelation> relationList = twinRelationMapper.getRelationList(digitalTwin.getCode());
         if (CollUtil.isNotEmpty(relationList)) {
 
-            for (ArrangeDigitalTwinRelation twinRelation : relationList) {
+            for (ModelRelation twinRelation : relationList) {
                 TwinEntityRelaCreateDto entityRelaCreateDto = TwinEntityRelaCreateDto.builder()
                         .twinCode(digitalTwin.getCode())
                         .twinRelationCode(twinRelation.getCode())

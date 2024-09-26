@@ -74,9 +74,9 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
                 ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(serviceProvider, scope));
 
                 if (serviceProvider instanceof DigitalTwin digitalTwin) {
-                    addAssociationEntities(digitalTwin, scope);
+                    digitalTwin.recordTwinScopeRelation(scope);
 
-                    digitalTwin.recordTwinScopeRelation(digitalTwin, scope);
+                    addAssociationEntities(digitalTwin.getCode(), scope);
                 }
 
                 if (LOG.isDebugEnabled()) {

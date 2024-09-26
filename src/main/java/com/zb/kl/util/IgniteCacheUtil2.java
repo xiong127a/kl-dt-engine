@@ -146,6 +146,11 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     private final IgniteCache<String, Map> hashMapIgniteCache;
 
     @Override
+    public boolean containKey(String key, String hashKey) {
+        return null != getHashValue(key,hashKey);
+    }
+
+    @Override
     public <K, V> void addHashValue(String key, K hashKey, V hashValue) {
         Map<K, V> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
 
