@@ -20,6 +20,7 @@ import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteMessaging;
+import org.apache.ignite.cluster.ClusterGroup;
 import org.apache.ignite.lang.IgniteBiPredicate;
 
 import java.util.List;
@@ -36,6 +37,10 @@ import java.util.UUID;
 @Data
 @Slf4j
 public class IgniteChannel implements IEventChannel {
+    private static final long SEND_TIMEOUT = 3 * 1000L;
+
+    private final Ignite ignite = SpringContextUtil.getBean(Ignite.class);
+
     private final IgniteMessaging message = SpringContextUtil.getBean(Ignite.class).message(SpringContextUtil.getBean(Ignite.class).cluster().forServers());
 
     private final IgniteCacheAble igniteCache = SpringContextUtil.getBean(IgniteCacheAble.class);
@@ -48,20 +53,29 @@ public class IgniteChannel implements IEventChannel {
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
+        Map eventData = getDtEventMap(dtEvent);
+        message.sendOrdered(dtEvent.getTopic(), eventData, SEND_TIMEOUT);
+    }
+
+    public Map getDtEventMap(DtEvent dtEvent) throws Exception {
         Map eventData = BeanUtil.copyProperties(dtEvent, Map.class, "eventData");
         if (null != dtEvent.getEventData()) {
             eventData.put("eventData", JSONUtilities.writeJSON(dtEvent.getEventData().toJSON()));
         }
+        return eventData;
+    }
 
-        message.sendOrdered(dtEvent.getTopic(), eventData, 3 * 1000L);
-        /*Set<String> subscribeIds = igniteCache.getSet(eventUid);
-
-        if (CollUtil.isNotEmpty(subscribeIds)) {
-
-            for (String subscribeId : subscribeIds) {
-                message.sendOrdered(subscribeId, eventData, 3 * 1000L);
-            }
-        }*/
+    @Override
+    public void sendEventToChannel(DtEvent dtEvent, ClusterGroup clusterGroup) throws Exception {
+        if(clusterGroup == null){
+            sendEventToChannel(dtEvent);
+            return;
+        }
+        IgniteMessaging assignMessage = ignite.message(clusterGroup);
+        if(assignMessage == null){
+            assignMessage = message;
+        }
+        assignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
     }
 
     @Override
@@ -122,13 +136,10 @@ public class IgniteChannel implements IEventChannel {
 
     @Override
     public void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object, Object>> eventConsumer) {
-        IgniteBiPredicate<UUID, Map<Object, Object>> predicate = new IgniteBiPredicate<>() {
-            @Override
-            public boolean apply(UUID uuid, Map<Object, Object> msg) {
-                eventConsumer.apply(topic, topic, msg);
+        IgniteBiPredicate<UUID, Map<Object, Object>> predicate = (uuid, msg) -> {
+            eventConsumer.apply(topic, topic, msg);
 
-                return true;
-            }
+            return true;
         };
 
         message.localListen(topic, predicate);

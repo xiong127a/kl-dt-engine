@@ -13,6 +13,7 @@ import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ignite.cluster.ClusterGroup;
 import org.springframework.data.redis.connection.stream.Consumer;
 import org.springframework.data.redis.connection.stream.MapRecord;
 import org.springframework.data.redis.connection.stream.ReadOffset;
@@ -48,6 +49,11 @@ public class RedisStreamChannel implements IEventChannel {
         }
 
         RedisUtil.addStream(dtEvent.getEventUid(false), eventData);
+    }
+
+    @Override
+    public void sendEventToChannel(DtEvent dtEvent, ClusterGroup clusterGroup) throws Exception {
+
     }
 
     @Override
