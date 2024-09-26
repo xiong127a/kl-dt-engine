@@ -3,6 +3,7 @@ package com.zb.kl.busi.service;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
@@ -38,4 +39,7 @@ public interface TwinEntityService {
     List<TwinBaseVo> getAllElementTwin();
 
     Long countEntityByAbilityCode(String abilityCode);
+
+    List<DigitalTwinEntityVo> getEntityByTwinCodes(List<String> twinCodeList, int entityType);
+
 }

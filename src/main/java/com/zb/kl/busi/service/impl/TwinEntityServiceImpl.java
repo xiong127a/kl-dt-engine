@@ -14,6 +14,7 @@ import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
+import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
@@ -271,6 +272,26 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public Long countEntityByAbilityCode(String abilityCode) {
         return digitalTwinEntityMapper.countEntityByAbilityCode(abilityCode);
+    }
+
+    @Override
+    public List<DigitalTwinEntityVo> getEntityByTwinCodes(List<String> twinCodeList, int entityType) {
+        List<DigitalTwinEntity> digitalTwinEntityList = digitalTwinEntityMapper.getEntityByTwinCodes(twinCodeList, entityType);
+        if(digitalTwinEntityList.isEmpty()){
+            return null;
+        }
+        List<DigitalTwinEntityVo> entityVos = new ArrayList<>(digitalTwinEntityList.size());
+        for(DigitalTwinEntity entity : digitalTwinEntityList){
+            DigitalTwinEntityVo vo = new DigitalTwinEntityVo();
+            vo.setId(entity.getId());
+            vo.setEntityCode(entity.getEntityCode());
+            vo.setEntityName(entity.getEntityName());
+            vo.setTwinId(entity.getTwinId());
+            vo.setTwinCode(entity.getTwinCode());
+            vo.setTwinName(entity.getTwinName());
+            entityVos.add(vo);
+        }
+        return entityVos;
     }
 
     public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {

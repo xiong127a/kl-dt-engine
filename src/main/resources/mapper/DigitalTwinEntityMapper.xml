@@ -177,4 +177,14 @@
     <select id="countEntityByAbilityCode" resultType="java.lang.Long">
         SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode}
     </select>
+
+
+    <select id="getEntityByTwinCodes" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        select * from DIGITAL_TWIN_ENTITY
+        where ENTITY_TYPE = #{entityType} and TWIN_CODE in
+        <foreach collection="twinCodeList" separator="," item="twinCode" open="(" close=")">
+            #{twinCode}
+        </foreach>
+    </select>
+
 </mapper>

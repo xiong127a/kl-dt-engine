@@ -9,6 +9,7 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
@@ -165,5 +166,19 @@ public class TwinEntityController {
     @GetMapping(value = "/countEntityByAbilityCode")
     public Response<Long> countEntityByAbilityCode(String abilityCode){
         return Response.success(entityService.countEntityByAbilityCode(abilityCode));
+    }
+
+    @ApiOperation(value = "根据孪生体code获取对应的实体",notes = "根据孪生体code获取对应的实体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "twinCodeList", value = "孪生体code列表", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型", dataType = "String", required = true)
+    })
+    @PostMapping(value = "/getEntityByTwinCodes")
+    public Response<List<DigitalTwinEntityVo>> getEntityByTwinCodes(@RequestBody List<String> twinCodeList, Integer entityType){
+        List<DigitalTwinEntityVo> list = entityService.getEntityByTwinCodes(twinCodeList, entityType);
+        if(list == null){
+            return Response.failure();
+        }
+        return Response.success(list);
     }
 }
