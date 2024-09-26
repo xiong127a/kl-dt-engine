@@ -20,8 +20,6 @@ import java.util.Set;
 @Component
 public class IgniteCacheUtil2 implements IgniteCacheAble {
 
-    private final Ignite ignite;
-
     @Override
     public boolean delKey(String key) {
         stringCache.remove(key);
@@ -66,8 +64,6 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         this.stringCache = ignite.getOrCreateCache("engineCache");
         this.setCache = ignite.getOrCreateCache("engineCache");
         this.hashMapIgniteCache = ignite.getOrCreateCache("engineCache");
-        this.ignite = ignite;
-
     }
 
     @Override
@@ -243,11 +239,6 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     @Override
     public Object getObjValue(String key) {
         return stringCacheObjectValue.get(key);
-    }
-
-    @Override
-    public Ignite getIgnite() {
-        return ignite;
     }
 
 }
