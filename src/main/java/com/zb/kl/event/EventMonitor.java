@@ -17,7 +17,6 @@ import org.apache.ignite.lang.IgniteBiPredicate;
 import org.apache.ignite.lang.IgnitePredicate;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import java.util.Map;
 import java.util.UUID;
@@ -59,7 +58,7 @@ public class EventMonitor {
      * 	    hashValue[实例参数]
      *
      */
-    @PostConstruct
+//    @PostConstruct
     private void monitorDSDefinitionCache() {
         IgniteEvents events = ignite.events();
 
