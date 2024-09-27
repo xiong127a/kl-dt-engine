@@ -2,24 +2,25 @@ package com.zb.kl.event;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemCollection;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteEvents;
 import org.apache.ignite.events.CacheEvent;
 import org.apache.ignite.events.EventType;
+import org.apache.ignite.lang.IgniteBiPredicate;
 import org.apache.ignite.lang.IgnitePredicate;
-import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * @date 2024/9/5 18:12
@@ -28,6 +29,7 @@ import java.util.Map;
  * @description
  **/
 
+@Slf4j
 @Component
 public class EventMonitor {
     @Resource
@@ -57,12 +59,12 @@ public class EventMonitor {
      * 	    hashValue[实例参数]
      *
      */
-//    @PostConstruct
+    @PostConstruct
     private void monitorDSDefinitionCache() {
         IgniteEvents events = ignite.events();
 
         IgnitePredicate<CacheEvent> filter = evt -> {
-            System.out.println("remote event: " + evt.name());
+            log.info("remote event: {} [key={}] [nodeAddress={}].", evt.name(), evt.key(), evt.eventNode().addresses());
             return Convert.toStr(evt.key()).startsWith(Constant.DIGITAL_SYSTEM);
         };
 
@@ -78,12 +80,25 @@ public class EventMonitor {
                     Object digitalSystemConnParamObj = newValueEntry.getValue();
 
                     String digitalSystemKey = dbAbilityCode + "#" + digitalSystemCode;
-                    if (digitalSystemCollection.containsKey(digitalSystemKey)) {
-                        Map<String, Object> originDigitalSystemConnParam = digitalSystemCollection.get(digitalSystemKey).getDefinition().getDigitalSystemConnParam();
 
-                        if (!digitalSystemConnParamObj.toString().equals(originDigitalSystemConnParam.toString())){
-                            DigitalSystem<?> digitalSystem = digitalSystemCollection.initDigitalSystem(digitalSystemConnParamObj);
-                            digitalSystemCollection.put(digitalSystemKey, digitalSystem);
+                    if (digitalSystemCollection.containsKey(digitalSystemKey)) {
+                        DigitalSystem<?> digitalSystem = digitalSystemCollection.get(digitalSystemKey);
+
+                        Map<String, Object> originDigitalSystemConnParam = digitalSystem.getDefinition().getDigitalSystemConnParam();
+                        String originDigitalSystemConnParamStr;
+                        try {
+                            originDigitalSystemConnParamStr = objectMapper.writeValueAsString(originDigitalSystemConnParam);
+                        } catch (JsonProcessingException e) {
+                            log.error("Serialize error.", e);
+
+                            throw new RuntimeException(e);
+                        }
+
+                        if (!digitalSystemConnParamObj.toString().equals(originDigitalSystemConnParamStr)) {
+                            DigitalSystem<?> digitalSystemInstance = digitalSystemCollection.initDigitalSystem(digitalSystemConnParamObj);
+                            digitalSystemCollection.put(digitalSystemKey, digitalSystemInstance);
+
+                            log.info("Digital system [systemCode={}] update completed.", digitalSystemKey);
                         }
                     }
                 }
@@ -103,9 +118,9 @@ public class EventMonitor {
                     String digitalSystemCode = oldValueEntry.getKey();
 
                     String digitalSystemKey = dbAbilityCode + "#" + digitalSystemCode;
-                    if (digitalSystemCollection.containsKey(digitalSystemKey)){
-                        digitalSystemCollection.remove(digitalSystemKey);
-                    }
+                    digitalSystemCollection.remove(digitalSystemKey);
+
+                    log.info("Digital system [systemCode={}] removed completed.", digitalSystemKey);
                 }
             }
 
@@ -113,13 +128,33 @@ public class EventMonitor {
         }, filter, EventType.EVT_CACHE_OBJECT_REMOVED);
     }
 
-    public static void main(String[] args) {
-        HashMap<@Nullable Object, @Nullable Object> map = Maps.newHashMap();
-        map.put(1, 1);
+    //    @PostConstruct
+    public void remoteEventsTest() {
+        IgniteEvents events = ignite.events();
 
-        HashMap<@Nullable Object, @Nullable Object> map2 = Maps.newHashMap();
-        map2.put(1, 2);
+        IgnitePredicate<CacheEvent> filter = evt -> {
+            System.out.println("remote event: " + evt.name() + ", [node=" + evt.node().addresses() + "]");
 
-        System.out.println(JSON.toJSONString(map).equals(JSON.toJSONString(map2)));
+            return evt.key().equals("key");
+        };
+
+        //TODO: 当前节点filter会触发多次，但apply只会执行一次，ignite自动过滤重复事件吗
+        // Subscribe to the cache events on all nodes where the cache is hosted.
+        UUID uuid = events.remoteListen(new IgniteBiPredicate<UUID, CacheEvent>() {
+
+            @Override
+            public boolean apply(UUID uuid, CacheEvent e) {
+                System.out.println("[node=" + e.node().addresses() + "]");
+
+                // process the event
+                System.out.println("process the event");
+
+                return true; //continue listening
+            }
+        }, filter, EventType.EVT_CACHE_OBJECT_PUT);
+
+        System.out.println("init completed.");
     }
+
+
 }
