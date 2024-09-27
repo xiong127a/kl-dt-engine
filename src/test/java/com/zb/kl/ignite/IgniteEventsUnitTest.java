@@ -35,7 +35,8 @@ public class IgniteEventsUnitTest extends TestApplication {
 
         IgnitePredicate<CacheEvent> filter = evt -> {
             System.out.println("remote event: " + evt.name());
-            return true;
+
+            return evt.key().equals("key");
         };
 
         // Subscribe to the cache events on all nodes where the cache is hosted.
@@ -43,6 +44,8 @@ public class IgniteEventsUnitTest extends TestApplication {
 
             @Override
             public boolean apply(UUID uuid, CacheEvent e) {
+
+                System.out.println(e.oldValue().toString().equals(e.newValue().toString()));
 
                 // process the event
                 System.out.println("process the event");
