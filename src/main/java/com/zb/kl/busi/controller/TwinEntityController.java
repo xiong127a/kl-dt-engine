@@ -22,6 +22,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -170,11 +171,13 @@ public class TwinEntityController {
 
     @ApiOperation(value = "根据孪生体code获取对应的实体",notes = "根据孪生体code获取对应的实体")
     @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "twinCodeList", value = "孪生体code列表", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "twinCodes", value = "孪生体code列表", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型", dataType = "String", required = true)
     })
-    @PostMapping(value = "/getEntityByTwinCodes")
-    public Response<List<DigitalTwinEntityVo>> getEntityByTwinCodes(@RequestBody List<String> twinCodeList, Integer entityType){
+    @GetMapping(value = "/getEntityByTwinCodes")
+    public Response<List<DigitalTwinEntityVo>> getEntityByTwinCodes(String twinCodes, Integer entityType){
+        String[] twinCodeArray = twinCodes.split(",");
+        List<String> twinCodeList = Arrays.asList(twinCodeArray);
         List<DigitalTwinEntityVo> list = entityService.getEntityByTwinCodes(twinCodeList, entityType);
         if(list == null){
             return Response.failure();
