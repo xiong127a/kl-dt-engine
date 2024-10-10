@@ -31,9 +31,9 @@ public class DigitalTwinApiController {
 
     /**
      * 执行孪生体实体服务接口
-     *
-     * path: /digitaltwinCode/serviceCode
-     *
+     * <p>
+     * path: /digitalTinCode/serviceCode
+     * <p>
      * {
      *     "entityCode": "demo_twin202405101016",
      *     "abilityCode" : "12771259453344"
@@ -64,9 +64,9 @@ public class DigitalTwinApiController {
 
     /**
      * 执行资源服务接口
-     *
+     * <p>
      * path: /ResourceName/serviceCode
-     *
+     * <p>
      * {}
      *
      * @param params
@@ -88,6 +88,31 @@ public class DigitalTwinApiController {
             log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
+        }
+    }
+
+    /**
+     * 执行数据源服务接口
+     *
+     * @param params
+     * @param datasourceInstanceId 数据源实例id
+     * @param serviceCode
+     * @return
+     */
+    @PostMapping("/dt/api/datasource/{DataSourceInstanceId}/Services/{serviceCode}")
+    public Object invokeDataSourceService(@RequestBody Map<String, Object> params, @PathVariable("DataSourceInstanceId") String datasourceInstanceId, @PathVariable("serviceCode") String serviceCode) {
+        try {
+            log.info("DataSourceInstanceId [{}] serviceCode [{}] invoke start", datasourceInstanceId, serviceCode);
+
+            Object result = digitalTwinApiService.invokeDatasourceService(params, datasourceInstanceId, serviceCode);
+
+            log.info("DigitalTwinApiController invokeDatasourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
+
+            return result;
+        } catch (JsonProcessingException e) {
+            log.error("DataSourceInstanceId [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", datasourceInstanceId, serviceCode, e.getMessage());
+
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute DataSourceInstanceId [%s] serviceCode [%s] Error. Error reason is [%s]", datasourceInstanceId, serviceCode, e.getMessage()))).toMap();
         }
     }
 }

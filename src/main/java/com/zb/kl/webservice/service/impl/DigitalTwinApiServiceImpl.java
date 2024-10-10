@@ -3,6 +3,7 @@ package com.zb.kl.webservice.service.impl;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -11,8 +12,10 @@ import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
+import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -167,9 +170,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            if(ENTITY_RESOURCE_SERVICE.equals(resourceName)){
+            if (ENTITY_RESOURCE_SERVICE.equals(resourceName)) {
                 Object twinCodeObj = params.get("twinCode");
-                if(twinCodeObj == null){
+                if (twinCodeObj == null) {
                     return Response.failure("Lack twinCode !");
                 }
                 String twinCode = twinCodeObj.toString();
@@ -182,9 +185,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 Integer entityType = Convert.toInt(params.get("entityType"));
                 String entityCode = params.get("entityCode").toString();
                 String abilityCode;
-                if(entityType == 3){
+                if (entityType == 3) {
                     abilityCode = Constant.PUBLIC_DOMAIN_CODE;
-                }else{
+                } else {
                     abilityCode = abilityCodeObj.toString();
                 }
                 ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
@@ -202,6 +205,43 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
         } finally {
             ThreadLocalUtil.clear();
+        }
+    }
+
+    @Override
+    public Object invokeDatasourceService(Map<String, Object> params, String datasourceInstanceId, String serviceCode) {
+        DigitalSystemManager systemManager = DigitalSystemManager.getInstance();
+
+        DigitalSystem<?> digitalSystem = systemManager.getEntity(datasourceInstanceId);
+        if (null == digitalSystem) {
+            log.error("DataSource [DataSourceInstanceId={}] cannot be null. Please init it first.", datasourceInstanceId);
+
+            throw CommonException.error(String.format("DataSource [DataSourceInstanceId=%s] cannot be null. Please init it first.", datasourceInstanceId));
+        }
+
+        KVCollection kvCollection = new KVCollection();
+        ServiceDefinition serviceDefinition = digitalSystem.getServiceDefinition(serviceCode);
+        List<FieldDefinition> parameters = serviceDefinition.getParameters();
+        for (FieldDefinition parameter : parameters) {
+            String parameterCode = parameter.getCode();
+
+            try {
+                kvCollection.put(parameterCode, DataType.convertToPrimitive(params.get(parameterCode), parameter.getDataType()));
+            } catch (Exception e) {
+                log.error("Assembly kvCollection parameter error", e);
+
+                throw CommonException.error(String.format("Assembly kvCollection parameter error [Reason=%s].", e.getMessage()));
+            }
+        }
+
+        try {
+            DataSet dataSet = digitalSystem.executeService(serviceCode, kvCollection);
+
+            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+        } catch (Exception e) {
+            log.error("Execute datasource[DatasourceInstanceId={}] service[ServiceCode={}] error", datasourceInstanceId, serviceCode);
+
+            throw CommonException.error(String.format("Execute datasource[DatasourceInstanceId=%s] service[ServiceCode=%s] error [Reason=%s].", datasourceInstanceId, serviceCode, e.getMessage()));
         }
     }
 

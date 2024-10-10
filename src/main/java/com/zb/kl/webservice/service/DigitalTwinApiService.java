@@ -29,4 +29,6 @@ public interface DigitalTwinApiService {
      * @return
      */
     Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode);
+
+    Object invokeDatasourceService(Map<String, Object> params, String datasourceInstanceId, String serviceCode);
 }

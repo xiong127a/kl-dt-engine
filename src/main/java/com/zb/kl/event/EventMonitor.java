@@ -75,13 +75,11 @@ public class EventMonitor {
 
             if (CollUtil.isNotEmpty(newValueMap)) {
                 for (Map.Entry<String, Object> newValueEntry : newValueMap.entrySet()) {
-                    String digitalSystemCode = newValueEntry.getKey();
+                    String digitalSystemInstanceId = newValueEntry.getKey();
                     Object digitalSystemConnParamObj = newValueEntry.getValue();
 
-                    String digitalSystemKey = dbAbilityCode + "#" + digitalSystemCode;
-
-                    if (digitalSystemCollection.containsKey(digitalSystemKey)) {
-                        DigitalSystem<?> digitalSystem = digitalSystemCollection.get(digitalSystemKey);
+                    if (digitalSystemCollection.containsKey(digitalSystemInstanceId)) {
+                        DigitalSystem<?> digitalSystem = digitalSystemCollection.get(digitalSystemInstanceId);
 
                         Map<String, Object> originDigitalSystemConnParam = digitalSystem.getDefinition().getDigitalSystemConnParam();
                         String originDigitalSystemConnParamStr;
@@ -95,9 +93,9 @@ public class EventMonitor {
 
                         if (!digitalSystemConnParamObj.toString().equals(originDigitalSystemConnParamStr)) {
                             DigitalSystem<?> digitalSystemInstance = digitalSystemCollection.initDigitalSystem(digitalSystemConnParamObj);
-                            digitalSystemCollection.put(digitalSystemKey, digitalSystemInstance);
+                            digitalSystemCollection.put(digitalSystemInstanceId, digitalSystemInstance);
 
-                            log.info("Digital system [systemCode={}] update completed.", digitalSystemKey);
+                            log.info("Digital system [InstanceId={}] update completed.", digitalSystemInstanceId);
                         }
                     }
                 }
@@ -114,12 +112,11 @@ public class EventMonitor {
 
             if (CollUtil.isNotEmpty(oldValueMap)) {
                 for (Map.Entry<String, Object> oldValueEntry : oldValueMap.entrySet()) {
-                    String digitalSystemCode = oldValueEntry.getKey();
+                    String digitalSystemInstanceId = oldValueEntry.getKey();
 
-                    String digitalSystemKey = dbAbilityCode + "#" + digitalSystemCode;
-                    digitalSystemCollection.remove(digitalSystemKey);
+                    digitalSystemCollection.remove(digitalSystemInstanceId);
 
-                    log.info("Digital system [systemCode={}] removed completed.", digitalSystemKey);
+                    log.info("Digital system [InstanceId={}] removed completed.", digitalSystemInstanceId);
                 }
             }
 
