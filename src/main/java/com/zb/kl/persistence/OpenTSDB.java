@@ -132,6 +132,7 @@ public class OpenTSDB implements TSDBPersistence {
     }
 
     private void queryAndSetResult(TSDBQueryDto tsdbQueryDto, DataSet dataSet) {
+        //组织请求参数
         String entityCode = tsdbQueryDto.getEntityCode();
         String entityPropCode = tsdbQueryDto.getEntityPropCode();
         long start = tsdbQueryDto.getStart();
@@ -174,6 +175,7 @@ public class OpenTSDB implements TSDBPersistence {
                 .msResolution(tsdbQueryDto.isMsResolution())
                 .queries(conditions).build();
 
+        //发送请求
         String responseStr;
         try {
             responseStr = HttpUtil.post(queryUrl, objectMapper.writeValueAsString(queryBody));
@@ -185,6 +187,7 @@ public class OpenTSDB implements TSDBPersistence {
                     entityCode, entityPropCode));
         }
 
+        //处理请求结果
         if (StrUtil.isNotBlank(responseStr)) {
             List<Map<String, Object>> responseList;
             try {
@@ -217,6 +220,8 @@ public class OpenTSDB implements TSDBPersistence {
 
             if (CollUtil.isNotEmpty(responseList)) {
                 /*
+                 * responseList
+                 *
                  * eg :
                  *    [
                  *     {
@@ -269,6 +274,8 @@ public class OpenTSDB implements TSDBPersistence {
                 /*
                  * before processing:
                  *
+                 * dpsCodeValues
+                 * eg:
                  * [
                  *    {
                  * 		"1724668612": {
