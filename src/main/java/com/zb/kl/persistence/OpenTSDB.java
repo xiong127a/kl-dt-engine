@@ -1,5 +1,6 @@
 package com.zb.kl.persistence;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
@@ -15,12 +16,14 @@ import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicLong;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
-import com.zb.kl.kldtppp.entity.dto.TSDBQueryDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBMultiAspectQueryDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -56,7 +59,7 @@ public class OpenTSDB implements TSDBPersistence {
     private ObjectMapper objectMapper;
 
     @Override
-    public boolean save(TSDBSaveDto tsdbSaveDto) {
+    public boolean save(TSDBSaveDto<?, ?> tsdbSaveDto) {
         String entityCode = tsdbSaveDto.getEntityCode();
         String entityPropCode = tsdbSaveDto.getEntityPropCode();
         String aspectAttrCode = tsdbSaveDto.getAspectAttrCode();
@@ -119,46 +122,237 @@ public class OpenTSDB implements TSDBPersistence {
     }
 
     @Override
-    public DataSet get(TSDBQueryDto tsdbQueryDto) {
+    public DataSet get(TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto) {
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
-        fieldDefinitions.addAll(tsdbQueryDto.getPropertyDefinitions());
+        fieldDefinitions.addAll(tsdbSingleAspectQueryDto.getPropertyDefinitions());
         fieldDefinitions.add(new FieldDefinition("timestamp", "timestamp", "timestamp", DataType.LONG));
 
         DataSet dataSet = new DataSet(new DataSchemaDefinition(fieldDefinitions));
 
-        queryAndSetResult(tsdbQueryDto, dataSet);
+        Map<String, Map<String, Object>> timestampMap = query(tsdbSingleAspectQueryDto);
+        if (null != timestampMap) {
+            KVCollectionList kvCollections = new KVCollectionList();
+            KVCollection kvCollection;
+            for (Map.Entry<String, Map<String, Object>> timestampEntry : timestampMap.entrySet()) {
+
+                kvCollection = new KVCollection();
+
+                kvCollection.put("timestamp", new BasicLong(Long.parseLong(timestampEntry.getKey())));
+
+                Map<String, PropertyDefinition> propertyDefinitionMap = tsdbSingleAspectQueryDto.getPropertyDefinitions().stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
+                for (Map.Entry<String, Object> codeValueEntry : timestampEntry.getValue().entrySet()) {
+
+                    String aspectAttrCode = codeValueEntry.getKey();
+                    PropertyDefinition aspectAttrDefinition = propertyDefinitionMap.get(aspectAttrCode);
+                    Object value = codeValueEntry.getValue();
+
+                    IBasicType iBasicType;
+                    try {
+                        iBasicType = DataType.convertToPrimitive(value, aspectAttrDefinition.getDataType());
+                    } catch (Exception e) {
+                        log.error("Value [{}] convertToPrimitive primitive type [{}] error.", aspectAttrCode, aspectAttrDefinition.getDataType(), e);
+
+                        throw CommonException.error(String.format("Value [%s] convertToPrimitive primitive type [%s] error.",
+                                aspectAttrCode, aspectAttrDefinition.getDataType()));
+                    }
+
+                    kvCollection.put(codeValueEntry.getKey(), iBasicType);
+                }
+
+                kvCollections.add(kvCollection);
+            }
+
+            dataSet.setData(kvCollections);
+        }
 
         return dataSet;
     }
 
-    private void queryAndSetResult(TSDBQueryDto tsdbQueryDto, DataSet dataSet) {
+    @Override
+    public DataSet get(TSDBMultiAspectQueryDto tsdbMultiAspectQueryDto) {
+        Map<String, Map<String, PropertyDefinition>> propCodesAapectFieldsMap = tsdbMultiAspectQueryDto.getPropCodesAapectFieldsMap();
+
+        Map<String, Map<String, Map<String, Object>>> propCodeTimestampMap = Maps.newHashMap();
+        List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
+        fieldDefinitions.add(new FieldDefinition("timestamp", "timestamp", "timestamp", DataType.LONG));
+        for (Map.Entry<String, Map<String, PropertyDefinition>> propCodesAapectFieldsEntry : propCodesAapectFieldsMap.entrySet()) {
+
+            String propCode = propCodesAapectFieldsEntry.getKey();
+            fieldDefinitions.add(new FieldDefinition(propCode, propCode, "AspectModel description", DataType.DATASET));
+
+            Map<String, PropertyDefinition> aspectFieldsDefinitionMap = propCodesAapectFieldsEntry.getValue();
+
+            TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto = BeanUtil.copyProperties(tsdbMultiAspectQueryDto, TSDBSingleAspectQueryDto.class);
+            tsdbSingleAspectQueryDto.setTwinPropCode(propCode);
+            tsdbSingleAspectQueryDto.setPropertyDefinitions(aspectFieldsDefinitionMap.values().stream().toList());
+
+            Map<String, Map<String, Object>> timestampMap = query(tsdbSingleAspectQueryDto);
+
+            if (null != timestampMap) {
+
+                /*
+                 * {
+                 * 	"super_power": {
+                 * 		"1724668612": {
+                 * 			"name": "andy",
+                 * 			"id": "1"
+                 * 		        } },
+                 * 	"king_power": {
+                 * 		"1724668612": {
+                 * 			"name": "andy",
+                 * 			"id": "1"
+                 * 		}
+                 * 	}
+                 * }
+                 */
+                propCodeTimestampMap.put(propCode, timestampMap);
+            }
+        }
+
+        DataSet dataSet = new DataSet(new DataSchemaDefinition(fieldDefinitions));
+
+        Map<String, Map<String, Map<String, Object>>> timestampMap = Maps.newHashMap();
+
+        for (Map.Entry<String, Map<String, Map<String, Object>>> propCodeTimestampEntry : propCodeTimestampMap.entrySet()) {
+
+            /* super_power */
+            String propCode = propCodeTimestampEntry.getKey();
+            /* {"1724668612":{"name":"andy","id":"1"}} */
+            Map<String, Map<String, Object>> timestampDataMap = propCodeTimestampEntry.getValue();
+            for (Map.Entry<String, Map<String, Object>> timestampDataEntry : timestampDataMap.entrySet()) {
+
+                /* 1724668612 */
+                String timestamp = timestampDataEntry.getKey();
+                /* {"name":"andy","id":"1"} */
+                Map<String, Object> dataMap = timestampDataEntry.getValue();
+
+                Map<String, Map<String, Object>> propCodeDataMap;
+                if (timestampMap.containsKey(timestamp)) {
+                    /* {"super_power":{"name":"andy","id":"1"}} */
+                    propCodeDataMap = timestampMap.get(timestamp);
+
+                    propCodeDataMap.put(propCode, dataMap);
+                    continue;
+                }
+
+                propCodeDataMap = Maps.newHashMap();
+                propCodeDataMap.put(propCode, dataMap);
+
+                /*
+                 * {
+                 * 	"1724668612": {
+                 * 		"super_power": {
+                 * 			"name": "andy",
+                 * 			"id": "1"
+                 * 		        },
+                 * 		"king_power": {
+                 * 			"name": "andy",
+                 * 			"id": "1"
+                 *        }   	}
+                 * }
+                 */
+                timestampMap.put(timestamp, propCodeDataMap);
+            }
+        }
+
+        KVCollectionList kvCollections = new KVCollectionList();
+        for (Map.Entry<String, Map<String, Map<String, Object>>> timestampEntry : timestampMap.entrySet()) {
+            /* 1724668612 */
+            String timestamp = timestampEntry.getKey();
+            /* {"super_power":{"name":"andy","id":"1"}} */
+            Map<String, Map<String, Object>> propCodeDataMap = timestampEntry.getValue();
+
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("timestamp", new BasicLong(Long.parseLong(timestamp)));
+
+            for (Map.Entry<String, Map<String, Object>> propCodeDataEntry : propCodeDataMap.entrySet()) {
+
+                /* super_power */
+                String propCode = propCodeDataEntry.getKey();
+                /* {"name":"andy","id":"1"} */
+                Map<String, Object> dataMap = propCodeDataEntry.getValue();
+
+                /* 构建最后结果集data中 super_power 的 schema和data数据 */
+                DataSet propCodeDataSet = new DataSet();
+                KVCollection propCodeData = new KVCollection();
+                Map<String, PropertyDefinition> aspectFieldsDefinitionMap = tsdbMultiAspectQueryDto.getPropCodesAapectFieldsMap().get(propCode);
+                /* 构建最后结果集data中 super_power 的 schema */
+                propCodeDataSet.setSchema(new DataSchemaDefinition(Lists.newArrayList(aspectFieldsDefinitionMap.values().stream().toList())));
+
+                for (Map.Entry<String, Object> dataEntry : dataMap.entrySet()) {
+                    String aspectFieldsCode = dataEntry.getKey();
+                    Object dataValue = dataEntry.getValue();
+
+                    IBasicType basicType;
+                    try {
+                        String dataType = aspectFieldsDefinitionMap.get(aspectFieldsCode).getDataType();
+                        basicType = DataType.convertToPrimitive(dataValue, dataType);
+                    } catch (Exception e) {
+                        log.error("DataValue[dataValue={}] convert to iBasicType[basicType={}] error", dataValue, dataEntry, e);
+
+                        throw CommonException.error(String.format("DataValue[DataValue=%s] convert to iBasicType[BasicType=%s] error[Reason=%s]", dataValue, dataEntry, e.getMessage()));
+                    }
+
+                    /* 构建最后结果集data中 super_power 的 data数据 */
+                    propCodeData.put(aspectFieldsCode, basicType);
+                }
+                /* 构建最后结果集data中的 super_power，将kvCollection添加到dataSet中 */
+                propCodeDataSet.addRow(propCodeData);
+
+                /* 将super_power添加到最终结果集的data中 */
+                kvCollection.put(propCode, new BasicDataSet(propCodeDataSet));
+            }
+
+            /* 最终结果集data是一个数组 */
+            kvCollections.add(kvCollection);
+        }
+
+        dataSet.setData(kvCollections);
+
+        return dataSet;
+    }
+
+    /**
+     *
+     * @param tsdbSingleAspectQueryDto
+     * @return
+     *          eg:
+     *            {
+     *               "1724668612":
+     *                          {
+     *                          "name": "andy",
+     *                           "id": "1"
+     *                          }
+     *             }
+     */
+    private Map<String, Map<String, Object>> query(TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto) {
         //组织请求参数
-        String entityCode = tsdbQueryDto.getEntityCode();
-        String entityPropCode = tsdbQueryDto.getEntityPropCode();
-        long start = tsdbQueryDto.getStart();
-        long end = tsdbQueryDto.getEnd();
+        String entityCode = tsdbSingleAspectQueryDto.getEntityCode();
+        String twinPropCode = tsdbSingleAspectQueryDto.getTwinPropCode();
+        long start = tsdbSingleAspectQueryDto.getStart();
+        long end = tsdbSingleAspectQueryDto.getEnd();
         List<QueryCondition> conditions = Lists.newArrayList();
-        List<PropertyDefinition> aspectAttrDefinitions = tsdbQueryDto.getPropertyDefinitions();
+        List<PropertyDefinition> aspectAttrDefinitions = tsdbSingleAspectQueryDto.getPropertyDefinitions();
         for (PropertyDefinition aspectAttrDefinition : aspectAttrDefinitions) {
 
             String aspectAttrCode = aspectAttrDefinition.getCode();
 
             QueryCondition queryCondition = QueryCondition.builder()
-                    .metric(String.format("%s#%s#%s", entityCode, entityPropCode, aspectAttrCode))
-                    .aggregator(tsdbQueryDto.getAggregator())
+                    .metric(String.format("%s#%s#%s", entityCode, twinPropCode, aspectAttrCode))
+                    .aggregator(tsdbSingleAspectQueryDto.getAggregator())
                     .build();
-            if (null != tsdbQueryDto.getInterval() && null != tsdbQueryDto.getAggregate() && null != tsdbQueryDto.getFillPolicy()) {
-                String downsample = String.format("%s-%s-%s", tsdbQueryDto.getInterval(), tsdbQueryDto.getAggregate(), tsdbQueryDto.getFillPolicy());
+            if (null != tsdbSingleAspectQueryDto.getInterval() && null != tsdbSingleAspectQueryDto.getAggregate() && null != tsdbSingleAspectQueryDto.getFillPolicy()) {
+                String downsample = String.format("%s-%s-%s", tsdbSingleAspectQueryDto.getInterval(), tsdbSingleAspectQueryDto.getAggregate(), tsdbSingleAspectQueryDto.getFillPolicy());
 
                 queryCondition.setDownsample(downsample);
             }
 
-            if (null != tsdbQueryDto.getType() && null != tsdbQueryDto.getTagk() && null != tsdbQueryDto.getFilter() && null != tsdbQueryDto.getGroupBy()) {
+            if (null != tsdbSingleAspectQueryDto.getType() && null != tsdbSingleAspectQueryDto.getTagk() && null != tsdbSingleAspectQueryDto.getFilter() && null != tsdbSingleAspectQueryDto.getGroupBy()) {
                 List<Filter> filters = Lists.newArrayList(Filter.builder()
-                        .type(tsdbQueryDto.getType())
-                        .tagk(tsdbQueryDto.getTagk())
-                        .filter(tsdbQueryDto.getFilter())
-                        .groupBy(tsdbQueryDto.getGroupBy())
+                        .type(tsdbSingleAspectQueryDto.getType())
+                        .tagk(tsdbSingleAspectQueryDto.getTagk())
+                        .filter(tsdbSingleAspectQueryDto.getFilter())
+                        .groupBy(tsdbSingleAspectQueryDto.getGroupBy())
                         .build());
 
                 queryCondition.setFilters(filters);
@@ -167,12 +361,11 @@ public class OpenTSDB implements TSDBPersistence {
             conditions.add(queryCondition);
         }
 
-        Map<String, PropertyDefinition> propertyDefinitionMap = aspectAttrDefinitions.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
         QueryBody queryBody = QueryBody.builder()
                 .start(start)
                 .end(end)
                 .showTSUIDs(true)
-                .msResolution(tsdbQueryDto.isMsResolution())
+                .msResolution(tsdbSingleAspectQueryDto.isMsResolution())
                 .queries(conditions).build();
 
         //发送请求
@@ -181,10 +374,10 @@ public class OpenTSDB implements TSDBPersistence {
             responseStr = HttpUtil.post(queryUrl, objectMapper.writeValueAsString(queryBody));
         } catch (JsonProcessingException e) {
             log.error("QueryBody serialize error. EntityCode [{}] entityPropCode [{}] serialize error",
-                    entityCode, entityPropCode, e);
+                    entityCode, twinPropCode, e);
 
             throw CommonException.error(String.format("QueryBody serialize error. EntityCode [%s] entityPropCode [%s] serialize error",
-                    entityCode, entityPropCode));
+                    entityCode, twinPropCode));
         }
 
         //处理请求结果
@@ -320,39 +513,11 @@ public class OpenTSDB implements TSDBPersistence {
                  * }
                  */
 
-                KVCollectionList kvCollections = new KVCollectionList();
-                KVCollection kvCollection;
-                for (Map.Entry<String, Map<String, Object>> timestampEntry : timestampMap.entrySet()) {
-
-                    kvCollection = new KVCollection();
-
-                    kvCollection.put("timestamp", new BasicLong(Long.parseLong(timestampEntry.getKey())));
-
-                    for (Map.Entry<String, Object> codeValueEntry : timestampEntry.getValue().entrySet()) {
-
-                        String aspectAttrCode = codeValueEntry.getKey();
-                        PropertyDefinition aspectAttrDefinition = propertyDefinitionMap.get(aspectAttrCode);
-                        Object value = codeValueEntry.getValue();
-
-                        IBasicType iBasicType;
-                        try {
-                            iBasicType = DataType.convertToPrimitive(value, aspectAttrDefinition.getDataType());
-                        } catch (Exception e) {
-                            log.error("Value [{}] convertToPrimitive primitive type [{}] error.", aspectAttrCode, aspectAttrDefinition.getDataType(), e);
-
-                            throw CommonException.error(String.format("Value [%s] convertToPrimitive primitive type [%s] error.",
-                                    aspectAttrCode, aspectAttrDefinition.getDataType()));
-                        }
-
-                        kvCollection.put(codeValueEntry.getKey(), iBasicType);
-                    }
-
-                    kvCollections.add(kvCollection);
-                }
-
-                dataSet.setData(kvCollections);
+                return timestampMap;
             }
         }
+
+        return null;
     }
 
     @NoArgsConstructor
