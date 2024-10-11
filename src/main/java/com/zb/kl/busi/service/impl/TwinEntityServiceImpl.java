@@ -247,6 +247,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             DigitalTwinEntity organization = digitalTwinEntityMapper.getById(twinEntity.getOrganizationId());
             if (organization != null) {
                 twinEntity.setOrganizationName(organization.getEntityName());
+                twinEntity.setOrganizationCode(organization.getEntityCode());
             }
         }
         return twinEntity;
