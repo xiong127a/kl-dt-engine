@@ -367,6 +367,41 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 根据一个实体code、多个孪生体关联code查询其所有关联的实体
+     * @param request
+     * @return
+     */
+    public Response getRelaEntitys(TwinEntityRelaDataQueryDto request) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            List<String> twinRelationCodeList = request.getTwinRelationCodeList();
+            for (String twinRelationCode : twinRelationCodeList) {
+                GraphRelationQuery graphRelationQuery = GraphRelationQuery.builder()
+                        .space(request.getAbilityCode())//能力中心code
+                        .edge("twin_entity_rela_" + request.getTwinCode() + "_" + twinRelationCode)//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
+                        .vid(request.getEntityCode())
+                        .build();
+                List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.getRelatedVertexInfo(graphRelationQuery), AttributeVo.class);
+                if (attributeVoList.isEmpty()) {
+                    return Response.failure();
+                }
+                for (AttributeVo attributeVo : attributeVoList) {
+                    List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                    for (AttributeVo.DataBean dataBean : dataBeanList) {
+                        List<String> row = dataBean.getRow();
+                        System.out.println(row);
+                        Map<String, Object> map = convertRowToMap(row);
+                        result.add(map);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(result);
+    }
+
+    /**
      * 将 List<String> 转换为 Map<String, Boolean>
      * 每个字符串作为键，值统一设置为 true
      *

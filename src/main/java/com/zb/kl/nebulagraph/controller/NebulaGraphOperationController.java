@@ -93,10 +93,18 @@ public class NebulaGraphOperationController {
     }
 
     @PostMapping("/getRelaEntityCode")
-    @ApiOperation("根据一个实体code查询其直接相关联的实体信息")
+    @ApiOperation("根据一个实体code、一个孪生体关联code查询其所有关联的实体")
     public Response getRelaEntityInfo(@RequestBody TwinEntityRelaDataQueryDto request) {
         request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.getRelaEntityInfo(request);
+    }
+
+
+    @PostMapping("/getRelaEntitys")
+    @ApiOperation("根据一个实体code、多个孪生体关联code查询其所有关联的实体")
+    public Response getRelaEntitys(@RequestBody TwinEntityRelaDataQueryDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        return nebulaGraphOperationService.getRelaEntitys(request);
     }
 
 }
