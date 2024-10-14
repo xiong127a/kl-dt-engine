@@ -12,7 +12,6 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.ModelRelation;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import com.zb.kl.kldtmetadata.metadata.*;
@@ -24,7 +23,6 @@ import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
-import com.zb.kl.kldtskeleton.mapper.TwinRelationMapper;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -59,9 +57,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Resource
     private NebulaGraphOperationService graphOperationService;
-
-    @Resource
-    private TwinRelationMapper twinRelationMapper;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -179,13 +174,13 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
      * @param digitalTwin
      */
     private void createTwinRelationEdgeDefinition(DigitalTwin digitalTwin) {
-        List<ModelRelation> relationList = twinRelationMapper.getRelationList(digitalTwin.getCode());
+        List<RelationshipDefinition> relationList = digitalTwin.getTwinningDefinition().getEntityReferences().getReferences();
         if (CollUtil.isNotEmpty(relationList)) {
 
-            for (ModelRelation twinRelation : relationList) {
+            for (RelationshipDefinition relationshipDefinition : relationList) {
                 TwinEntityRelaCreateDto entityRelaCreateDto = TwinEntityRelaCreateDto.builder()
                         .twinCode(digitalTwin.getCode())
-                        .twinRelationCode(twinRelation.getCode())
+                        .twinRelationCode(relationshipDefinition.getCode())
                         .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
                                 .entityRelaPropCode("relationCode")
                                 .entityRelaPropName("关联code")

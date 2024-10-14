@@ -26,7 +26,7 @@ public class CacheOperationController {
     /*************************************** STRING  START***************************************************/
     @ApiOperation(value = "addKStrVStrCache", notes = "添加String类型的缓存，value为String类型")
     @GetMapping(value = "/addKStrVStrCache")
-    public Response<Boolean> addKStrVStrCache(@RequestParam("key") String key, @RequestParam("value") String value) {
+    public Response<Boolean> addKStrVStrCache(@RequestParam("key") String key, @RequestBody String value) {
         igniteCacheAble.addValue(key, value);
         return Response.success();
     }

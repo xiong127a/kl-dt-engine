@@ -1,7 +1,6 @@
 package com.zb.kl.busi.controller;
 
 import cn.hutool.core.convert.Convert;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import io.swagger.annotations.ApiOperation;
@@ -26,15 +25,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/digitalTwin")
 public class TwinController {
-    private static final String ABILITY_CODE = "abilityCode";
-
-    private static final String TWIN_ID = "twinId";
-
-    private static final String PROCESS_CODE = "processCode";
-
     private final DigitalTwinService digitalTwinService;
-
-    private final ObjectMapper objectMapper;
 
     @RequestMapping("/create")
     @ApiOperation("创建孪生体")
