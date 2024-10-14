@@ -100,9 +100,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体表字段
             List<PropertyBean> propertyList = new ArrayList<>();
-            propertyList.add(new PropertyBean("entity_code", "string", "孪生体实体code", "NOT NULL", "NULL"));
-            propertyList.add(new PropertyBean("entity_name", "string", "孪生体实体名称", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("ability_code", "string", "能力中心code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
+            propertyList.add(new PropertyBean("entityName", "string", "孪生体实体名称", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
             List<TwinEntityPropertyDto> propertys = request.getPropertyList();
             //实体属性，动态生成
             for (TwinEntityPropertyDto property : propertys) {
@@ -143,9 +143,11 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<String> tagList = new ArrayList<>();
             //字段值
             List<Object> tagValueList = new ArrayList<>();
-            tagList.add("entity_code");
-            tagList.add("entity_name");
+            tagList.add("abilityCode");
+            tagValueList.add(request.getAbilityCode());
+            tagList.add("entityCode");
             tagValueList.add(request.getEntityCode());
+            tagList.add("entityName");
             tagValueList.add(request.getEntityName());
 
             for (TwinEntityPropertyDto property : propertyList) {
@@ -206,9 +208,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<PropertyBean> propertyList = new ArrayList<>();
             //关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
-            propertyList.add(new PropertyBean("twin_code", "string", "孪生体code", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("rela_twin_code", "string", "关联的孪生体code", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("ability_code", "string", "能力中心code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("twinCode", "string", "孪生体code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("relaTwinCode", "string", "关联的孪生体code", "NULL", "NULL"));
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 propertyList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropName(), "NULL", "NULL"));
             }
@@ -244,9 +246,11 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             //关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
-            edgeList.add("twin_code");
+            edgeList.add("abilityCode");
+            edgeValueList.add(request.getAbilityCode());
+            edgeList.add("twinCode");
             edgeValueList.add(request.getTwinCode());
-            edgeList.add("rela_twin_code");
+            edgeList.add("relaTwinCode");
             edgeValueList.add(request.getRelaTwinCode());
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
@@ -355,7 +359,6 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
                 for (AttributeVo.DataBean dataBean : dataBeanList) {
                     List<String> row = dataBean.getRow();
-                    System.out.println(row);
                     Map<String, Object> map = convertRowToMap(row);
                     result.add(map);
                 }
@@ -389,7 +392,6 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
                     for (AttributeVo.DataBean dataBean : dataBeanList) {
                         List<String> row = dataBean.getRow();
-                        System.out.println(row);
                         Map<String, Object> map = convertRowToMap(row);
                         result.add(map);
                     }
