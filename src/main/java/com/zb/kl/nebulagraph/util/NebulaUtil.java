@@ -929,7 +929,7 @@ public class NebulaUtil {
         String space = request.getSpace();
         String edge = request.getEdge();
         String vid = request.getVid();
-        String vertexTagsQuery = String.format("USE `%s`; MATCH (v)-[:%s]->(n) WHERE id(v) == '%s' RETURN properties(n)"
+        String vertexTagsQuery = String.format("USE `%s`; MATCH (v)-[e:%s]->(n) WHERE id(v) == '%s' RETURN properties(n),properties(e)"
                 , space, edge, vid);
         log.info("根据一个点查询其关联的所有点信息-gql语句:{}", vertexTagsQuery);
         return vertexTagsQuery;

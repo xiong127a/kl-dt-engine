@@ -99,7 +99,6 @@ public class NebulaGraphOperationController {
         return nebulaGraphOperationService.getRelaEntityInfo(request);
     }
 
-
     @PostMapping("/getRelaEntitys")
     @ApiOperation("根据一个实体code、多个孪生体关联code查询其所有关联的实体")
     public Response getRelaEntitys(@RequestBody TwinEntityRelaDataQueryDto request) {
