@@ -81,7 +81,7 @@ public class CacheOperationController {
         Object hashValue = igniteCacheAble.getHashValue(key, hashKey);
         return Response.success(hashValue);
     }
-    /************************************* HASH  END***************************************************/
+    /* ************************************ HASH  END***************************************************/
 
     /************************************* COMMON OPERATION START *******************************************/
     @ApiOperation(value = "getCache", notes = "根据key精确查询缓存")
