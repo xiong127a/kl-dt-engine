@@ -97,7 +97,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().createEntity(digitalTwin);
         digitalTwin.startDigitalTwin();
 
-        createTwinTagDefinition(twinningDefinition, aspectDefinitions, digitalTwin);
+        createTwinTagDefinition(digitalTwin);
         createTwinRelationEdgeDefinition(digitalTwin);
 
         log.info("Build digital twin [{}] completed.", digitalTwin.getCode());
@@ -145,6 +145,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
             preDigitalTwin.startDigitalTwin();
+            createTwinTagDefinition(preDigitalTwin);
             DigitalTwinManager.getInstance().replaceEntity(twinCode);
         }
     }
@@ -193,12 +194,14 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     /**
      * Create twin tag definition
-     * @param twinningDefinition
-     * @param aspectDefinitions
      * @param digitalTwin
      */
-    private void createTwinTagDefinition(TwinningDefinition twinningDefinition, List<AspectDefinition> aspectDefinitions, DigitalTwin digitalTwin) {
+    private void createTwinTagDefinition(DigitalTwin digitalTwin) {
         List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
+
+        List<AspectDefinition> aspectDefinitions = digitalTwin.getPropName2AspectCollection().values().stream()
+                .map(AspectModel::getAspectDefinition).toList();
+        TwinningDefinition twinningDefinition = digitalTwin.getTwinningDefinition();
         List<PropertyBindingDefinition> propertyBindings = twinningDefinition.getPropertyBindings();
         if (CollUtil.isNotEmpty(propertyBindings)) {
             for (PropertyBindingDefinition propertyBinding : propertyBindings) {

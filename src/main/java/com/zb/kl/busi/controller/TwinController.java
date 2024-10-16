@@ -104,5 +104,5 @@ public class TwinController {
             return Response.failure(String.format("Active digital twin failed, failed reason is [%s]", e.getMessage()));
         }
     }
-    /****更新结束****/
+    /* ***更新结束****/
 }
