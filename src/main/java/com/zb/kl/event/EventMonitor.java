@@ -54,7 +54,7 @@ public class EventMonitor {
      * <p>
      *  缓存数据格式：
      *      Hash 结构
-     * 	    key:digital:system:[abilityCode]
+     * 	    key:DIGITAL:SYSTEM:[abilityCode]
      * 	    hashKey:[instanceId]
      * 	    hashValue[实例参数]
      *
@@ -93,7 +93,7 @@ public class EventMonitor {
                         }
 
                         if (!digitalSystemConnParamObj.toString().equals(originDigitalSystemConnParamStr)) {
-                            DigitalSystem<?> digitalSystemInstance = digitalSystemCollection.initDigitalSystem(digitalSystemConnParamObj);
+                            DigitalSystem<?> digitalSystemInstance = digitalSystemCollection.initDigitalSystem(digitalSystemConnParamObj, null);
                             digitalSystemCollection.put(digitalSystemInstanceId, digitalSystemInstance);
 
                             log.info("Digital system [InstanceId={}] update completed.", digitalSystemInstanceId);
@@ -115,7 +115,10 @@ public class EventMonitor {
                 for (Map.Entry<String, Object> oldValueEntry : oldValueMap.entrySet()) {
                     String digitalSystemInstanceId = oldValueEntry.getKey();
 
-                    digitalSystemCollection.remove(digitalSystemInstanceId);
+                    DigitalSystem<?> digitalSystem = digitalSystemCollection.remove(digitalSystemInstanceId);
+                    if (null != digitalSystem) {
+                        digitalSystemCollection.removeInstanceHostCache(digitalSystemInstanceId);
+                    }
 
                     log.info("Digital system [InstanceId={}] removed completed.", digitalSystemInstanceId);
                 }

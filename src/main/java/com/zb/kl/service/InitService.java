@@ -55,9 +55,6 @@ public class InitService {
         //孪生体实体id
         igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_CODE);
 
-        //孪生体更新时刘成使用的数据
-        igniteCacheAble.delPrefix(Constant.DIGITAL_TWIN_UPDATE);
-
         //RedisUtil.delPrefix(Constant.DIGITAL_TWIN_ENTITY_PRE);
     }
 

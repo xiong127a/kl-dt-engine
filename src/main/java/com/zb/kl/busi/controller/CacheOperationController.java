@@ -79,6 +79,7 @@ public class CacheOperationController {
     @GetMapping(value = "/getHashValue")
     public Response<Object> getHashValue(@RequestParam("key") String key, @RequestParam("hashKey") String hashKey) {
         Object hashValue = igniteCacheAble.getHashValue(key, hashKey);
+
         return Response.success(hashValue);
     }
     /* ************************************ HASH  END***************************************************/
@@ -88,6 +89,20 @@ public class CacheOperationController {
     @GetMapping(value = "/getCache")
     public Response<Object> getCache(@RequestParam("key") String key) {
         Object value = igniteCacheAble.getObjValue(key);
+
+        if (value instanceof Map<?, ?> map) {
+            //TODO map value 为null时，返回数据为空
+            Map<String, Object> m = (Map<String, Object>) map;
+
+            for (Map.Entry<String, Object> entry : m.entrySet()) {
+                if (null == entry.getValue()) {
+                    entry.setValue("Placeholder mark");
+                }
+            }
+
+            return Response.success(m);
+        }
+
         return Response.success(value);
     }
 
@@ -97,7 +112,24 @@ public class CacheOperationController {
         Map<String, Object> result = Maps.newHashMap();
 
         for (String key : igniteCacheAble.scanKeys(keyPrefix)) {
-            result.put(key, igniteCacheAble.getObjValue(key));
+
+            Object value = igniteCacheAble.getObjValue(key);
+            if (value instanceof Map<?, ?> map) {
+                //TODO map value 为null时，返回数据为空
+                Map<String, Object> m = (Map<String, Object>) map;
+
+                for (Map.Entry<String, Object> entry : m.entrySet()) {
+                    if (null == entry.getValue()) {
+                        entry.setValue("Placeholder mark");
+                    }
+                }
+
+                result.put(key, m);
+
+                continue;
+            }
+
+            result.put(key, value);
         }
 
         return Response.success(result);
