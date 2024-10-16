@@ -105,7 +105,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             Map<String, Object> paramMap = new HashMap<>();
             if (CollUtil.isNotEmpty(allTextObjectList)) {
                 for (RuleTextObject ruleTextObject : allTextObjectList) {
-                    String abilityCode = digitalTwin.getAbilityCode();
+//                    String abilityCode = digitalTwin.getAbilityCode();`
                     String relationCode = ruleTextObject.getRelationCode();
                     String twinName = ruleTextObject.getTwinName();
                     String propertyName = ruleTextObject.getPropertyName();
