@@ -106,3 +106,5 @@ nebula:
     deleteTwinEntityRelaData: ${server.port}${server.servlet.context-path}/nebulaController/deleteTwinEntityRelaData
     #根据一个实体code查询其直接相关联的实体信息
     getRelaEntityCode: ${server.port}${server.servlet.context-path}/nebulaController/getRelaEntityCode
+    #根据多个实体code查询其直接相关联的实体信息
+    getRelaEntities: ${server.port}${server.servlet.context-path}/nebulaController/getRelaEntitys

@@ -185,7 +185,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
                                 .entityRelaPropCode("relationCode")
                                 .entityRelaPropName("关联code")
-                                .build())).build();
+                                .build(),
+                                TwinEntityRelaPropDto.builder()
+                                        .entityRelaPropCode("linkType")
+                                        .entityRelaPropName("关联类型")
+                                        .build())).build();
 
                 graphOperationService.createTwinEntityRela(entityRelaCreateDto);
             }
