@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Api(value = "ignite缓存操作", tags = "ignite缓存操作")
@@ -35,6 +36,13 @@ public class CacheOperationController {
     @GetMapping(value = "/addKStrVObjectCache")
     public Response<Boolean> addKStrVObjectCache(@RequestParam("key") String key, @RequestBody Object object) {
         igniteCacheAble.addObjValue(key, object);
+        return Response.success();
+    }
+
+    @ApiOperation(value = "addKStrVSetCache", notes = "添加String类型的缓存，value为Set类型")
+    @GetMapping(value = "/addKStrVSetCache")
+    public Response<Boolean> addKStrVSetCache(@RequestParam("key") String key, @RequestBody Set<String> set) {
+        igniteCacheAble.addObjValue(key, set);
         return Response.success();
     }
 
