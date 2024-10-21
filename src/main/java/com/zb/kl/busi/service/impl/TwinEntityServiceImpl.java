@@ -11,7 +11,9 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
 import com.zb.kl.model.DigitalTwinEntityVo;
@@ -28,10 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * @date 2024/8/1 10:07
@@ -123,6 +122,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     .build());*/
 
             digitalTwinEntityMapper.deleteById(id);
+
+            // 删除实体事件
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
+            if(digitalTwin != null){
+                digitalTwin.twinEntityLifeCycleEvent(twinEntity.getTwinCode(), twinEntity.getEntityCode(), "DESTROY");
+            }
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
 
@@ -226,6 +231,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
         }
         digitalTwinEntityMapper.deleteById(id);
+
+        // 删除实体事件
+        DigitalTwinEntity entity = list.stream().filter(v -> id.equals(v.getId())).findFirst().orElse(null);
+        if(entity != null){
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
+            if(digitalTwin != null){
+                digitalTwin.twinEntityLifeCycleEvent(entity.getTwinCode(), entity.getEntityCode(), "DESTROY");
+            }
+        }
+
         return true;
     }
 

@@ -6,9 +6,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
-import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
+import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -252,7 +250,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
 
         KVCollection kvCollection = new KVCollection();
+        DataSchemaDefinition ds = new DataSchemaDefinition();
         for (FieldDefinition fieldDefinition : fieldDefinitions) {
+            ds.addFieldDefinition(fieldDefinition);
             String param = fieldDefinition.getCode();
             Object value = params.get(param);
             if (null == value) {
@@ -279,12 +279,22 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         try {
             DataSet dataSet = digitalTwin.executeService(serviceCode, kvCollection);
 
+            serviceEvent(digitalTwin, ds, kvCollection, serviceCode, dataSet);
+
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage()))).toMap();
         }
+    }
+
+    public void serviceEvent(DigitalTwin twin, DataSchemaDefinition ds, KVCollection kvList, String serviceCode, DataSet dataSet){
+        // 触发事件
+        DataSet paramDS = new DataSet();
+        paramDS.setSchema(ds);
+        paramDS.addRow(kvList);
+        twin.twinEntityServiceEvent(twin.getCode(), serviceCode, paramDS, dataSet);
     }
 
 }
