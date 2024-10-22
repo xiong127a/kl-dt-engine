@@ -1,12 +1,14 @@
 package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -42,6 +44,8 @@ import java.util.Map;
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
 
+    private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
+
     private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
@@ -51,18 +55,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     @Override
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode) throws Exception {
-
-        Object abilityCodeObj = params.get("abilityCode");
-        if (ObjectUtil.isEmpty(abilityCodeObj)
-                || StringUtils.isBlank(twinCode)
-                || StringUtils.isBlank(serviceCode)) {
-
-            log.error("Lack abilityCode!");
-
-            return Response.failure("Lack abilityCode !");
-        }
-
-        String abilityCode = Convert.toStr(abilityCodeObj);
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -119,12 +111,22 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         }
 
+        Object abilityCodeObj = params.get("abilityCode");
+        if (null == abilityCodeObj && !ENTITY_RELATED_SERVICE.contains(serviceCode)) {
+            log.error("Execute twin service[serviceCode={}] lack abilityCode.", serviceCode);
+
+            return Response.failure(String.format("Execute twin service[serviceCode=%s] lack abilityCode.", serviceCode));
+        }
+
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .abilityCode(abilityCode)
                 .twinCode(twinCode)
                 .entityCode(entityCode)
                 .entityDataId(entityDataId)
                 .build());
+
+        if (null != abilityCodeObj) {
+            ThreadLocalUtil.setAbilityCode(Convert.toStr(abilityCodeObj));
+        }
 
         try {
             return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId);
@@ -289,7 +291,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
-    public void serviceEvent(DigitalTwin twin, DataSchemaDefinition ds, KVCollection kvList, String serviceCode, DataSet dataSet){
+    public void serviceEvent(DigitalTwin twin, DataSchemaDefinition ds, KVCollection kvList, String serviceCode, DataSet dataSet) {
         // 触发事件
         DataSet paramDS = new DataSet();
         paramDS.setSchema(ds);
