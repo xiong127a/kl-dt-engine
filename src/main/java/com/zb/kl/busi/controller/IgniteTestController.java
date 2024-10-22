@@ -87,6 +87,12 @@ public class IgniteTestController {
         return Response.success();
     }
 
+    @ApiOperation(value = "getStringCache", notes = "getStringCache")
+    @GetMapping(value = "/getStringCache/{key}")
+    public Response getStringCache(@PathVariable("key") String key) {
+        String value = igniteCacheAble.getString(key);
+        return Response.success(value);
+    }
     @ApiOperation(value = "getCache", notes = "getCache")
     @GetMapping(value = "/getCache/{key}")
     public Response getCache(@PathVariable("key") String key) {
@@ -119,6 +125,13 @@ public class IgniteTestController {
     @GetMapping(value = "/removeHashCache/{key}/{hashKey}")
     public Response removeHashCache(@PathVariable("key") String key, @PathVariable("hashKey") String hashKey) {
         Object value = igniteCacheAble.hashDel(key, hashKey);
+        return Response.success(value);
+    }
+
+    @ApiOperation(value = "removeSetCache", notes = "removeCache")
+    @GetMapping(value = "/removeSetCache/{key}/{value}")
+    public Response removeSetCache(@PathVariable("key") String key, @PathVariable("value") String value) {
+        igniteCacheAble.delSetValue(key, value);
         return Response.success(value);
     }
 
