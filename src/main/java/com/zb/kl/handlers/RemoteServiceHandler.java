@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- *  java服务处理器
+ *  孪生体在其他节点上时，构建RemoteDigitalTwin对象，调用RemoteServiceHandler的internalProcessService方法执行服务
  *
  * @author demo2
  * @since 2019-08-17
@@ -33,7 +33,6 @@ import java.util.Map;
 @NoArgsConstructor
 @Slf4j
 public class RemoteServiceHandler extends AbstractServiceHandler {
-    private static final String CODE = "code";
     private final ObjectMapper objectMapper = new ObjectMapper();
     private String serviceCode;
 
@@ -85,7 +84,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         });
 
         DataSet serviceResult = new DataSet();
-        if (Response.COMMON_SUCCESS == Convert.toInt(responseMap.get(CODE))) {
+        if (Response.COMMON_SUCCESS == Convert.toInt(responseMap.get("code"))) {
 
             Map<String, Object> data = (Map<String, Object>) responseMap.get("data");
             JSONObject jsonObject = new JSONObject();

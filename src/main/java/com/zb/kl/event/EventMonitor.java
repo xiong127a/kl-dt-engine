@@ -93,7 +93,7 @@ public class EventMonitor {
                         }
 
                         if (!digitalSystemConnParamObj.toString().equals(originDigitalSystemConnParamStr)) {
-                            DigitalSystem<?> digitalSystemInstance = digitalSystemCollection.initDigitalSystem(digitalSystemConnParamObj, null);
+                            DigitalSystem<?> digitalSystemInstance = digitalSystemCollection.initDigitalSystem(dbAbilityCode, digitalSystemConnParamObj, null);
                             digitalSystemCollection.put(digitalSystemInstanceId, digitalSystemInstance);
 
                             log.info("Digital system [InstanceId={}] update completed.", digitalSystemInstanceId);
@@ -108,7 +108,12 @@ public class EventMonitor {
         // Subscribe to the cache events on all nodes where the cache is hosted.
         events.remoteListen((uuid, event) -> {
             String dbAbilityCode = Convert.toStr(event.key()).replace(Constant.DIGITAL_SYSTEM, "");
-            Map<String, Object> oldValueMap = objectMapper.convertValue(event.oldValue(), new TypeReference<>() {
+
+            Object oldValue = event.oldValue();
+            if (null == oldValue) {
+                return true;
+            }
+            Map<String, Object> oldValueMap = objectMapper.convertValue(oldValue, new TypeReference<>() {
             });
 
             if (CollUtil.isNotEmpty(oldValueMap)) {
