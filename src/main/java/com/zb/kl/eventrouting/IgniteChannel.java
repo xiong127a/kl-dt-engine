@@ -51,6 +51,7 @@ public class IgniteChannel implements IEventChannel {
 
     private final Map<String, IgniteBiPredicate<UUID, Map<Object, Object>>> topicPredicateMap = Maps.newHashMap();
 
+    // discard 数字模型上的订阅逻辑废弃
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
         Map eventData = getDtEventMap(dtEvent);
@@ -78,6 +79,7 @@ public class IgniteChannel implements IEventChannel {
         assignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
     }
 
+    // discard 数字模型上的订阅逻辑废弃
     @Override
     public void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, String eventName, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException {
         String subscriberId = subscriber.generateSubscriberId(eventName);
@@ -98,6 +100,7 @@ public class IgniteChannel implements IEventChannel {
                 .igniteBiPredicate(igniteBiPredicate).build());
     }
 
+    // discard 数字模型上的订阅逻辑废弃
     @Override
     public void cancelSubscribe(SubscriberReference subscriber) throws StatusCodeException {
         List<String> subscriberIds = subscriber.generateSubscriberIds();

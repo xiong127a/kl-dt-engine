@@ -147,3 +147,5 @@ nebula:
   abilityCenterCode: kl_ability_center
   abilityCenterName: 能力中心_默认
 
+dolphin:
+  ip: localhost
