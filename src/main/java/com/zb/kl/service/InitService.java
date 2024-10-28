@@ -75,7 +75,7 @@ public class InitService {
      * 引擎重启后恢复创建的孪生体服务
      * key: DIGITAL:TWIN:【twinCode】
      * hashKey: ip
-     * value：
+     * value：status
      */
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");

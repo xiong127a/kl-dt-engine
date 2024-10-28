@@ -48,7 +48,7 @@ public class TwinController {
     }
 
     @ApiOperation("销毁孪生体")
-    @RequestMapping("/destroyDigitalTwin")
+    @RequestMapping("/destroy")
     public Response<Boolean> destroyDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         try {
             String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
