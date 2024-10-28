@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.zb.kl.busi.service.TwinEntityService;
@@ -31,6 +32,7 @@ import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @date 2024/8/1 10:07
@@ -178,15 +180,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (list.isEmpty()) {
             return new ArrayList<>();
         }
-        List<TwinEntityVo> voList = new ArrayList<>(list.size());
-        for (DigitalTwinEntity entity : list) {
-            TwinEntityVo vo = new TwinEntityVo();
-            vo.setId(entity.getId());
-            vo.setEntityCode(entity.getEntityCode());
-            vo.setEntityName(entity.getEntityName());
-            voList.add(vo);
-        }
-        return voList;
+        return getCollect(list);
     }
 
     @Override
@@ -274,15 +268,13 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (list.isEmpty()) {
             return new ArrayList<>();
         }
-        List<TwinBaseVo> voList = new ArrayList<>();
-        for (DigitalTwinEntity entity : list) {
+        return list.stream().map(entity -> {
             TwinBaseVo vo = new TwinBaseVo();
             vo.setTwinId(entity.getTwinId());
             vo.setTwinCode(entity.getTwinCode());
             vo.setTwinName(entity.getTwinName());
-            voList.add(vo);
-        }
-        return voList;
+            return vo;
+        }).collect(Collectors.toList());
     }
 
     @Override
@@ -309,6 +301,25 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         return entityVos;
     }
+
+    @Override
+    public List<TwinEntityVo> getAbilityAllEntity(String abilityCode) {
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAbilityAllEntity(abilityCode);
+        if(CollUtil.isEmpty(list)){
+            return null;
+        }
+        return getCollect(list);
+    }
+    private List<TwinEntityVo> getCollect(List<DigitalTwinEntity> list) {
+        return list.stream().map(entity -> {
+            TwinEntityVo vo = new TwinEntityVo();
+            vo.setId(entity.getId());
+            vo.setEntityCode(entity.getEntityCode());
+            vo.setEntityName(entity.getEntityName());
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
 
     public List<String> buildChileTree(String id, List<DigitalTwinEntity> list) {
         Set<String> idList = new HashSet<>();

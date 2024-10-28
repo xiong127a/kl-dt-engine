@@ -160,7 +160,7 @@
     <select id="countByCode" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_CODE = #{entityCode}
     </select>
-
+    
     <select id="countByName" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_NAME = #{entityName}
     </select>
@@ -178,6 +178,9 @@
         SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode}
     </select>
 
+    <select id="getAbilityAllEntity" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{entityCode}
+    </select>
 
     <select id="getEntityByTwinCodes" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select * from DIGITAL_TWIN_ENTITY

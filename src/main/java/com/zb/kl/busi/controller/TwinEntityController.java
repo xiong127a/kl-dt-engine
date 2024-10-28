@@ -184,4 +184,13 @@ public class TwinEntityController {
         }
         return Response.success(list);
     }
+
+    @ApiOperation(value = "获取领域下的所有实体",notes = "包括组织实体和元素实体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/getAbilityAllEntity")
+    public Response<List<TwinEntityVo>> getAbilityAllEntity(String abilityCode){
+        return Response.success(entityService.getAbilityAllEntity(abilityCode));
+    }
 }
