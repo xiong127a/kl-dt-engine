@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
@@ -102,7 +103,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         List<DataSchemaDefinition> dataSchemaDefinitions = objectMapper.convertValue(digitalTwinDefine.get("dataSchema"), new TypeReference<>() {
         });
 
-        aspectDefinitions.addAll(dataSchemaDefinitions);
+        for (DataSchemaDefinition dataSchemaDefinition : dataSchemaDefinitions) {
+            aspectDefinitions.add(BeanUtil.copyProperties(dataSchemaDefinition, AspectDefinition.class));
+        }
 
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
         digitalTwin.setAspectDefinitionMap(aspectDefinitions);
