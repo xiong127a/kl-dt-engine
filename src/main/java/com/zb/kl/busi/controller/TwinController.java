@@ -29,17 +29,17 @@ public class TwinController {
 
     @RequestMapping("/create")
     @ApiOperation("创建孪生体")
-    public Response<Object> createDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
+    public Response<Void> createDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         try {
             String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
 
-            log.info("Create digitalTwin [twinCode={}]", twinCode);
+            log.info("Create digital twin [twinCode={}] start...", twinCode);
 
-            Response<Object> result = digitalTwinService.createDigitalTwin(twinCode);
+            digitalTwinService.createDigitalTwin(twinCode);
 
-            log.info("Create digital twin completed");
+            log.info("Build digital twin [twinCode={}] completed.",twinCode);
 
-            return result;
+            return Response.success();
         } catch (Exception e) {
             log.error("Create digital twin error!", e);
 
@@ -49,15 +49,15 @@ public class TwinController {
 
     @ApiOperation("销毁孪生体")
     @RequestMapping("/destroy")
-    public Response<Boolean> destroyDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
+    public Response<Void> destroyDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         try {
             String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
 
-            log.info("Destroy twin code [{}] start...", twinCode);
+            log.info("Destroy digital twin [twinCode={}] start...", twinCode);
 
             digitalTwinService.destroyDigitalTwin(twinCode);
 
-            log.info("Destroy twin code [{}] completed.", twinCode);
+            log.info("Destroy digital twin [twinCode={}] completed.", twinCode);
 
             return Response.success();
         } catch (Exception e) {
@@ -65,21 +65,20 @@ public class TwinController {
 
             return Response.failure(String.format("Destroy digital twin error! Failed reason is [%s]", e.getMessage()));
         }
-
     }
 
     /****更新开始****/
     @RequestMapping("/preCreate")
     @ApiOperation("预创建孪生体")
-    public Response<String> preCreateDigitalTwin(@RequestBody List<String> twinCodes) {
+    public Response<Void> preCreateDigitalTwin(@RequestBody List<String> twinCodes) {
         try {
             log.info("Pre create digital twin [twinCodes={}] start...", twinCodes);
 
             digitalTwinService.preCreateDigitalTwin(twinCodes);
 
-            log.info("Prebuild digital twin completed.");
+            log.info("Pre build digital twins [twinCodes={}] completed.",twinCodes);
 
-            return Response.success("Prebuild digital twin completed.");
+            return Response.success();
         } catch (Exception e) {
             log.error("Prebuild digital twin error", e);
 
@@ -89,15 +88,15 @@ public class TwinController {
 
     @RequestMapping("/active")
     @ApiOperation("将更新管理器中的孪生体替换到线上孪生体管理器中")
-    public Response<Boolean> activeDigitalTwin(@RequestBody List<String> twinCodes) {
+    public Response<Void> activeDigitalTwin(@RequestBody List<String> twinCodes) {
         try {
             log.info("Active digital twin [twinCodes={}] start...", twinCodes);
 
             digitalTwinService.activeDigitalTwin(twinCodes);
 
-            log.info("Active digital twin completed.");
+            log.info("Active digital twin [twinCodes={}] completed.",twinCodes);
 
-            return Response.success("Active digital twin completed.");
+            return Response.success();
         } catch (Exception e) {
             log.error("Active prebuild digital twin error", e);
 

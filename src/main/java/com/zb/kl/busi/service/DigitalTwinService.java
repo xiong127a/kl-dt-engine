@@ -1,7 +1,5 @@
 package com.zb.kl.busi.service;
 
-import com.zb.kl.kldtcommons.utils.response.Response;
-
 import java.util.List;
 
 /**
@@ -16,7 +14,7 @@ public interface DigitalTwinService {
      * @return
      * @throws Exception
      */
-    Response<Object> createDigitalTwin(String twinCode) throws Exception;
+    void createDigitalTwin(String twinCode) throws Exception;
 
     /**
      * @param twinCode

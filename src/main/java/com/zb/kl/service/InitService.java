@@ -5,7 +5,6 @@ import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.NetUtil;
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
@@ -99,7 +98,7 @@ public class InitService {
                         log.info("初始化孪生体服务开始,url={},入参={}", url, JSON.toJSON(methodParam));
                         String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
                         System.out.println(resultStr);*/
-                        Response<Object> result = digitalTwinService.createDigitalTwin(twinCode);
+                        digitalTwinService.createDigitalTwin(twinCode);
                         log.info("孪生体{}服务恢复完成", twinCode);
                     }
                 }
