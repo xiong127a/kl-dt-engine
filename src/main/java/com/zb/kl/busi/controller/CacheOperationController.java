@@ -149,6 +149,21 @@ public class CacheOperationController {
         boolean value = igniteCacheAble.delKey(key);
         return Response.success(value);
     }
+
+    @ApiOperation(value = "dimRemoveCache", notes = "模糊匹配移除缓存")
+    @GetMapping(value = "/dimRemoveCache")
+    public Response<Boolean> dimRemoveCache(@RequestParam("keyPrefix") String keyPrefix) {
+        boolean flag = true;
+        for (String key : igniteCacheAble.scanKeys(keyPrefix)) {
+            boolean value = igniteCacheAble.delKey(key);
+
+            if (!value){
+                flag = false;
+            }
+        }
+
+        return Response.success(flag);
+    }
     /************************************* COMMON OPERATION END *******************************************/
 
 }

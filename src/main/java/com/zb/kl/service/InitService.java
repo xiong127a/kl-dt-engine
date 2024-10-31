@@ -103,7 +103,7 @@ public class InitService {
                     }
                 }
             } catch (Exception e) {
-                log.error("recoverDigitalService异常,e={}", e);
+                log.error("recoverDigitalService异常", e);
             }
         }
     }
