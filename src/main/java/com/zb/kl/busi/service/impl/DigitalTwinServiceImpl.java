@@ -57,7 +57,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     @Resource
     private NebulaGraphOperationService graphOperationService;
 
-    @Transactional(rollbackFor = Exception.class)
     @Override
     public Response<Object> createDigitalTwin(String twinCode) throws Exception {
         Object fullTwinDefinitionObj = igniteCacheAble.getString(twinCode);
