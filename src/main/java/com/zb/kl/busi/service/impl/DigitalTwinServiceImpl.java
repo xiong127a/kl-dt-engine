@@ -60,22 +60,29 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Override
     public void createDigitalTwin(String twinCode) throws Exception {
-        Object fullTwinDefinitionObj = igniteCacheAble.getString(twinCode);
+        String fullTwinDefinition = igniteCacheAble.getString(twinCode);
 
-        if (null == fullTwinDefinitionObj) {
+        if (null == fullTwinDefinition) {
             log.error("Twin Code [{}] definition cannot be blank", twinCode);
 
             throw CommonException.error(String.format("Twin Code [%s] definition cannot be blank", twinCode));
         }
 
         try {
-            Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
+            Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinition, new TypeReference<>() {
             });
 
             TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-            if (null != digitalTwin && !(digitalTwin instanceof RemoteDigitalTwin)) {
+            if (null != digitalTwin) {
+
+                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
+                    log.warn("The twin[twinCode={}] is created on node[ip={}].", twinCode, remoteDigitalTwin.getHostAddress());
+
+                    throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s].", twinCode, remoteDigitalTwin.getHostAddress()));
+                }
+
                 if (DigitalTwinStatus.DISABLE.getCode().equals(digitalTwin.getStatus())) {
                     //物理销毁
                     DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);

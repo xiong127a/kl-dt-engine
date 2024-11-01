@@ -114,9 +114,9 @@ ignite:
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite-local
     # session超时时间,ms
-    sessionTimeout: 30000
+    sessionTimeout: 3000000
     # 加入超时时间,ms
-    joinTimeout: 10000
+    joinTimeout: 1000000
   # 数据区域
   dataRegion:
     # 数据区域名称
