@@ -179,15 +179,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     public void activeDigitalTwin(List<String> twinCodes) {
         for (String twinCode : twinCodes) {
             try {
+                DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
+
                 DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
                 DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
                 createTwinTagDefinition(preDigitalTwin);
 
-                DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 DigitalTwinManager.getInstance().replaceEntity(twinCode);
-
-                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
             } catch (Exception e) {
 //                log.error("Digital twin[twinCode={}] active error.", twinCode, e);
 
