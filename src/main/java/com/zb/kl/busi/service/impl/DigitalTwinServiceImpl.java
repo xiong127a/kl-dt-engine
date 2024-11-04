@@ -138,7 +138,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 preBuildDigitalTwin(twinningDefinition, allAspectDefinitions);
             } catch (Exception e) {
-                log.error("Pre build digital twin[twinCode={}] error", twinCode, e);
+//                log.error("Pre build digital twin[twinCode={}] error", twinCode, e);
 
                 throw CommonException.error(String.format("Pre build digital twin[twinCode=%s] error", twinCode), e);
             }
@@ -189,9 +189,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
             } catch (Exception e) {
-                log.error("Digital twin[twinCode={}] active error.", twinCode, e);
+//                log.error("Digital twin[twinCode={}] active error.", twinCode, e);
 
-                throw new RuntimeException(e);
+                throw new RuntimeException(String.format("Digital twin[twinCode=%s] active error.", twinCode), e);
             }
         }
     }
