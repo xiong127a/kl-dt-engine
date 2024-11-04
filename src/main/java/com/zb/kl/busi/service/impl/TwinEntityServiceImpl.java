@@ -32,7 +32,10 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -115,6 +118,23 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             // 删除实体缓存
             deleteEntityCache(twinEntity);
+            if (null == twinEntity) {
+                log.error("This entity[id={}] does not exist in the database.", id);
+
+                throw CommonException.error(String.format("This entity[id=%s] does not exist in the database.", id));
+            }
+
+            String entityCode = twinEntity.getEntityCode();
+
+            //remove already created entityCode of cache
+            igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
+
+            //remove dbEntityCode mapping entityCode relation
+            igniteCacheAble.delKey(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+
+            //remove entityDataId of cache
+            igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
+                    ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
 
             //TODO :remove entity from graph
             /*graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
@@ -130,9 +150,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             // 删除实体事件
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
-            if(digitalTwin != null){
+            if (digitalTwin != null) {
                 digitalTwin.twinEntityLifeCycleEvent(twinEntity.getTwinCode(), twinEntity.getEntityCode(), "DESTROY");
             }
+
+            //TODO 实体删除事件应该在删除完以后触发，但因为abilityCode需要从db中获取，暂时先触发事件再作删除
+            digitalTwinEntityMapper.deleteById(id);
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
 
@@ -304,11 +327,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public List<DigitalTwinEntityVo> getEntityByTwinCodes(List<String> twinCodeList, int entityType) {
         List<DigitalTwinEntity> digitalTwinEntityList = digitalTwinEntityMapper.getEntityByTwinCodes(twinCodeList, entityType);
-        if(digitalTwinEntityList.isEmpty()){
+        if (digitalTwinEntityList.isEmpty()) {
             return null;
         }
         List<DigitalTwinEntityVo> entityVos = new ArrayList<>(digitalTwinEntityList.size());
-        for(DigitalTwinEntity entity : digitalTwinEntityList){
+        for (DigitalTwinEntity entity : digitalTwinEntityList) {
             DigitalTwinEntityVo vo = new DigitalTwinEntityVo();
             vo.setId(entity.getId());
             vo.setEntityCode(entity.getEntityCode());
@@ -324,11 +347,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public List<TwinEntityVo> getAbilityAllEntity(String abilityCode) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAbilityAllEntity(abilityCode);
-        if(CollUtil.isEmpty(list)){
+        if (CollUtil.isEmpty(list)) {
             return null;
         }
         return getCollect(list);
     }
+
     private List<TwinEntityVo> getCollect(List<DigitalTwinEntity> list) {
         return list.stream().map(entity -> {
             TwinEntityVo vo = new TwinEntityVo();

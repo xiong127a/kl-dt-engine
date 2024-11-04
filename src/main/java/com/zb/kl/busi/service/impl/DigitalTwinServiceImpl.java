@@ -12,15 +12,13 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityPropertyDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaCreateDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaPropDto;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
@@ -29,10 +27,12 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -58,44 +58,57 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     @Resource
     private NebulaGraphOperationService graphOperationService;
 
-    @Transactional(rollbackFor = Exception.class)
     @Override
-    public Response<Object> createDigitalTwin(String twinCode) throws Exception {
-        Object fullTwinDefinitionObj = igniteCacheAble.getString(twinCode);
+    public void createDigitalTwin(String twinCode) throws Exception {
+        String fullTwinDefinition = igniteCacheAble.getString(twinCode);
 
-        if (null == fullTwinDefinitionObj) {
+        if (null == fullTwinDefinition) {
             log.error("Twin Code [{}] definition cannot be blank", twinCode);
 
             throw CommonException.error(String.format("Twin Code [%s] definition cannot be blank", twinCode));
         }
 
-        Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
-        });
+        try {
+            Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinition, new TypeReference<>() {
+            });
 
-        TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+            TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if (null != digitalTwin && !(digitalTwin instanceof RemoteDigitalTwin)) {
-            log.info("Digital twin [{}] had existed.", twinCode);
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+            if (null != digitalTwin) {
 
-            return Response.success(String.format("Digital twin [%s] had existed.", twinCode));
+                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
+                    log.warn("The twin[twinCode={}] is created on node[ip={}].", twinCode, remoteDigitalTwin.getHostAddress());
+
+                    throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s].", twinCode, remoteDigitalTwin.getHostAddress()));
+                }
+
+                if (DigitalTwinStatus.DISABLE.getCode().equals(digitalTwin.getStatus())) {
+                    //物理销毁
+                    DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
+                } else {
+                    log.warn("Digital twin [{}] had existed.", twinCode);
+
+//                    throw CommonException.error(String.format("Digital twin [%s] had existed.", twinCode));
+                    return;
+                }
+            }
+
+            build(digitalTwinDefine, twinningDefinition);
+            igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
-
-        build(digitalTwinDefine, twinningDefinition);
-        igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
-
-        return Response.success(String.format("Build digital twin [%s] completed.", twinCode));
     }
 
     private void build(Map<String, Object> digitalTwinDefine, TwinningDefinition twinningDefinition) throws Exception {
-        List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<>() {
-        });
+        List<AspectDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
 
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
-        digitalTwin.setAspectDefinitionMap(aspectDefinitions);
+        digitalTwin.setAspectDefinitionMap(allAspectDefinitions);
         DigitalTwinManager.getInstance().initializeEntity(digitalTwin);
         DigitalTwinManager.getInstance().createEntity(digitalTwin);
-        digitalTwin.startDigitalTwin();
+        DigitalTwinManager.getInstance().startDigitalTwin(digitalTwin);
 
         createTwinTagDefinition(digitalTwin);
         createTwinRelationEdgeDefinition(digitalTwin);
@@ -105,7 +118,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void preCreateDigitalTwin(List<String> twinCodes) throws Exception {
+    public void preCreateDigitalTwin(List<String> twinCodes) {
         for (String twinCode : twinCodes) {
             Object fullTwinDefinitionObj = igniteCacheAble.getString(twinCode);
 
@@ -115,16 +128,44 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 throw CommonException.error(String.format("Twin code [%s] definition cannot be blank.", twinCode));
             }
 
-            Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
-            });
+            try {
+                Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
+                });
 
-            TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+                TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-            List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(digitalTwinDefine.get("aspect"), new TypeReference<>() {
-            });
+                List<AspectDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
 
-            preBuildDigitalTwin(twinningDefinition, aspectDefinitions);
+                preBuildDigitalTwin(twinningDefinition, allAspectDefinitions);
+            } catch (Exception e) {
+                log.error("Pre build digital twin[twinCode={}] error", twinCode, e);
+
+                throw CommonException.error(String.format("Pre build digital twin[twinCode=%s] error", twinCode), e);
+            }
         }
+    }
+
+    @NotNull
+    private List<AspectDefinition> getAspectDefinitions(Map<String, Object> digitalTwinDefine) {
+        List<AspectDefinition> allAspectDefinitions = new ArrayList<>();
+
+        Object aspectDefinitionObj = digitalTwinDefine.get("aspect");
+        if (null != aspectDefinitionObj) {
+            List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(aspectDefinitionObj, new TypeReference<>() {
+            });
+            allAspectDefinitions.addAll(aspectDefinitions);
+        }
+
+        Object dataSchemaDefinitionObj = digitalTwinDefine.get("dataSchema");
+        if (null != dataSchemaDefinitionObj) {
+            List<DataSchemaDefinition> dataSchemaDefinitions = objectMapper.convertValue(dataSchemaDefinitionObj, new TypeReference<>() {
+            });
+
+            for (DataSchemaDefinition dataSchemaDefinition : dataSchemaDefinitions) {
+                allAspectDefinitions.add(BeanUtil.copyProperties(dataSchemaDefinition, AspectDefinition.class));
+            }
+        }
+        return allAspectDefinitions;
     }
 
     private void preBuildDigitalTwin(TwinningDefinition twinningDefinition, List<AspectDefinition> aspectDefinitions) throws Exception {
@@ -134,19 +175,24 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().preCreateEntity(digitalTwin);
     }
 
-    @Transactional(rollbackFor = Exception.class)
     @Override
-    public void activeDigitalTwin(List<String> twinCodes) throws Exception {
+    public void activeDigitalTwin(List<String> twinCodes) {
         for (String twinCode : twinCodes) {
-            DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
+            try {
+                DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
+                DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
+                DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
+                createTwinTagDefinition(preDigitalTwin);
 
-            DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-            DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
+                DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+                DigitalTwinManager.getInstance().replaceEntity(twinCode);
 
-            DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
-            preDigitalTwin.startDigitalTwin();
-            createTwinTagDefinition(preDigitalTwin);
-            DigitalTwinManager.getInstance().replaceEntity(twinCode);
+                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
+            } catch (Exception e) {
+                log.error("Digital twin[twinCode={}] active error.", twinCode, e);
+
+                throw new RuntimeException(e);
+            }
         }
     }
 
@@ -183,9 +229,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         .twinCode(digitalTwin.getCode())
                         .twinRelationCode(relationshipDefinition.getCode())
                         .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
-                                .entityRelaPropCode("relationCode")
-                                .entityRelaPropName("关联code")
-                                .build(),
+                                        .entityRelaPropCode("relationCode")
+                                        .entityRelaPropName("关联code")
+                                        .build(),
                                 TwinEntityRelaPropDto.builder()
                                         .entityRelaPropCode("linkType")
                                         .entityRelaPropName("关联类型")
@@ -202,29 +248,20 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
      */
     private void createTwinTagDefinition(DigitalTwin digitalTwin) {
         List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
-
-        List<AspectDefinition> aspectDefinitions = digitalTwin.getPropName2AspectCollection().values().stream()
-                .map(AspectModel::getAspectDefinition).toList();
         TwinningDefinition twinningDefinition = digitalTwin.getTwinningDefinition();
         List<PropertyBindingDefinition> propertyBindings = twinningDefinition.getPropertyBindings();
-        if (CollUtil.isNotEmpty(propertyBindings)) {
-            for (PropertyBindingDefinition propertyBinding : propertyBindings) {
-                //Obtain twin property code
-                String twinPropertyCode = twinningDefinition.getProperties().stream()
-                        .filter(propertyDefinition -> propertyBinding.getId().equals(propertyDefinition.getId())).toList()
-                        .get(0).getCode();
 
-                //Obtain aspect definition
-                List<AspectDefinition> specialAspectDefinitions = aspectDefinitions.stream()
-                        .filter(definition -> propertyBinding.getAspectId().equals(definition.getId())).toList();
+        for (PropertyBindingDefinition propertyBinding : propertyBindings) {
 
-                //Obtain aspect properties
-                List<PropertyDefinition> aspectProperties = specialAspectDefinitions.get(0).getProperties();
-                for (PropertyDefinition aspectProperty : aspectProperties) {
+            String id = null != propertyBinding.getAspectId() ? propertyBinding.getAspectId() : propertyBinding.getDataSchemaId();
+            AspectDefinition aspectDefinition = digitalTwin.getAspectDefinitionMap(id);
+            List<PropertyDefinition> properties = aspectDefinition.getProperties();
 
+            if (null != properties) {
+                for (PropertyDefinition propertyDefinition : properties) {
                     propertyList.add(TwinEntityPropertyDto.builder()
-                            .propertyCode(twinPropertyCode + "·" + aspectProperty.getCode())
-                            .propertyName(aspectProperty.getName()).build());
+                            .propertyCode(propertyBinding.getCode() + "·" + propertyDefinition.getCode())
+                            .propertyName(propertyDefinition.getName()).build());
                 }
             }
         }
@@ -246,40 +283,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 .twinCode(digitalTwin.getCode()).build());
     }
 
-    private void buildDigitalSystem(List<DigitalSystemDefinition> digitalSystemDefinitions) throws Exception {
-        for (DigitalSystemDefinition systemDefinition : digitalSystemDefinitions) {
-            Map<String, Object> digitalSystemConnParam = systemDefinition.getDigitalSystemConnParam();
-
-            Object id = digitalSystemConnParam.get("id");
-            Object dbType = digitalSystemConnParam.get("dbType");
-            Object connectionParams = digitalSystemConnParam.get("connectionParams");
-
-            if (null == id || null == dbType || null == connectionParams) {
-                log.error("Digital system definition Lack id or dbType or connectionParams !");
-
-                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR,
-                        String.format("Digital system definition lack necessary params! id = [%s] dbType = [%s] connectionParams = [%s]", id, dbType, connectionParams));
-            }
-
-            if (DigitalSystemManager.getInstance().hasEntity(Convert.toStr(id))) {
-                log.warn("DigitalSystemManager already had this digitalSystem, digital system id is [{}]", id);
-
-                continue;
-            }
-
-            DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(dbType));
-            //这里要每次生成新的DigitalSystemDefinition对象，否则后面会覆盖前面的数字系统连接
-            DigitalSystemDefinition definition = new DigitalSystemDefinition();
-            BeanUtil.copyProperties(digitalSystemDefinition, definition);
-
-            definition.setDigitalSystemConnParam(systemDefinition.getDigitalSystemConnParam());
-            DigitalSystem digitalSystem = DigitalSystemManager.getInstance().fromDocument(definition);
-
-            DigitalSystemManager.getInstance().initializeEntity(digitalSystem);
-            DigitalSystemManager.getInstance().createEntity(digitalSystem);
-        }
-    }
-
     @Override
     public void destroyDigitalTwin(String twinCode) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
@@ -290,8 +293,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     String.format("Digital twin [twinCode=%s] no exist.", twinCode));
         }
 
-        DigitalTwinManager.getInstance().deleteEntity(twinCode);
-        DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
-        igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
+        //更新孪生体状态
+        DigitalTwinManager.getInstance().stopDigitalTwin(digitalTwin);
+
+        //销毁孪生体，做成改变孪生体状态，逻辑删除
+        //DigitalTwinManager.getInstance().deleteEntity(twinCode);
+        //DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
+        //igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
     }
 }
