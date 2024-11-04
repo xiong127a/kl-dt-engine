@@ -116,25 +116,20 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         try {
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
 
-            // 删除实体缓存
-            deleteEntityCache(twinEntity);
             if (null == twinEntity) {
                 log.error("This entity[id={}] does not exist in the database.", id);
 
                 throw CommonException.error(String.format("This entity[id=%s] does not exist in the database.", id));
             }
 
-            String entityCode = twinEntity.getEntityCode();
+            // 删除实体事件
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
+            if (digitalTwin != null) {
+                digitalTwin.twinEntityLifeCycleEvent(twinEntity.getTwinCode(), twinEntity.getEntityCode(), "DESTROY");
+            }
 
-            //remove already created entityCode of cache
-            igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
-
-            //remove dbEntityCode mapping entityCode relation
-            igniteCacheAble.delKey(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
-
-            //remove entityDataId of cache
-            igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
-                    ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
+            // 删除实体缓存
+            deleteEntityCache(twinEntity);
 
             //TODO :remove entity from graph
             /*graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
@@ -145,15 +140,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             if(StrUtil.isNotEmpty(twinEntity.getAbilityCode()) && StrUtil.isNotEmpty(twinEntity.getOrganizationId())){
                 relationMapper.deleteEntityRelation(twinEntity.getEntityCode(), twinEntity.getAbilityCode(), twinEntity.getOrganizationId());
             }
-
-            digitalTwinEntityMapper.deleteById(id);
-
-            // 删除实体事件
-            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
-            if (digitalTwin != null) {
-                digitalTwin.twinEntityLifeCycleEvent(twinEntity.getTwinCode(), twinEntity.getEntityCode(), "DESTROY");
-            }
-
             //TODO 实体删除事件应该在删除完以后触发，但因为abilityCode需要从db中获取，暂时先触发事件再作删除
             digitalTwinEntityMapper.deleteById(id);
         } catch (Exception e) {
@@ -265,16 +251,18 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         // 删除实体事件
         DigitalTwinEntity entity = list.stream().filter(v -> id.equals(v.getId())).findFirst().orElse(null);
         if(entity != null){
-            digitalTwinEntityMapper.deleteById(id);
-            // 删除实体缓存
-            deleteEntityCache(entity);
-            // 删除关联关系
-            relationMapper.deleteEntityRelation(entity.getEntityCode(), entity.getAbilityCode(), entity.getOrganizationId());
 
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if(digitalTwin != null){
                 digitalTwin.twinEntityLifeCycleEvent(entity.getTwinCode(), entity.getEntityCode(), "DESTROY");
             }
+
+            // 删除实体缓存
+            deleteEntityCache(entity);
+            // 删除关联关系
+            relationMapper.deleteEntityRelation(entity.getEntityCode(), entity.getAbilityCode(), entity.getOrganizationId());
+            // 删除具体实体
+            digitalTwinEntityMapper.deleteById(id);
         }
 
         return true;

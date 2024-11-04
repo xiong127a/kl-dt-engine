@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.IgniteTestService;
+import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
@@ -33,6 +34,9 @@ public class IgniteTestController {
     private IgniteCacheAble igniteCacheAble;
     @Resource
     private ObjectMapper objectMapper;
+
+    @Resource
+    private TwinEntityService twinEntityService;
 
     @GetMapping(value = "/testDigitalTwinEntity")
     public Response testDigitalTwinEntity() {
@@ -142,5 +146,22 @@ public class IgniteTestController {
         return Response.success(idList);
     }
 
-
+    @GetMapping(value = "/removeEntityCache")
+    public void removeEntityCache() {
+        List<DigitalTwinEntity> list = twinEntityService.getDigitalTwinEntityList(null);
+        if(list == null || list.isEmpty()){
+            return ;
+        }
+        for (DigitalTwinEntity entity : list) {
+            if(entity.getEntityType() == 3){
+                continue;
+            }
+            if(entity.getEntityType() == 2){
+                twinEntityService.deleteById(entity.getId());
+            }
+            if(entity.getEntityType() == 1){
+                twinEntityService.deleteOrganization(entity.getAbilityCode(), entity.getId());
+            }
+        }
+    }
 }
