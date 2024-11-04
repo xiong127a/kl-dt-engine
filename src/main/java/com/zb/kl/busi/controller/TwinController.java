@@ -30,29 +30,27 @@ public class TwinController {
     @RequestMapping("/create")
     @ApiOperation("创建孪生体")
     public Response<Void> createDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
+        String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
         try {
-            String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
-
             log.info("Create digital twin [twinCode={}] start...", twinCode);
 
             digitalTwinService.createDigitalTwin(twinCode);
 
-            log.info("Build digital twin [twinCode={}] completed.",twinCode);
+            log.info("Build digital twin [twinCode={}] completed.", twinCode);
 
             return Response.success();
         } catch (Exception e) {
-            log.error("Create digital twin error!", e);
+            log.error("Create digital twin[twinCode={}] error!", twinCode, e);
 
-            return Response.failure(String.format("Create digital twin error! Failed reason is [%s]", e.getMessage()));
+            return Response.failure(String.format("Create digital twin[twinCode=%s] error! Failed reason is [%s]", twinCode, e.getMessage()));
         }
     }
 
     @ApiOperation("销毁孪生体")
     @RequestMapping("/destroy")
     public Response<Void> destroyDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
+        String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
         try {
-            String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
-
             log.info("Destroy digital twin [twinCode={}] start...", twinCode);
 
             digitalTwinService.destroyDigitalTwin(twinCode);
@@ -61,9 +59,9 @@ public class TwinController {
 
             return Response.success();
         } catch (Exception e) {
-            log.error("Destroy digital twin error!", e);
+            log.error("Destroy digital twin[twinCode={}] error!", twinCode, e);
 
-            return Response.failure(String.format("Destroy digital twin error! Failed reason is [%s]", e.getMessage()));
+            return Response.failure(String.format("Destroy digital twin[twinCode=%s] error! Failed reason is [%s]", twinCode, e.getMessage()));
         }
     }
 
@@ -76,7 +74,7 @@ public class TwinController {
 
             digitalTwinService.preCreateDigitalTwin(twinCodes);
 
-            log.info("Pre build digital twins [twinCodes={}] completed.",twinCodes);
+            log.info("Pre build digital twins [twinCodes={}] completed.", twinCodes);
 
             return Response.success();
         } catch (Exception e) {
@@ -94,7 +92,7 @@ public class TwinController {
 
             digitalTwinService.activeDigitalTwin(twinCodes);
 
-            log.info("Active digital twin [twinCodes={}] completed.",twinCodes);
+            log.info("Active digital twin [twinCodes={}] completed.", twinCodes);
 
             return Response.success();
         } catch (Exception e) {

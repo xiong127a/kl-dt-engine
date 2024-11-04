@@ -89,7 +89,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 } else {
                     log.warn("Digital twin [{}] had existed.", twinCode);
 
-                    throw CommonException.error(String.format("Digital twin [%s] had existed.", twinCode));
+//                    throw CommonException.error(String.format("Digital twin [%s] had existed.", twinCode));
+                    return;
                 }
             }
 
