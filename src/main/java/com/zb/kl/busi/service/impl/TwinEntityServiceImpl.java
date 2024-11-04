@@ -14,6 +14,7 @@ import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
@@ -46,6 +47,8 @@ import java.util.stream.Collectors;
 public class TwinEntityServiceImpl implements TwinEntityService {
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
+    @Resource
+    private DigitalTwinEntityRelationMapper relationMapper;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -71,7 +74,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
-        List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
+        long total;
+        List<DigitalTwinEntity> twinEntities;
+        if(twinEntityQuery.getEntityType() == 3){
+            twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
+            total = digitalTwinEntityMapper.total(twinEntity);
+        }else{
+            twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, (pageNo - 1) * pageSize, pageSize);
+            total = digitalTwinEntityMapper.entityRelationCount(twinEntity);
+        }
         for (DigitalTwinEntity entity : twinEntities) {
             // 获取组织名称
             if (StrUtil.isNotEmpty(entity.getOrganizationId())) {
@@ -81,10 +92,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 }
             }
         }
-        long total = digitalTwinEntityMapper.total(twinEntity);
-        long totalPage = BigDecimal.valueOf(total)
-                .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP)
-                .longValue();
+        long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
         return PageInfo.page(twinEntities, total, totalPage, pageNo, pageSize);
     }
@@ -105,23 +113,18 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         try {
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
 
-            String entityCode = twinEntity.getEntityCode();
-
-            //remove already created entityCode of cache
-            igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
-
-            //remove dbEntityCode mapping entityCode relation
-            igniteCacheAble.delKey(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
-
-            //remove entityDataId of cache
-            igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
-                    ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
+            // 删除实体缓存
+            deleteEntityCache(twinEntity);
 
             //TODO :remove entity from graph
             /*graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
                     .abilityCode(abilityCenterCode)
                     .twinCode(twinEntity.getEntityCode())
                     .build());*/
+
+            if(StrUtil.isNotEmpty(twinEntity.getAbilityCode()) && StrUtil.isNotEmpty(twinEntity.getOrganizationId())){
+                relationMapper.deleteEntityRelation(twinEntity.getEntityCode(), twinEntity.getAbilityCode(), twinEntity.getOrganizationId());
+            }
 
             digitalTwinEntityMapper.deleteById(id);
 
@@ -135,6 +138,18 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             throw CommonException.error("Delete twin entity error.", e);
         }
+    }
+
+    public void deleteEntityCache(DigitalTwinEntity twinEntity) {
+        //remove already created entityCode of cache
+        igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, twinEntity.getEntityCode());
+
+        //remove dbEntityCode mapping entityCode relation
+        igniteCacheAble.delKey(Constant.RELATION_ENTITY_MAPPING_PRE + twinEntity.getEntityCode());
+
+        //remove entityDataId of cache
+        igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
+                ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
     }
 
 
@@ -214,7 +229,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public Boolean deleteOrganization(String abilityCode, String id) {
-        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, null);
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityRelationByEntityType(abilityCode, 1, null);
         if (list.isEmpty()) {
             return false;
         }
@@ -224,11 +239,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 return false;
             }
         }
-        digitalTwinEntityMapper.deleteById(id);
-
         // 删除实体事件
         DigitalTwinEntity entity = list.stream().filter(v -> id.equals(v.getId())).findFirst().orElse(null);
         if(entity != null){
+            digitalTwinEntityMapper.deleteById(id);
+            // 删除实体缓存
+            deleteEntityCache(entity);
+            // 删除关联关系
+            relationMapper.deleteEntityRelation(entity.getEntityCode(), entity.getAbilityCode(), entity.getOrganizationId());
+
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if(digitalTwin != null){
                 digitalTwin.twinEntityLifeCycleEvent(entity.getTwinCode(), entity.getEntityCode(), "DESTROY");

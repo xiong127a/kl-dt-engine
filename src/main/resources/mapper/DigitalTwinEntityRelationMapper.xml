@@ -38,4 +38,14 @@
         </if>
     </select>
 
+    <delete id="deleteEntityRelation">
+        delete from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode}
+        <if test="null != abilityCode and '' != abilityCode">
+            and ABILITY_CODE = #{abilityCode}
+        </if>
+        <if test="null != organizationId and '' != organizationId">
+            and ORGANIZATION_ID = #{organizationId}
+        </if>
+    </delete>
+
 </mapper>
