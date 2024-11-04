@@ -18,7 +18,7 @@ public class JavaServiceHandler extends AbstractServiceHandler {
 
     //TODO
 //    private final Class providerClazz;
-    private Class providerClazz;
+    private Class<?> providerClazz;
 
     private JavaProcessor processor;
 
@@ -38,7 +38,8 @@ public class JavaServiceHandler extends AbstractServiceHandler {
     @Override
     protected void initializeHandler() {
         try {
-            JavaProcessor instance = Class.forName("com.zb.kl.handlers.JavaProcessorImpl").asSubclass(JavaProcessor.class).newInstance();
+            JavaProcessor instance = Class.forName("com.zb.kl.handlers.JavaProcessorImpl").asSubclass(JavaProcessor.class)
+                    .getDeclaredConstructor().newInstance();
             processor = instance.getInstance(providerClazz, getServiceDefinition());
 
         } catch (Exception e) {

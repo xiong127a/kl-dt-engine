@@ -1,9 +1,6 @@
 package com.zb.kl.handlers;
 
-import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
-import com.zb.kl.kldtskeleton.managers.DigitalThreadManager;
-import com.zb.kl.kldtskeleton.managers.ResourceManager;
-import com.zb.kl.kldtskeleton.managers.ScriptFunctionLibraryManager;
+import com.zb.kl.kldtskeleton.managers.*;
 import com.zb.kl.kldtskeleton.skeleton.ScriptFunctionLibrary;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
@@ -22,6 +19,7 @@ public final class JavaScriptScopeBuilder {
     private static final String RESOURCES = "Resources";
     private static final String DATA_SOURCES = "DataSources";
     private static final String DIGITAL_THREADS = "DigitalThreads";
+    private static final String DIGITAL_TWINS = "DigitalTwins";
     private static ScriptableObject expandedScope;
 
     private JavaScriptScopeBuilder() {
@@ -61,6 +59,9 @@ public final class JavaScriptScopeBuilder {
 
         ScriptableObject.putProperty(expandedScope, DIGITAL_THREADS,
                 Context.javaToJS(DigitalThreadManager.getInstance().getEntityCollection(), expandedScope));
+
+        ScriptableObject.putProperty(expandedScope, DIGITAL_TWINS,
+                Context.javaToJS(DigitalTwinManager.getInstance().getEntityCollection(), expandedScope));
 
         for (ScriptFunctionLibrary funcLib : ScriptFunctionLibraryManager.getInstance().getEntityCollection().values()) {
 
