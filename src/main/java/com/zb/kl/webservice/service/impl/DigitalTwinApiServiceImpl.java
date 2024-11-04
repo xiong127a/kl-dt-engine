@@ -182,7 +182,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
                 }
                 Object abilityCodeObj = params.get("abilityCode");
-                Integer entityType = Convert.toInt(params.get("entityType"));
+                Integer entityType = Convert.toInt(params.get("entityType"), 0);
                 String entityCode = params.get("entityCode").toString();
                 String abilityCode;
                 if (entityType == 3) {

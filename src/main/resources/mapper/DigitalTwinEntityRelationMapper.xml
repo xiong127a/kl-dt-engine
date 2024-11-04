@@ -17,7 +17,7 @@
         <if test="null != organizationId and '' != organizationId">
             , ORGANIZATION_ID = #{organizationId}
         </if>
-        <if test="null != updateTime and '' != updateTime">
+        <if test="null != updateTime">
             , UPDATE_TIME = #{updateTime}
         </if>
         where ID = #{id}
