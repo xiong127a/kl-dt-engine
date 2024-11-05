@@ -298,13 +298,22 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (list.isEmpty()) {
             return new ArrayList<>();
         }
-        return list.stream().map(entity -> {
+
+        Set<String> codeList = new HashSet<>();
+        List<TwinBaseVo> listVo = new ArrayList<>();
+        for(DigitalTwinEntity entity : list){
+            if(codeList.contains(entity.getTwinCode())){
+                continue;
+            }
             TwinBaseVo vo = new TwinBaseVo();
             vo.setTwinId(entity.getTwinId());
             vo.setTwinCode(entity.getTwinCode());
             vo.setTwinName(entity.getTwinName());
-            return vo;
-        }).collect(Collectors.toList());
+            codeList.add(entity.getTwinCode());
+            listVo.add(vo);
+        }
+
+        return listVo;
     }
 
     @Override
