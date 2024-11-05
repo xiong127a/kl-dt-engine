@@ -347,6 +347,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             vo.setId(entity.getId());
             vo.setEntityCode(entity.getEntityCode());
             vo.setEntityName(entity.getEntityName());
+            vo.setTwinId(entity.getTwinId());
+            vo.setTwinCode(entity.getTwinCode());
             return vo;
         }).collect(Collectors.toList());
     }

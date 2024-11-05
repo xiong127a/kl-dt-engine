@@ -12,6 +12,8 @@ import lombok.Setter;
 @Setter
 public class TwinEntityVo {
     private String id;
+    private String twinId;
+    private String twinCode;
     private String entityCode;
     private String entityName;
 
