@@ -39,6 +39,9 @@ minio:
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
   bucketName: digital-twin-uat
+  objectStorageBucketName: digital-twin-uat
+
+download_url: http://192.168.1.88:9999/kl-dt-models/ability/imageUrl/
 
 # 数字线程相关
 digitaltwin:
@@ -78,3 +81,22 @@ ignite:
     maxSize: 2147483648
     # 设置是否持久化到磁盘
     persistenceEnabled: true
+
+persistence:
+  openTSDB:
+    url:
+      put: http://192.168.1.89:4242/api/put
+      query: http://192.168.1.89:4242/api/query
+# Nebula Graph图数据库
+nebula:
+  userName: root
+  password: nebula
+  #hostAddresses[0]: 192.168.1.88:9669
+  hostAddresses: 192.168.1.88:9669,192.168.1.89:9669,192.168.1.90:9669
+  minConnsSize: 5
+  maxConnSize: 10
+  timeout: 300000
+  idleTime: 180000
+  # 能力中心code，固定的一个
+  abilityCenterCode: kl_ability_center
+  abilityCenterName: 能力中心_默认
