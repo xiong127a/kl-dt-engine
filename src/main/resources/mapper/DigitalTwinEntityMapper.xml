@@ -62,7 +62,7 @@
     </delete>
 
     <select id="getAllElementTwin" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
-        SELECT * FROM DIGITAL_TWIN_ENTITY where ENTITY_TYPE = 2
+        SELECT * FROM DIGITAL_TWIN_ENTITY where ENTITY_TYPE = #{entityType}
     </select>
 
     <select id="queryEntityByCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">

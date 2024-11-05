@@ -36,7 +36,7 @@ public interface TwinEntityService {
 
     DigitalTwinEntity entityDetails(String id);
 
-    List<TwinBaseVo> getAllElementTwin();
+    List<TwinBaseVo> getAllElementTwin(Integer entityType);
 
     Long countEntityByAbilityCode(String abilityCode);
 

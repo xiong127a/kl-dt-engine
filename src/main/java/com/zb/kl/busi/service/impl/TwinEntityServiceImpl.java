@@ -293,8 +293,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public List<TwinBaseVo> getAllElementTwin() {
-        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin();
+    public List<TwinBaseVo> getAllElementTwin(Integer entityType) {
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin(entityType);
         if (list.isEmpty()) {
             return new ArrayList<>();
         }

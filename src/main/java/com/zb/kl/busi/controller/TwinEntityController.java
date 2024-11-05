@@ -155,9 +155,15 @@ public class TwinEntityController {
     }
 
     @ApiOperation(value = "所属孪生体",notes = "获取元素实体下的所有孪生体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型", dataType = "Integer", required = true)
+    })
     @GetMapping(value = "/getAllElementTwin")
-    public Response<List<TwinBaseVo>> getAllElementTwin(){
-        return Response.success(entityService.getAllElementTwin());
+    public Response<List<TwinBaseVo>> getAllElementTwin(Integer entityType){
+        if(entityType == null){
+            return Response.failure(7, "getAllElementTwin 参数为null");
+        }
+        return Response.success(entityService.getAllElementTwin(entityType));
     }
 
     @ApiOperation(value = "实体数量",notes = "根据能力code查询实体数量")
