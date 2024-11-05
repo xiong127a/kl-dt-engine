@@ -186,6 +186,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
                 DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
                 createTwinTagDefinition(preDigitalTwin);
+                createTwinRelationEdgeDefinition(preDigitalTwin);
 
                 DigitalTwinManager.getInstance().replaceEntity(twinCode);
             } catch (Exception e) {
