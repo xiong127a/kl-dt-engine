@@ -16,7 +16,7 @@ public class NebulaSession {
     NebulaGraphProperties nebulaGraphProperties;
 
     @Bean
-    public Session session() throws Exception {
+    public Session session() {
         try {
             //SessionPool sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(), nebulaGraphProperties.getHostAddresses().get(0),
             SessionPool sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(), nebulaGraphProperties.getHostAddresses(),

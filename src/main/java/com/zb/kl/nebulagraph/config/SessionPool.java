@@ -89,7 +89,8 @@ public class SessionPool {
         NebulaPoolConfig nebulaPoolConfig = new NebulaPoolConfig();
         nebulaPoolConfig = nebulaPoolConfig.setMaxConnSize(maxConnSize);
         nebulaPoolConfig = nebulaPoolConfig.setMinConnSize(minCount);
-        nebulaPoolConfig = nebulaPoolConfig.setIdleTime(1000 * 600);
+        //不设置idleTime时永不删除
+        //nebulaPoolConfig = nebulaPoolConfig.setIdleTime(1000 * 3600);
         pool.init(hostAndPorts, nebulaPoolConfig);
         return pool;
     }
