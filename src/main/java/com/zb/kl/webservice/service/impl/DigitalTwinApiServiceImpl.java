@@ -1,6 +1,7 @@
 package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -11,6 +12,7 @@ import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -43,6 +45,7 @@ import java.util.Map;
 @Service
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
+    private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";
 
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
 
@@ -77,6 +80,15 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 log.warn("DigitalTwinEntityCode already exist in Redis! entityCode = [{}]", entityCode);
                 return Response.failure("DigitalTwinEntityCode already exist in Redis! entityCode = [" + entityCode + "]");
             }
+        } else if (HAS_TWIN_ENTITY_SERVICE.equals(serviceCode)) {
+            //如果是判断是否有当前实体，直接在此处处理
+
+            DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("result", DataType.BOOLEAN))));
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("result", new BasicBoolean(digitalTwin.hasTwinEntity(entityCode)));
+            dataSet.addRow(kvCollection);
+
+            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } else {
 
             if (!digitalTwin.hasTwinEntity(entityCode)) {
