@@ -91,8 +91,7 @@
             AND t2.TWIN_ID = #{twinEntity.twinId}
         </if>
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
-            AND t2.ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or t2.ENTITY_NAME like
-            concat('%',#{twinEntity.entityName},'%')
+            AND (t2.ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or t2.ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
         ORDER BY t2.UPDATE_TIME DESC  limit #{limitCount}, #{pageSize}
     </select>
@@ -112,8 +111,7 @@
             AND t2.TWIN_ID = #{twinEntity.twinId}
         </if>
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
-            AND t2.ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or t2.ENTITY_NAME like
-            concat('%',#{twinEntity.entityName},'%')
+            AND (t2.ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or t2.ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
     </select>
 
@@ -137,8 +135,7 @@
             </if>
 
             <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
-                and ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like
-                concat('%',#{twinEntity.entityName},'%')
+                and (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
             </if>
         </if>
         limit #{limitCount}, #{pageSize}
@@ -164,8 +161,7 @@
             </if>
 
             <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
-                and ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like
-                concat('%',#{twinEntity.entityName},'%')
+                and (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
             </if>
         </if>
     </select>
