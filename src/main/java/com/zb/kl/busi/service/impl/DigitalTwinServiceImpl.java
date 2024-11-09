@@ -15,6 +15,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtmetadata.types.MemberType;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityPropertyDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaCreateDto;
@@ -35,6 +36,7 @@ import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @date 2024/1/24 16:20
@@ -222,7 +224,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
      * @param digitalTwin
      */
     private void createTwinRelationEdgeDefinition(DigitalTwin digitalTwin) {
-        List<RelationshipDefinition> relationList = digitalTwin.getTwinningDefinition().getEntityReferences().getReferences();
+        List<RelationshipDefinition> relationList = digitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
+                .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
+                .collect(Collectors.toList());
+
         if (CollUtil.isNotEmpty(relationList)) {
 
             for (RelationshipDefinition relationshipDefinition : relationList) {
