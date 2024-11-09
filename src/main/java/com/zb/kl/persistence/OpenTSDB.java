@@ -91,6 +91,8 @@ public class OpenTSDB implements TSDBPersistence {
                     entityCode, entityPropCode, aspectAttrCode, propertyValue));
         }
 
+        log.info("The url to request opentsdb is[url={}] the content is[content={}].", putUrl, putBodyStr);
+
         String response = HttpUtil.post(putUrl, putBodyStr);
 
         if (StrUtil.isNotBlank(response)) {
@@ -110,9 +112,9 @@ public class OpenTSDB implements TSDBPersistence {
                 if (errorMap.containsKey(message)) {
                     String errorMessage = errorMap.get(message);
 
-                    log.error("Request openTSDB error. Error reason is [{}]", errorMessage);
+                    log.error("Request openTSDB error[msg={}]", errorMessage);
 
-                    throw CommonException.error(String.format("Request openTSDB error. Error reason is [%s]", errorMessage));
+                    throw CommonException.error("Request openTSDB error");
                 }
 
             }
@@ -371,7 +373,11 @@ public class OpenTSDB implements TSDBPersistence {
         //发送请求
         String responseStr;
         try {
-            responseStr = HttpUtil.post(queryUrl, objectMapper.writeValueAsString(queryBody));
+            String requestBodyStr = objectMapper.writeValueAsString(queryBody);
+
+            log.info("The url to request opentsdb is[url={}] the content is[content={}].", queryUrl, requestBodyStr);
+
+            responseStr = HttpUtil.post(queryUrl, requestBodyStr);
         } catch (JsonProcessingException e) {
             log.error("QueryBody serialize error. EntityCode [{}] entityPropCode [{}] serialize error",
                     entityCode, twinPropCode, e);

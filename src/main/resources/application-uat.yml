@@ -85,8 +85,8 @@ ignite:
 persistence:
   openTSDB:
     url:
-      put: http://192.168.1.89:4242/api/put
-      query: http://192.168.1.89:4242/api/query
+      put: http://192.168.1.88:4242/api/put
+      query: http://192.168.1.88:4242/api/query
 # Nebula Graph图数据库
 nebula:
   userName: root
