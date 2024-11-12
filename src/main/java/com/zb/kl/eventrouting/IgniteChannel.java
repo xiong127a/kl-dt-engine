@@ -51,7 +51,6 @@ public class IgniteChannel implements IEventChannel {
 
     private final Map<String, IgniteBiPredicate<UUID, Map<Object, Object>>> topicPredicateMap = Maps.newHashMap();
 
-    // discard 数字模型上的订阅逻辑废弃
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
         Map eventData = getDtEventMap(dtEvent);

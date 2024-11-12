@@ -2,17 +2,14 @@ package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinService;
-import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.types.MemberType;
@@ -80,24 +77,17 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             if (null != digitalTwin) {
 
                 if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
-                    log.warn("The twin[twinCode={}] is created on node[ip={}].", twinCode, remoteDigitalTwin.getHostAddress());
+//                    log.warn("The twin[twinCode={}] is created on node[ip={}].", twinCode, remoteDigitalTwin.getHostAddress());
 
-                    throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s].", twinCode, remoteDigitalTwin.getHostAddress()));
+                    throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s]. Addressing error", twinCode, remoteDigitalTwin.getHostAddress()));
                 }
 
-                if (DigitalTwinStatus.DISABLE.getCode().equals(digitalTwin.getStatus())) {
-                    //物理销毁
-                    DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
-                } else {
-                    log.warn("Digital twin [{}] had existed.", twinCode);
+                log.warn("Digital twin [{}] had existed.", twinCode);
 
-//                    throw CommonException.error(String.format("Digital twin [%s] had existed.", twinCode));
-                    return;
-                }
+                return;
             }
 
             build(digitalTwinDefine, twinningDefinition);
-            igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -122,7 +112,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     @Override
     public void preCreateDigitalTwin(List<String> twinCodes) {
         for (String twinCode : twinCodes) {
-            Object fullTwinDefinitionObj = igniteCacheAble.getString(twinCode);
+            String fullTwinDefinitionObj = igniteCacheAble.getString(twinCode);
 
             if (null == fullTwinDefinitionObj) {
                 log.error("Twin code [{}] definition cannot be blank.", twinCode);
@@ -131,7 +121,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             }
 
             try {
-                Map<String, Object> digitalTwinDefine = objectMapper.readValue(Convert.toStr(fullTwinDefinitionObj), new TypeReference<>() {
+                Map<String, Object> digitalTwinDefine = objectMapper.readValue(fullTwinDefinitionObj, new TypeReference<>() {
                 });
 
                 TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
@@ -299,12 +289,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     String.format("Digital twin [twinCode=%s] no exist.", twinCode));
         }
 
-        //更新孪生体状态
-        DigitalTwinManager.getInstance().stopDigitalTwin(digitalTwin);
-
         //销毁孪生体，做成改变孪生体状态，逻辑删除
-        //DigitalTwinManager.getInstance().deleteEntity(twinCode);
-        //DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
-        //igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
+        DigitalTwinManager.getInstance().deleteEntity(twinCode);
+        DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
     }
 }
