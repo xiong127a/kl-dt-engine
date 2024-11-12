@@ -27,9 +27,26 @@
         select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode}
     </select>
 
+    <select id="getEntityRelationByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode}
+    </select>
+
+    <select id="getEntityRelationList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where 1 = 1
+        <if test="null != abilityCode and '' != abilityCode">
+            and ABILITY_CODE = #{abilityCode}
+        </if>
+        <if test="null != organizationId and '' != organizationId">
+            and ORGANIZATION_ID = #{organizationId}
+        </if>
+    </select>
+
     <select id="getEntityRelation" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
         select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION
-          where ENTITY_CODE = #{entityCode}
+        where 1 = 1
+        <if test="null != entityCode and '' != entityCode">
+            and ENTITY_CODE = #{entityCode}
+        </if>
         <if test="null != abilityCode and '' != abilityCode">
             and ABILITY_CODE = #{abilityCode}
         </if>

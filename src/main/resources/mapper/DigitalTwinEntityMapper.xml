@@ -76,42 +76,53 @@
     </select>
 
     <select id="entityRelationPage" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
-
-        SELECT t2.* FROM DIGITAL_TWIN_ENTITY_RELATION t1 LEFT JOIN DIGITAL_TWIN_ENTITY t2 ON t1.ENTITY_CODE = t2.ENTITY_CODE WHERE 1 = 1
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != entityCodeList and entityCodeList.size() > 0">
+            and ENTITY_CODE in
+            <foreach collection="entityCodeList" separator="," item="entityCode" open="(" close=")">
+                #{entityCode}
+            </foreach>
+        </if>
         <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
-            and t1.ABILITY_CODE = #{twinEntity.abilityCode}
+            and ABILITY_CODE = #{twinEntity.abilityCode}
         </if>
         <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">
-            AND t1.ORGANIZATION_ID = #{twinEntity.organizationId}
+            AND ORGANIZATION_ID = #{twinEntity.organizationId}
         </if>
         <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
-            AND t2.ENTITY_TYPE = #{twinEntity.entityType}
+            AND ENTITY_TYPE = #{twinEntity.entityType}
         </if>
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
-            AND t2.TWIN_ID = #{twinEntity.twinId}
+            AND TWIN_ID = #{twinEntity.twinId}
         </if>
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
-            AND (t2.ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or t2.ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
+            AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
-        ORDER BY t2.UPDATE_TIME DESC  limit #{limitCount}, #{pageSize}
+        ORDER BY UPDATE_TIME DESC  limit #{limitCount}, #{pageSize}
     </select>
 
     <select id="entityRelationCount" resultType="java.lang.Long">
-        SELECT count(t2.*) FROM DIGITAL_TWIN_ENTITY_RELATION t1 LEFT JOIN DIGITAL_TWIN_ENTITY t2 ON t1.ENTITY_CODE = t2.ENTITY_CODE WHERE 1 = 1
+        SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != entityCodeList and entityCodeList.size() > 0">
+            and ENTITY_CODE in
+            <foreach collection="entityCodeList" separator="," item="entityCode" open="(" close=")">
+                #{entityCode}
+            </foreach>
+        </if>
         <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
-            and t1.ABILITY_CODE = #{twinEntity.abilityCode}
+            and ABILITY_CODE = #{twinEntity.abilityCode}
         </if>
         <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">
-            AND t1.ORGANIZATION_ID = #{twinEntity.organizationId}
+            AND ORGANIZATION_ID = #{twinEntity.organizationId}
         </if>
         <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
-            AND t2.ENTITY_TYPE = #{twinEntity.entityType}
+            AND ENTITY_TYPE = #{twinEntity.entityType}
         </if>
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
-            AND t2.TWIN_ID = #{twinEntity.twinId}
+            AND TWIN_ID = #{twinEntity.twinId}
         </if>
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
-            AND (t2.ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or t2.ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
+            AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
     </select>
 
@@ -227,11 +238,14 @@
 
 
     <select id="getTwinEntityRelationByEntityType" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
-        SELECT t2.* FROM DIGITAL_TWIN_ENTITY_RELATION t1 LEFT JOIN DIGITAL_TWIN_ENTITY t2 ON t1.ENTITY_CODE = t2.ENTITY_CODE WHERE t1.ABILITY_CODE = #{abilityCode}
-        AND t2.ENTITY_TYPE = #{entityType}
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1 and ENTITY_TYPE = #{entityType} and ENTITY_CODE in
+        <foreach collection="entityCodeList" separator="," item="entityCode" open="(" close=")">
+            #{entityCode}
+        </foreach>
         <if test="null != queryParam and '' != queryParam">
-            and t2.ENTITY_CODE like concat('%',#{queryParam},'%') or t2.ENTITY_NAME like concat('%',#{queryParam},'%')
+            and (ENTITY_CODE like concat('%',#{queryParam},'%') or ENTITY_NAME like concat('%',#{queryParam},'%'))
         </if>
+
     </select>
 
 </mapper>
