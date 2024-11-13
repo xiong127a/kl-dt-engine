@@ -101,5 +101,23 @@ public class TwinController {
             return Response.failure(String.format("Active digital twin failed, failed reason is [%s]", e.getMessage()));
         }
     }
+
+    @RequestMapping("/rollback")
+    @ApiOperation("将更新管理器中的孪生体替换到线上孪生体管理器中")
+    public Response<Void> rollbackDigitalTwin(@RequestBody List<String> twinCodes) {
+        try {
+            log.info("Rollback digital twin [twinCodes={}] start...", twinCodes);
+
+            digitalTwinService.rollbackDigitalTwin(twinCodes);
+
+            log.info("Rollback digital twin [twinCodes={}] completed.", twinCodes);
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("Rollback prebuild digital twin error", e);
+
+            return Response.failure(String.format("Rollback digital twin failed, failed reason is [%s]", e.getMessage()));
+        }
+    }
     /* ***更新结束****/
 }

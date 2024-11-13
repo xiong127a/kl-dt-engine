@@ -1,7 +1,6 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,6 +16,7 @@ import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityPropertyDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaCreateDto;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaPropDto;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
@@ -33,7 +33,7 @@ import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * @date 2024/1/24 16:20
@@ -56,6 +56,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
     @Resource
     private NebulaGraphOperationService graphOperationService;
+
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
     @Override
     public void createDigitalTwin(String twinCode) throws Exception {
@@ -172,13 +175,28 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         for (String twinCode : twinCodes) {
             try {
                 DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
 
                 DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
                 DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
-                createTwinTagDefinition(preDigitalTwin);
-                createTwinRelationEdgeDefinition(preDigitalTwin);
+
+                //TODO 1113 如果孪生体属性编码没有变化，则不处理图数据库tag表定义（之后可以根据属性编码更改tag表定义，可以不删除实体）
+                try {
+                    Set<String> originPropertiesSet = originDigitalTwin.getPropName2AspectCollection().keySet();
+                    Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
+                    if (!originPropertiesSet.containsAll(prePropertiesSet)) {
+                        graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
+                                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                                .twinCode(twinCode).build());
+
+                        createTwinTagDefinition(preDigitalTwin);
+                    }
+                    createTwinRelationEdgeDefinition(preDigitalTwin);
+                } catch (Exception nebula) {
+                    log.error("Failed to create the graph database table definition.", nebula);
+                }
+
+                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
 
                 DigitalTwinManager.getInstance().replaceEntity(twinCode);
             } catch (Exception e) {
@@ -187,6 +205,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 throw new RuntimeException(String.format("Digital twin[twinCode=%s] active error.", twinCode), e);
             }
         }
+    }
+
+    @Override
+    public void rollbackDigitalTwin(List<String> twinCodes) {
+
     }
 
     /**
@@ -216,26 +239,25 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private void createTwinRelationEdgeDefinition(DigitalTwin digitalTwin) {
         List<RelationshipDefinition> relationList = digitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
                 .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
-                .collect(Collectors.toList());
+                .toList();
 
-        if (CollUtil.isNotEmpty(relationList)) {
+        TwinEntityRelaCreateDto entityRelaCreateDto;
+        for (RelationshipDefinition relationshipDefinition : relationList) {
+            entityRelaCreateDto = TwinEntityRelaCreateDto.builder()
+                    .twinCode(digitalTwin.getCode())
+                    .twinRelationCode(relationshipDefinition.getCode())
+                    .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
+                                    .entityRelaPropCode("relationCode")
+                                    .entityRelaPropName("关联code")
+                                    .build(),
+                            TwinEntityRelaPropDto.builder()
+                                    .entityRelaPropCode("linkType")
+                                    .entityRelaPropName("关联类型")
+                                    .build())).build();
 
-            for (RelationshipDefinition relationshipDefinition : relationList) {
-                TwinEntityRelaCreateDto entityRelaCreateDto = TwinEntityRelaCreateDto.builder()
-                        .twinCode(digitalTwin.getCode())
-                        .twinRelationCode(relationshipDefinition.getCode())
-                        .relaPropList(Lists.newArrayList(TwinEntityRelaPropDto.builder()
-                                        .entityRelaPropCode("relationCode")
-                                        .entityRelaPropName("关联code")
-                                        .build(),
-                                TwinEntityRelaPropDto.builder()
-                                        .entityRelaPropCode("linkType")
-                                        .entityRelaPropName("关联类型")
-                                        .build())).build();
-
-                graphOperationService.createTwinEntityRela(entityRelaCreateDto);
-            }
+            graphOperationService.createTwinEntityRela(entityRelaCreateDto);
         }
+
     }
 
     /**
@@ -289,8 +311,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     String.format("Digital twin [twinCode=%s] no exist.", twinCode));
         }
 
-        //销毁孪生体，做成改变孪生体状态，逻辑删除
         DigitalTwinManager.getInstance().deleteEntity(twinCode);
         DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
+
+        graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                .twinCode(twinCode).build());
     }
 }
