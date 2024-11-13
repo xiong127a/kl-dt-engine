@@ -175,6 +175,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         for (String twinCode : twinCodes) {
             try {
                 DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+                Set<String> originPropertiesSet = originDigitalTwin.getPropName2AspectCollection().keySet();
+                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
 
                 DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
@@ -182,7 +184,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 //TODO 1113 如果孪生体属性编码没有变化，则不处理图数据库tag表定义（之后可以根据属性编码更改tag表定义，可以不删除实体）
                 try {
-                    Set<String> originPropertiesSet = originDigitalTwin.getPropName2AspectCollection().keySet();
                     Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
                     if (!originPropertiesSet.containsAll(prePropertiesSet)) {
                         graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
@@ -195,8 +196,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 } catch (Exception nebula) {
                     log.error("Failed to create the graph database table definition.", nebula);
                 }
-
-                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
 
                 DigitalTwinManager.getInstance().replaceEntity(twinCode);
             } catch (Exception e) {
