@@ -38,5 +38,5 @@ public interface DigitalTwinService {
      */
     void activeDigitalTwin(List<String> twinCodes) throws Exception;
 
-    void rollbackDigitalTwin(List<String> twinCodes);
+    void rollbackDigitalTwin(List<String> twinCodes) throws Exception;
 }

@@ -208,8 +208,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @Override
-    public void rollbackDigitalTwin(List<String> twinCodes) {
-
+    public void rollbackDigitalTwin(List<String> twinCodes) throws Exception {
+        for (String twinCode : twinCodes) {
+            createDigitalTwin(twinCode);
+        }
     }
 
     /**
