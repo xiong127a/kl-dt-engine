@@ -372,6 +372,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             vo.setEntityName(entity.getEntityName());
             vo.setTwinId(entity.getTwinId());
             vo.setTwinCode(entity.getTwinCode());
+            try {
+                if (StrUtil.isNotEmpty(entity.getFileUrl())) {
+                    String[] array = entity.getFileUrl().split(",");
+                    String filePath = array[1];
+                    String[] arrayData = filePath.split("/");
+                    String imageName = arrayData[arrayData.length - 1];
+                    vo.setImageUrl(uploadUrl + imageName);
+                }
+            } catch (Exception e) {
+                log.error("获取实体图片地址异常,e={}", e);
+            }
             return vo;
         }).collect(Collectors.toList());
     }

@@ -16,5 +16,6 @@ public class TwinEntityVo {
     private String twinCode;
     private String entityCode;
     private String entityName;
+    private String imageUrl;
 
 }
