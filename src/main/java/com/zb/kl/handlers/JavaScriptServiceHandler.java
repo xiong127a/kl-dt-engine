@@ -332,7 +332,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
         return scope;
     }
 
-    //todo
     @Override
     public void testCompilation(final String script) throws Exception {
 

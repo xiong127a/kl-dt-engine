@@ -78,14 +78,14 @@ public class CacheOperationController {
 
     @ApiOperation(value = "removeHashCache", notes = "移除Hash缓存")
     @GetMapping(value = "/removeHashCache")
-    public Response<Boolean> removeHashCache(@RequestParam("key") String key, @RequestParam("hashKey") String hashKey) {
+    public Response<Boolean> removeHashCache(@RequestParam("key") String key, @RequestParam("hashKey") Object hashKey) {
         boolean value = igniteCacheAble.hashDel(key, hashKey);
         return Response.success(value);
     }
 
     @ApiOperation(value = "getHashValue", notes = "查询Hash缓存")
     @GetMapping(value = "/getHashValue")
-    public Response<Object> getHashValue(@RequestParam("key") String key, @RequestParam("hashKey") String hashKey) {
+    public Response<Object> getHashValue(@RequestParam("key") String key, @RequestParam("hashKey") Object hashKey) {
         Object hashValue = igniteCacheAble.getHashValue(key, hashKey);
 
         return Response.success(hashValue);
