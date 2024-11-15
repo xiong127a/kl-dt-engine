@@ -64,7 +64,7 @@ public class EventMonitor {
         IgniteEvents events = ignite.events();
 
         IgnitePredicate<CacheEvent> filter = evt -> {
-            log.info("remote event: {} [key={}] [nodeAddress={}].", evt.name(), evt.key(), evt.eventNode().addresses());
+//            log.info("remote event: {} [key={}] [nodeAddress={}].", evt.name(), evt.key(), evt.eventNode().addresses());
             return Convert.toStr(evt.key()).startsWith(Constant.DIGITAL_SYSTEM);
         };
 
