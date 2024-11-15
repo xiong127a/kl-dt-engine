@@ -30,10 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * @date 2024/1/24 16:20
@@ -176,15 +173,20 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             try {
                 DigitalTwin originDigitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 Set<String> originPropertiesSet = originDigitalTwin.getPropName2AspectCollection().keySet();
+                List<String> originRelationCodes = originDigitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
+                        .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
+                        .map(RelationshipDefinition::getCode)
+                        .toList();
+
                 DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
 
                 DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
                 DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
 
-                //TODO 1113 如果孪生体属性编码没有变化，则不处理图数据库tag表定义（之后可以根据属性编码更改tag表定义，可以不删除实体）
                 try {
                     Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
+                    // 如果更新前实体表定义字段不包括现在实体表定义字段，则新建实体表定义
                     if (!originPropertiesSet.containsAll(prePropertiesSet)) {
                         graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
                                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
@@ -192,7 +194,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                         createTwinTagDefinition(preDigitalTwin);
                     }
-                    createTwinRelationEdgeDefinition(preDigitalTwin);
+
+                    List<String> relationCodes = preDigitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
+                            .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
+                            .map(RelationshipDefinition::getCode)
+                            .toList();
+                    // 如果更新前关系编码不包括现在关系编码，则新建关系表定义
+                    if (!new HashSet<>(originRelationCodes).containsAll(relationCodes)){
+                        createTwinRelationEdgeDefinition(preDigitalTwin);
+                    }
                 } catch (Exception nebula) {
                     log.error("Failed to create the graph database table definition.", nebula);
                 }
