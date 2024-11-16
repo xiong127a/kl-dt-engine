@@ -182,7 +182,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            if (ENTITY_RESOURCE_SERVICE.equals(resourceName)) {
+            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && !"entityFind".equals(serviceCode)) {
                 Object twinCodeObj = params.get("twinCode");
                 if (twinCodeObj == null) {
                     return Response.failure("Lack twinCode !");
