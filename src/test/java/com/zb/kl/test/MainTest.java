@@ -31,7 +31,7 @@ public class MainTest {
     }
 
     public static void main(String[] args) throws Exception {
-        testDataType();
+        System.out.println("abc".contains("abc"));
 
     }
 
