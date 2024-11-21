@@ -77,18 +77,24 @@
 
     <select id="entityRelationPage" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
+            and ABILITY_CODE = #{twinEntity.abilityCode}
+        </if>
+        <if test="null != twinEntity.orgIds and twinEntity.orgIds.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="twinEntity.orgIds" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
         <if test="null != entityCodeList and entityCodeList.size() > 0">
             and ENTITY_CODE in
             <foreach collection="entityCodeList" separator="," item="entityCode" open="(" close=")">
                 #{entityCode}
             </foreach>
         </if>
-        <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
-            and ABILITY_CODE = #{twinEntity.abilityCode}
-        </if>
-        <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">
-            AND ORGANIZATION_ID = #{twinEntity.organizationId}
-        </if>
+<!--        <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">-->
+<!--            AND ORGANIZATION_ID = #{twinEntity.organizationId}-->
+<!--        </if>-->
         <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
             AND ENTITY_TYPE = #{twinEntity.entityType}
         </if>
@@ -103,18 +109,24 @@
 
     <select id="entityRelationCount" resultType="java.lang.Long">
         SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
+            and ABILITY_CODE = #{twinEntity.abilityCode}
+        </if>
+        <if test="null != twinEntity.orgIds and twinEntity.orgIds.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="twinEntity.orgIds" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
         <if test="null != entityCodeList and entityCodeList.size() > 0">
             and ENTITY_CODE in
             <foreach collection="entityCodeList" separator="," item="entityCode" open="(" close=")">
                 #{entityCode}
             </foreach>
         </if>
-        <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
-            and ABILITY_CODE = #{twinEntity.abilityCode}
-        </if>
-        <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">
-            AND ORGANIZATION_ID = #{twinEntity.organizationId}
-        </if>
+<!--        <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">-->
+<!--            AND ORGANIZATION_ID = #{twinEntity.organizationId}-->
+<!--        </if>-->
         <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
             AND ENTITY_TYPE = #{twinEntity.entityType}
         </if>
