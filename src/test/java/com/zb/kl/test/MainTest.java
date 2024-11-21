@@ -3,9 +3,11 @@ package com.zb.kl.test;
 import cn.hutool.core.date.DateTime;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicLineString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPoint;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPolygon;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import org.json.JSONObject;
@@ -31,8 +33,8 @@ public class MainTest {
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println("abc".contains("abc"));
-
+        IBasicType iBasicType = DataType.convertToPrimitive("1732157850000", DataType.TIMESTAMP);
+        System.out.println(iBasicType.getValue());
     }
 
     public static void testDataType(){
