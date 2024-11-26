@@ -36,6 +36,8 @@ public class JavaScriptErrorReporter implements ErrorReporter {
 
     public void error(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
         LOG.error(this.getMessage(message, sourceName, line, lineOffset));
+        //语法校验错误直接抛出异常，可以抛出具体的偏移量 lineOffset
+        throw new RuntimeException(this.getMessage(message, sourceName, line, lineOffset));
     }
 
     public EvaluatorException runtimeError(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
