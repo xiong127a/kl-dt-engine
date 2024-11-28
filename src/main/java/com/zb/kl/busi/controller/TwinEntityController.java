@@ -204,7 +204,7 @@ public class TwinEntityController {
 
     @ApiOperation(value = "保存实体别名",notes = "保存实体别名")
     @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "aliasList", value = "别名列表", dataType = "List", required = true)
+            @ApiImplicitParam(paramType = "query", name = "entityAlias", value = "别名列表", dataType = "json", required = true)
     })
     @PostMapping(value = "/saveEntityAlias")
     public Response<Object> saveEntityAlias(@RequestBody EntityAlias entityAlias){

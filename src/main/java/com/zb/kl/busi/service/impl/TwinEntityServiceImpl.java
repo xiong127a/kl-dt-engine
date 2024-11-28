@@ -338,6 +338,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 twinEntity.setOrganizationCode(organization.getEntityCode());
             }
         }
+        // 获取别名
+        List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(twinEntity.getId());
+        if(CollUtil.isNotEmpty(list)){
+            List<Alias> aliasList = new ArrayList<>();
+            for(DigitalTwinEntityAlias alias: list){
+                aliasList.add(new Alias(alias.getId(), alias.getAlias()));
+            }
+            twinEntity.setAliasList(aliasList);
+        }
         return twinEntity;
     }
 
