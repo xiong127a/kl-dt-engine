@@ -44,12 +44,12 @@ public class DigitalTwinApiController {
      */
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String twinCode,
-                                           @PathVariable("ServiceCode") String serviceCode, @RequestHeader("Accept") String accept, HttpServletResponse response) {
+                                           @PathVariable("ServiceCode") String serviceCode, HttpServletResponse response) {
 
         log.info("DigitalTwin [{}] serviceCode [{}] invoke start", twinCode, serviceCode);
 
         try {
-            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response);
+            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, response);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
             return result;
         } catch (Exception e) {

@@ -19,7 +19,7 @@ public interface DigitalTwinApiService {
      * @return
      * @throws Exception
      */
-    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception;
+    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, HttpServletResponse response) throws Exception;
 
     /**
      * 执行资源服务

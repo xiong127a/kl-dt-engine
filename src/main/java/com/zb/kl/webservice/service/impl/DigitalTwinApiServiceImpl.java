@@ -61,7 +61,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private IgniteCacheAble igniteCacheAble;
 
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -145,7 +145,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, accept, response);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, response);
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -262,7 +262,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, HttpServletResponse response) {
 
         ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
 
@@ -302,11 +302,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             // 以流的形式返回
             IBasicType result = dataSet.getRow(0).get("result");
-            if(MediaType.TEXT_PLAIN_VALUE.equals(accept) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(accept) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(accept)){
-                response.setContentType(accept);
+            String contentType = response.getContentType();
+            if(MediaType.TEXT_PLAIN_VALUE.equals(contentType) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
+                response.setContentType(contentType);
                 response.setCharacterEncoding("UTF-8");
 
-                if (MediaType.TEXT_PLAIN_VALUE.equals(accept) && result.getDataType() == DataType.STRING) {
+                if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) && result.getDataType() == DataType.STRING) {
                     try(var outputStream = response.getOutputStream()){
                         int length = result.getStringValue().length();
                         for(int i = 0; i < length; i++){
@@ -324,9 +325,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 //                            outputStream.flush();
 //                        }
                     }
-                }else if(MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(accept)){
+                }else if(MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)){
 
-                }else if(MediaType.MULTIPART_FORM_DATA_VALUE.equals(accept)){
+                }else if(MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
 
                 }
                 return null;
