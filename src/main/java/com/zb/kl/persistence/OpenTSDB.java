@@ -34,8 +34,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import javax.annotation.Resource;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -132,10 +131,15 @@ public class OpenTSDB implements TSDBPersistence {
         DataSet dataSet = new DataSet(new DataSchemaDefinition(fieldDefinitions));
 
         Map<String, Map<String, Object>> timestampMap = query(tsdbSingleAspectQueryDto);
+
         if (null != timestampMap) {
+            //将查询结果按照倒叙排列
+            ArrayList<Map.Entry<String, Map<String, Object>>> entries = new ArrayList<>(timestampMap.entrySet());
+            entries.sort((o1, o2) -> o2.getKey().compareTo(o1.getKey()));
+
             KVCollectionList kvCollections = new KVCollectionList();
             KVCollection kvCollection;
-            for (Map.Entry<String, Map<String, Object>> timestampEntry : timestampMap.entrySet()) {
+            for (Map.Entry<String, Map<String, Object>> timestampEntry : entries) {
 
                 kvCollection = new KVCollection();
 
