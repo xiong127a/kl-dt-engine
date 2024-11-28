@@ -77,6 +77,12 @@
 
     <select id="entityRelationPage" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
+            and ID in
+            <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
+                #{entityId}
+            </foreach>
+        </if>
         <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
             and ABILITY_CODE = #{twinEntity.abilityCode}
         </if>
@@ -92,9 +98,6 @@
                 #{entityCode}
             </foreach>
         </if>
-<!--        <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">-->
-<!--            AND ORGANIZATION_ID = #{twinEntity.organizationId}-->
-<!--        </if>-->
         <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
             AND ENTITY_TYPE = #{twinEntity.entityType}
         </if>
@@ -109,6 +112,12 @@
 
     <select id="entityRelationCount" resultType="java.lang.Long">
         SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
+            and ID in
+            <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
+                #{entityId}
+            </foreach>
+        </if>
         <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
             and ABILITY_CODE = #{twinEntity.abilityCode}
         </if>
@@ -124,9 +133,6 @@
                 #{entityCode}
             </foreach>
         </if>
-<!--        <if test="null != twinEntity.organizationId and '' != twinEntity.organizationId">-->
-<!--            AND ORGANIZATION_ID = #{twinEntity.organizationId}-->
-<!--        </if>-->
         <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
             AND ENTITY_TYPE = #{twinEntity.entityType}
         </if>
@@ -142,6 +148,12 @@
         select * from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">
             where 1 = 1
+            <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
+                and ID in
+                <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
+                    #{entityId}
+                </foreach>
+            </if>
             <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
                 and ENTITY_TYPE = #{twinEntity.entityType}
             </if>
@@ -168,6 +180,12 @@
         select count(*) from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">
             where 1 = 1
+            <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
+                and ID in
+                <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
+                    #{entityId}
+                </foreach>
+            </if>
             <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
                 and ENTITY_TYPE = #{twinEntity.entityType}
             </if>
@@ -222,6 +240,7 @@
     <select id="countByName" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_NAME = #{entityName}
     </select>
+
     <select id="listTwinEntitiesByTwinCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select * from DIGITAL_TWIN_ENTITY where TWIN_CODE = #{twinCode}
     </select>

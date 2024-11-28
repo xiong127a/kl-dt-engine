@@ -7,11 +7,9 @@ import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.Map;
 
 /**
@@ -45,15 +43,14 @@ public class DigitalTwinApiController {
      * @return
      */
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
-    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String twinCode, @PathVariable("ServiceCode") String serviceCode) {
+    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String twinCode,
+                                           @PathVariable("ServiceCode") String serviceCode, @RequestHeader("Accept") String accept, HttpServletResponse response) {
 
         log.info("DigitalTwin [{}] serviceCode [{}] invoke start", twinCode, serviceCode);
 
         try {
-            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode);
-
+            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
-
             return result;
         } catch (Exception e) {
             log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed.", twinCode, serviceCode, e);

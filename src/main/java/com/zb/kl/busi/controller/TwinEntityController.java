@@ -7,12 +7,11 @@ import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.model.DigitalTwinEntityVo;
-import com.zb.kl.model.Node;
-import com.zb.kl.model.TwinBaseVo;
-import com.zb.kl.model.TwinEntityVo;
+import com.zb.kl.model.*;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
@@ -24,6 +23,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+
+import static com.zb.kl.kldtcommons.utils.response.Response.COMMON_FAILED;
 
 /**
  * @date 2024/8/1 10:06
@@ -198,5 +200,35 @@ public class TwinEntityController {
     @GetMapping(value = "/getAbilityAllEntity")
     public Response<List<TwinEntityVo>> getAbilityAllEntity(String abilityCode){
         return Response.success(entityService.getAbilityAllEntity(abilityCode));
+    }
+
+    @ApiOperation(value = "保存实体别名",notes = "保存实体别名")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "aliasList", value = "别名列表", dataType = "List", required = true)
+    })
+    @PostMapping(value = "/saveEntityAlias")
+    public Response<Object> saveEntityAlias(@RequestBody EntityAlias entityAlias){
+        if(entityAlias == null){
+            return Response.failure(COMMON_FAILED, "saveEntityAlias 参数为null");
+        }
+        if(CollUtil.isEmpty(entityAlias.getAlias())){
+            return Response.failure(COMMON_FAILED, "saveEntityAlias 别名 参数为null");
+        }
+        Set<String> aliasSet = entityService.saveEntityAlias(entityAlias);
+        String aliasStr = "";
+        if(!aliasSet.isEmpty()){
+            aliasStr = CollUtil.join(aliasSet, ",");
+            return Response.failure(COMMON_FAILED, aliasStr+"，别名已存在");
+        }
+        return Response.success();
+    }
+
+    @ApiOperation(value = "获取实体别名列表",notes = "获取实体别名列表")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "entityId", value = "实体id", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/getEntityAliasList")
+    public Response<List<DigitalTwinEntityAlias>> getEntityAlias(String entityId){
+        return Response.success(entityService.getEntityAlias(entityId));
     }
 }

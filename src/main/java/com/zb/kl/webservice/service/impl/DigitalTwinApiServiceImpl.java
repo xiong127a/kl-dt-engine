@@ -13,6 +13,7 @@ import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -28,9 +29,12 @@ import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -57,7 +61,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private IgniteCacheAble igniteCacheAble;
 
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -141,7 +145,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, accept, response);
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -258,7 +262,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
 
         ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
 
@@ -296,6 +300,37 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             serviceEvent(digitalTwin, ds, kvCollection, serviceCode, dataSet);
 
+            // 以流的形式返回
+            IBasicType result = dataSet.getRow(0).get("result");
+            if(MediaType.TEXT_PLAIN_VALUE.equals(accept) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(accept) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(accept)){
+                response.setContentType(accept);
+                response.setCharacterEncoding("UTF-8");
+
+                if (MediaType.TEXT_PLAIN_VALUE.equals(accept) && result.getDataType() == DataType.STRING) {
+                    try(var outputStream = response.getOutputStream()){
+                        int length = result.getStringValue().length();
+                        for(int i = 0; i < length; i++){
+                            char chaz = result.getStringValue().charAt(i);
+//                            String newStr = String.valueOf(chaz);
+//                            newStr += "\t\n";
+                            // 将字节写入输出流
+                            outputStream.write(chaz);
+                            // 强制刷新输出流，确保数据立即发送给客户端，而不是等待缓冲区满再发送
+                            outputStream.flush();
+                        }
+//                        for (int i = 0; i < 1000; i++) {
+//                            String data = "data: Data 大桃" + i + "\t\n"; // 注意SSE的格式要求
+//                            outputStream.write(data.getBytes(StandardCharsets.UTF_8));
+//                            outputStream.flush();
+//                        }
+                    }
+                }else if(MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(accept)){
+
+                }else if(MediaType.MULTIPART_FORM_DATA_VALUE.equals(accept)){
+
+                }
+                return null;
+            }
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);

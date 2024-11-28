@@ -1,15 +1,15 @@
 package com.zb.kl.busi.service;
 
 import com.zb.kl.common.PageInfo;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.model.DigitalTwinEntityVo;
-import com.zb.kl.model.Node;
-import com.zb.kl.model.TwinBaseVo;
-import com.zb.kl.model.TwinEntityVo;
+import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
+import com.zb.kl.model.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * @date 2024/8/1 10:07
@@ -43,5 +43,9 @@ public interface TwinEntityService {
     List<DigitalTwinEntityVo> getEntityByTwinCodes(List<String> twinCodeList, int entityType);
 
     List<TwinEntityVo> getAbilityAllEntity(String abilityCode);
+
+    Set<String> saveEntityAlias(EntityAlias entityAlias);
+
+    List<DigitalTwinEntityAlias> getEntityAlias(String entityId);
 
 }

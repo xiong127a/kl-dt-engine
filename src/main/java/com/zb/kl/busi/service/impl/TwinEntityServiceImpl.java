@@ -9,20 +9,22 @@ import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.dto.Alias;
+import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
+import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
-import com.zb.kl.model.DigitalTwinEntityVo;
-import com.zb.kl.model.Node;
-import com.zb.kl.model.TwinBaseVo;
-import com.zb.kl.model.TwinEntityVo;
+import com.zb.kl.model.*;
 import com.zb.kl.util.MenuUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -50,6 +52,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Resource
     private DigitalTwinEntityRelationMapper relationMapper;
+    @Resource
+    private DigitalTwinEntityAliasMapper aliasMapper;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -69,6 +73,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Value("${download_url}")
     private String uploadUrl;
 
+    private SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
+
     @Override
     public PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery) {
         DigitalTwinEntity twinEntity = BeanUtil.copyProperties(twinEntityQuery, DigitalTwinEntity.class);
@@ -77,6 +83,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         Long pageSize = twinEntityQuery.getPageSize();
         long total;
         List<DigitalTwinEntity> twinEntities = null;
+
+        List<String> idList = null;
+        if(StrUtil.isNotEmpty(twinEntityQuery.getAlias())){
+            List<DigitalTwinEntityAlias> aliasList = aliasMapper.getListByAliasName(twinEntityQuery.getAlias());
+            if(!aliasList.isEmpty()){
+                idList = aliasList.stream().map(DigitalTwinEntityAlias::getEntityId).toList();
+                twinEntity.setIdList(idList);
+            }
+        }
         if(twinEntityQuery.getEntityType() == 3){
             twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
             total = digitalTwinEntityMapper.total(twinEntity);
@@ -115,6 +130,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 if (organization != null) {
                     entity.setOrganizationName(organization.getEntityName());
                 }
+            }
+            // 获取别名
+            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(entity.getId());
+            if(CollUtil.isNotEmpty(list)){
+                List<Alias> aliasList = new ArrayList<>();
+                for(DigitalTwinEntityAlias alias: list){
+                    aliasList.add(new Alias(alias.getId(), alias.getAlias()));
+                }
+                entity.setAliasList(aliasList);
             }
         }
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
@@ -373,6 +397,50 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             return null;
         }
         return getCollect(list);
+    }
+
+    @Override
+    public Set<String> saveEntityAlias(EntityAlias entityAlias) {
+        Set<String> aliasSet = new HashSet<>();
+        Date now = new Date();
+        List<Alias> aliasList = entityAlias.getAlias();
+
+        for(Alias alias : aliasList){
+            DigitalTwinEntityAlias newEntityAlias = new DigitalTwinEntityAlias();
+            newEntityAlias.setEntityId(entityAlias.getEntityId());
+            newEntityAlias.setEntityCode(entityAlias.getEntityCode());
+            newEntityAlias.setEntityName(entityAlias.getEntityName());
+            if(StrUtil.isEmpty(alias.getId())){
+                // 别名已存在、别名与实体名称重复（需要查询实体表），则跳过
+                if(aliasMapper.getByAlias(alias.getAlias()) > 0 || digitalTwinEntityMapper.countByName(alias.getAlias()) > 0){
+                    aliasSet.add(alias.getAlias());
+                    continue;
+                }
+                newEntityAlias.setId(idWorker.nextId()+"");
+                newEntityAlias.setAlias(alias.getAlias());
+                newEntityAlias.setCreateTime(now);
+                newEntityAlias.setUpdateTime(now);
+                aliasMapper.save(newEntityAlias);
+            }else{
+                DigitalTwinEntityAlias oldAlias = aliasMapper.getById(alias.getId());
+                // 修改的别名和原来别名一致、别名已存在、别名与实体名称重复，则跳过
+                if(oldAlias.getAlias().equals(alias.getAlias()) || aliasMapper.getByAlias(alias.getAlias()) > 0 ||
+                        oldAlias.getEntityName().equals(alias.getAlias()) || digitalTwinEntityMapper.countByName(alias.getAlias()) > 0){
+                    aliasSet.add(alias.getAlias());
+                    continue;
+                }
+                newEntityAlias.setId(alias.getId());
+                newEntityAlias.setAlias(alias.getAlias());
+                newEntityAlias.setUpdateTime(now);
+                aliasMapper.update(newEntityAlias);
+            }
+        }
+        return aliasSet;
+    }
+
+    @Override
+    public List<DigitalTwinEntityAlias> getEntityAlias(String entityId) {
+        return aliasMapper.getEntityAliasList(entityId);
     }
 
     private List<TwinEntityVo> getCollect(List<DigitalTwinEntity> list) {
