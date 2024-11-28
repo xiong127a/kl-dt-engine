@@ -413,6 +413,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         Date now = new Date();
         List<Alias> aliasList = entityAlias.getAlias();
 
+        aliasMapper.deleteByEntityId(entityAlias.getEntityId());
+
         for(Alias alias : aliasList){
             DigitalTwinEntityAlias newEntityAlias = new DigitalTwinEntityAlias();
             newEntityAlias.setEntityId(entityAlias.getEntityId());
@@ -429,18 +431,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 newEntityAlias.setCreateTime(now);
                 newEntityAlias.setUpdateTime(now);
                 aliasMapper.save(newEntityAlias);
-            }else{
-                DigitalTwinEntityAlias oldAlias = aliasMapper.getById(alias.getId());
-                // 修改的别名和原来别名一致、别名已存在、别名与实体名称重复，则跳过
-                if(oldAlias.getAlias().equals(alias.getAlias()) || aliasMapper.getByAlias(alias.getAlias()) > 0 ||
-                        oldAlias.getEntityName().equals(alias.getAlias()) || digitalTwinEntityMapper.countByName(alias.getAlias()) > 0){
-                    aliasSet.add(alias.getAlias());
-                    continue;
-                }
-                newEntityAlias.setId(alias.getId());
-                newEntityAlias.setAlias(alias.getAlias());
-                newEntityAlias.setUpdateTime(now);
-                aliasMapper.update(newEntityAlias);
             }
         }
         return aliasSet;
