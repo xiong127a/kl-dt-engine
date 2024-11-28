@@ -81,8 +81,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
-        long total;
-        List<DigitalTwinEntity> twinEntities = null;
+        long total = 0;
+        List<DigitalTwinEntity> twinEntities = new ArrayList<>();
 
         List<String> idList = null;
         if(StrUtil.isNotEmpty(twinEntityQuery.getAlias())){
@@ -90,6 +90,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             if(!aliasList.isEmpty()){
                 idList = aliasList.stream().map(DigitalTwinEntityAlias::getEntityId).toList();
                 twinEntity.setIdList(idList);
+            }else {
+                return PageInfo.page(twinEntities, total, 0L, pageNo, pageSize);
             }
         }
         if(twinEntityQuery.getEntityType() == 3){
@@ -118,9 +120,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 //                List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList();
                 twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, (pageNo - 1) * pageSize, pageSize, entityCodeList);
                 total = digitalTwinEntityMapper.entityRelationCount(twinEntity, entityCodeList);
-            }else{
-                total = 0;
-                twinEntities = new ArrayList<>(0);
             }
         }
         for (DigitalTwinEntity entity : twinEntities) {

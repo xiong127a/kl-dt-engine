@@ -10,12 +10,9 @@
     </insert>
     
     <update id="update">
-        update DIGITAL_TWIN_ENTITY_RELATION set ENTITY_CODE = #{entityCode}
+        update DIGITAL_TWIN_ENTITY_RELATION set ENTITY_CODE = #{entityCode}, ORGANIZATION_ID = #{organizationId}
         <if test="null != abilityCode and '' != abilityCode">
             , ABILITY_CODE = #{abilityCode}
-        </if>
-        <if test="null != organizationId and '' != organizationId">
-            , ORGANIZATION_ID = #{organizationId}
         </if>
         <if test="null != updateTime">
             , UPDATE_TIME = #{updateTime}

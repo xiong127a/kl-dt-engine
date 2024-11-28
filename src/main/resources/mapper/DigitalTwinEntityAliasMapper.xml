@@ -12,6 +12,9 @@
     <update id="update">
         update DIGITAL_TWIN_ENTITY_ALIAS set ALIAS = #{alias}, UPDATE_TIME = #{updateTime} where ID = #{id}
     </update>
+    <update id="updateEntityName">
+        update DIGITAL_TWIN_ENTITY_ALIAS set ENTITY_NAME = #{entityName} where ENTITY_ID = #{entityId}
+    </update>
 
     <select id="getEntityAliasList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias">
         select * from DIGITAL_TWIN_ENTITY_ALIAS where ENTITY_ID = #{entityId}

@@ -15,15 +15,13 @@
     <update id="update">
         update DIGITAL_TWIN_ENTITY
         set ENTITY_NAME = #{entityName},
-            DESCRIPTION = #{description}
+            DESCRIPTION = #{description},
+            ORGANIZATION_ID = #{organizationId}
         <if test="null != entityCode and '' != entityCode">
             , ENTITY_CODE = #{entityCode}
         </if>
         <if test="null != updateTime">
             , UPDATE_TIME = #{updateTime}
-        </if>
-        <if test="null != organizationId and '' != organizationId">
-            , ORGANIZATION_ID = #{organizationId}
         </if>
         <if test="null != fileUrl and '' != fileUrl">
             , FILE_URL = #{fileUrl}
