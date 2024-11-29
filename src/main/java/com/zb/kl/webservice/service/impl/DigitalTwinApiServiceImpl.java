@@ -301,36 +301,38 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             serviceEvent(digitalTwin, ds, kvCollection, serviceCode, dataSet);
 
             // 以流的形式返回
-            IBasicType result = dataSet.getRow(0).get("result");
-            String contentType = response.getContentType();
-            if(MediaType.TEXT_PLAIN_VALUE.equals(contentType) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
-                response.setContentType(contentType);
-                response.setCharacterEncoding("UTF-8");
+            if(dataSet != null && dataSet.getRowCount() > 0){
+                IBasicType result = dataSet.getRow(0).get("result");
+                String contentType = response.getContentType();
+                if(MediaType.TEXT_PLAIN_VALUE.equals(contentType) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
+                    response.setContentType(contentType);
+                    response.setCharacterEncoding("UTF-8");
 
-                if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) && result.getDataType() == DataType.STRING) {
-                    try(var outputStream = response.getOutputStream()){
-                        int length = result.getStringValue().length();
-                        for(int i = 0; i < length; i++){
-                            char chaz = result.getStringValue().charAt(i);
+                    if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) && result.getDataType() == DataType.STRING) {
+                        try(var outputStream = response.getOutputStream()){
+                            int length = result.getStringValue().length();
+                            for(int i = 0; i < length; i++){
+                                char chaz = result.getStringValue().charAt(i);
 //                            String newStr = String.valueOf(chaz);
 //                            newStr += "\t\n";
-                            // 将字节写入输出流
-                            outputStream.write(chaz);
-                            // 强制刷新输出流，确保数据立即发送给客户端，而不是等待缓冲区满再发送
-                            outputStream.flush();
-                        }
+                                // 将字节写入输出流
+                                outputStream.write(chaz);
+                                // 强制刷新输出流，确保数据立即发送给客户端，而不是等待缓冲区满再发送
+                                outputStream.flush();
+                            }
 //                        for (int i = 0; i < 1000; i++) {
 //                            String data = "data: Data 大桃" + i + "\t\n"; // 注意SSE的格式要求
 //                            outputStream.write(data.getBytes(StandardCharsets.UTF_8));
 //                            outputStream.flush();
 //                        }
+                        }
+                    }else if(MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)){
+
+                    }else if(MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
+
                     }
-                }else if(MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)){
-
-                }else if(MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
-
+                    return null;
                 }
-                return null;
             }
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
