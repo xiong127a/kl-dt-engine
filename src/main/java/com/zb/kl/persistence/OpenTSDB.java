@@ -62,20 +62,13 @@ public class OpenTSDB implements TSDBPersistence {
         String entityCode = tsdbSaveDto.getEntityCode();
         String entityPropCode = tsdbSaveDto.getEntityPropCode();
         String aspectAttrCode = tsdbSaveDto.getAspectAttrCode();
-        Object propertyValue;
-        try {
-            propertyValue = DataType.convertToPrimitive(tsdbSaveDto.getPropertyValue().getValue(), tsdbSaveDto.getPropertyValue().getDataType()).getValue();
-        } catch (Exception e) {
-            log.error("Data[{}] convert to primitive error", tsdbSaveDto.getPropertyValue(), e);
-
-            throw new RuntimeException(e);
-        }
+        String stringValue = tsdbSaveDto.getPropertyValue().getStringValue();
 
         String metric = String.format("%s#%s#%s", entityCode, entityPropCode, aspectAttrCode);
         PutBody putBody = PutBody.builder()
                 .metric(metric)
                 .timestamp(tsdbSaveDto.getMillis())
-                .value(propertyValue)
+                .value(stringValue)
                 .tags(Tags.builder().abilityCode(tsdbSaveDto.getAbilityCode()).build())
                 .build();
 
@@ -84,10 +77,10 @@ public class OpenTSDB implements TSDBPersistence {
             putBodyStr = objectMapper.writeValueAsString(putBody);
         } catch (JsonProcessingException e) {
             log.error("EntityCode [{}] entityPropCode [{}] aspectAttrCode [{}] propertyValue [{}] serialize error",
-                    entityCode, entityPropCode, aspectAttrCode, propertyValue, e);
+                    entityCode, entityPropCode, aspectAttrCode, stringValue, e);
 
             throw CommonException.error(String.format("EntityCode [%s] entityPropCode [%s] aspectAttrCode [%s] propertyValue [%s] serialize error",
-                    entityCode, entityPropCode, aspectAttrCode, propertyValue));
+                    entityCode, entityPropCode, aspectAttrCode, stringValue));
         }
 
         log.info("The url to request opentsdb is[url={}] the content is[content={}].", putUrl, putBodyStr);
