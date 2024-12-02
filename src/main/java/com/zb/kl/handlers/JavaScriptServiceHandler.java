@@ -101,34 +101,34 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
                 List<FieldDefinition> fieldDefs = getServiceDefinition().getParameters();
 
                 for (FieldDefinition inputParam : fieldDefs) {
-                    String paramName = inputParam.getName();
-                    Object value = params.getValue(paramName);
+                    String paramCode = inputParam.getCode();
+                    Object value = params.getValue(paramCode);
 
                     if (null != value) {
                         if (LOG.isDebugEnabled()) {
-                            LOG.debug("Setting parameter [{}] to [{}] in [{}]", paramName,
-                                    params.getStringValue(paramName), serviceImplCode);
+                            LOG.debug("Setting parameter [{}] to [{}] in [{}]", paramCode,
+                                    params.getStringValue(paramCode), serviceImplCode);
                         }
 
-                        scope.put(paramName, scope, Context.javaToJS(value, scope));
+                        scope.put(paramCode, scope, Context.javaToJS(value, scope));
                     } else {
                         IBasicType defaultValue = inputParam.getDefaultValue();
 
                         if (null != defaultValue) {
 
                             if (LOG.isDebugEnabled()) {
-                                LOG.debug("Setting parameter [{}] to [{}] in [{}]", paramName,
+                                LOG.debug("Setting parameter [{}] to [{}] in [{}]", paramCode,
                                         defaultValue.getStringValue(), serviceImplCode);
                             }
 
-                            scope.put(paramName, scope, Context.javaToJS(defaultValue.getValue(), scope));
+                            scope.put(paramCode, scope, Context.javaToJS(defaultValue.getValue(), scope));
                         } else {
 
                             if (LOG.isDebugEnabled()) {
-                                LOG.debug("Setting parameter [{}] to undefined in [{}]", paramName, serviceImplCode);
+                                LOG.debug("Setting parameter [{}] to undefined in [{}]", paramCode, serviceImplCode);
                             }
 
-                            scope.put(paramName, scope, Undefined.instance);
+                            scope.put(paramCode, scope, Undefined.instance);
                         }
                     }
                 }
