@@ -98,6 +98,8 @@ public class OpenTSDB implements TSDBPersistence {
 
             String error = "error";
             if (responseMap.containsKey(error)) {
+                log.error("Request openTSDB error[detailsMsg={}].",responseMap.get(error));
+
                 Map<String, String> errorMap = Convert.toMap(String.class, String.class, responseMap.get(error));
 
                 String message = "message";
