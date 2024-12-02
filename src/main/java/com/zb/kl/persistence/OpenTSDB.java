@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
 @Repository
 public class OpenTSDB implements TSDBPersistence {
 
-    @Value("${persistence.openTSDB.url.put}")
+    @Value("${persistence.openTSDB.url.put}?details")
     private String putUrl;
 
     @Value("${persistence.openTSDB.url.query}")
