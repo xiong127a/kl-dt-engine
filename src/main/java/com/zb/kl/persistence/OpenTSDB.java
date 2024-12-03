@@ -34,7 +34,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -63,6 +65,14 @@ public class OpenTSDB implements TSDBPersistence {
         String entityPropCode = tsdbSaveDto.getEntityPropCode();
         String aspectAttrCode = tsdbSaveDto.getAspectAttrCode();
         String stringValue = tsdbSaveDto.getPropertyValue().getStringValue();
+        if (stringValue == null || stringValue.isEmpty()) {
+            log.warn("Entity[entityCode={}] attribute[entityPropCode={}aspectAttrCode={}] values are not saved if they are empty.",
+                    entityCode, entityPropCode, aspectAttrCode
+            );
+
+            return false;
+        }
+
 
         String metric = String.format("%s#%s#%s", entityCode, entityPropCode, aspectAttrCode);
         PutBody putBody = PutBody.builder()
@@ -98,7 +108,7 @@ public class OpenTSDB implements TSDBPersistence {
 
             String error = "error";
             if (responseMap.containsKey(error)) {
-                log.error("Request openTSDB error[detailsMsg={}].",responseMap.get(error));
+                log.error("Request openTSDB error[detailsMsg={}].", responseMap.get(error));
 
                 Map<String, String> errorMap = Convert.toMap(String.class, String.class, responseMap.get(error));
 
