@@ -9,11 +9,17 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
 import com.zb.kl.kldtcommons.entity.dto.RuleResult;
 import com.zb.kl.kldtcommons.rule.RuleTextObject;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
+import com.zb.kl.kldtskeleton.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -87,6 +93,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
      */
     @Override
     protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
+        DataSet result = new DataSet();
         try {
 
             if (null == serviceProvider) {
@@ -115,24 +122,13 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     //TODO 调用当前孪生体时使用下面方法
                     //serviceProvider.executeService("")
 
-                    //测试数据
-                    /*twinName = "demo_twin";
-                    propertyName = "flightPath";
-                    aspectPropName = "height";*/
-
                     try {
-                        //TODO 通过孪生体名称、属性面、属性获取值
-//                        DigitalTwin digitalTwinParam = new DigitalTwin();
-//                        digitalTwinParam.setAbilityCode(abilityId);
-//                        digitalTwinParam.setName(twinName);
-//                        DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(digitalTwinParam);
+                        //查关联孪生体的属性值
                         KVCollection kvCollection = new KVCollection();
                         kvCollection.put("propertyName", new BasicString(propertyName));
                         kvCollection.put("aspectPropertyNames", new BasicString(aspectPropName));
                         DataSet dataSet = null;
                         try {
-//                            dataSet = twin.executeService("getAspectValues", kvCollection);
-
                             dataSet = digitalTwin.executeRelationTwinService(twinName, "getAspectValues", kvCollection, relationCode);
                         } catch (StatusCodeException e) {
                             LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinName, propertyName, aspectPropName);
@@ -197,8 +193,12 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             LOG.info("规则执行结果={}", JSON.toJSON(ruleResult.getData()));
             //规则执行结果为空时直接返回
             if (ruleResult.getData() == null) {
+                LOG.info("规则未执行出结果");
                 return null;
             }
+
+            //服务定义
+            FieldDefinition resultDef = serviceDefinition.getResult();
             //规则执行结果
             Map<String, Object> resultDataMap = (Map<String, Object>) ruleResult.getData();
             for (Map.Entry<String, Object> entry : resultDataMap.entrySet()) {
@@ -216,12 +216,45 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     setValue(serviceProvider, ruleTextObject, String.valueOf(value));
                 }
             }
+            //为结果赋值,转成DATASET结构，结果未定义或不为NOTHING时
+            if (null != resultDef || DataType.NOTHING != DataType.fromFriendlyName(resultDef.getDataType())) {
+                String resultName = resultDef.getName();
+                Object resultValue = resultDataMap.get(resultName);
+                if (!(resultValue instanceof DtDataSetAdapter) && !(resultValue instanceof DataSet)) {
+                    return convertToDatasetResult(result, resultDef);
+                }
+            }
 
         } catch (Exception e) {
             LOG.error("drools执行异常,e={}", e);
-            //throw e;
         }
-        return null;
+        return result;
+    }
+
+    private DataSet convertToDatasetResult(Object result, FieldDefinition resultDefinition) throws Exception {
+        if (null == resultDefinition) {
+            return null;
+        }
+
+        DataSet itResult = DataSetInstanceFactory.createDataSetFromFieldDefinition(resultDefinition);
+        DataType resultType = DataType.fromFriendlyName(resultDefinition.getDataType());
+        IBasicType resultPrimitive = DataType.convertToPrimitive(result, resultType);
+
+        if (LOG.isDebugEnabled()) {
+            String returnValue = (resultPrimitive == null) ? null : resultPrimitive.getStringValue();
+            LOG.debug("Result value was [{}] in [{}]", returnValue, serviceImplName);
+        }
+
+        if (resultType == DataType.DATASET
+                && resultPrimitive instanceof BasicDataSet) {
+            return ((BasicDataSet) resultPrimitive).getValue();
+        }
+
+        KVCollection results = new KVCollection();
+        results.put(resultDefinition.getName(), resultPrimitive);
+        itResult.addRow(results);
+
+        return itResult;
     }
 
     /**
