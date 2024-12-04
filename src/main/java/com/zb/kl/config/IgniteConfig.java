@@ -170,7 +170,7 @@ public class IgniteConfig {
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性），默认是ATOMIC
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量。这意味着除了主要节点外，还会在另几个节点上存储缓存数据的副本，以提高数据的可靠性,最大为集群数-2。
-                .setBackups(1)
+                .setBackups(2)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC)
                 //分区丢失策略：缓存丢失分区的读写尝试都会抛出异常，但是在线分区的读写是正常的。
@@ -190,7 +190,7 @@ public class IgniteConfig {
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量为1。这意味着除了主要节点外，还会在另一个节点上存储缓存数据的副本，以提高数据的可靠性。
-                .setBackups(1)
+                .setBackups(2)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
     }
