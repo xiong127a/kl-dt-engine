@@ -1,6 +1,9 @@
 package com.zb.kl.config;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteCache;
@@ -15,7 +18,10 @@ import org.apache.ignite.spi.discovery.zk.ZookeeperDiscoverySpi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 
+import javax.annotation.PreDestroy;
+import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +33,8 @@ import java.util.List;
 @Data
 @Configuration
 public class IgniteConfig {
-
+    @Resource
+    private ObjectMapper objectMapper;
     private IgniteCache<Object, Object> cache;
 
     @Value("${ignite.workDirectory}")
@@ -54,6 +61,10 @@ public class IgniteConfig {
     @Value("${zookeeper.curator.ip}")
     private String zkIps;
 
+    private Ignite ignite;
+
+    @SneakyThrows
+    @Order(0)
     @Bean
     public Ignite igniteInstance() {
 
@@ -75,7 +86,18 @@ public class IgniteConfig {
         cacheNames.add("redisCache");
         cacheNames.add("BUILDER");
         ignite.resetLostPartitions(cacheNames);
+
+        log.info("The ignite instance is initialized[ignite={}].", objectMapper.writeValueAsString(ignite));
+
+        this.ignite = ignite;
         return ignite;
+    }
+
+    @PreDestroy
+    public void closeIgnite() throws JsonProcessingException {
+        ignite.close();
+
+        log.info("ignite instance destruction complete[ignite={}].", objectMapper.writeValueAsString(ignite));
     }
 
     /**
