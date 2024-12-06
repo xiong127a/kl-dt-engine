@@ -18,12 +18,11 @@ import org.apache.ignite.spi.discovery.zk.ZookeeperDiscoverySpi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 
 import javax.annotation.PreDestroy;
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.List;
 
 
 /**
@@ -61,17 +60,38 @@ public class IgniteConfig {
     @Value("${zookeeper.curator.ip}")
     private String zkIps;
 
+    @Value("${ignite.startupMode}")
+    private String cluster;
+    @Value("${ignite.clusterNodes:}")
+    private Integer clusterNodes;
+
     private Ignite ignite;
 
     @SneakyThrows
-    @Order(0)
+    @Order(Ordered.HIGHEST_PRECEDENCE)
     @Bean
     public Ignite igniteInstance() {
+        log.info("The ignite instance initialize start...");
 
         // 创建Ignite实例
         Ignite ignite = Ignition.start(getIgniteConfiguration());
-        //激活集群
-        ignite.cluster().state(ClusterState.ACTIVE);
+
+        log.info("The ignite instance is initialized[ignite={}].", objectMapper.writeValueAsString(ignite));
+
+        //如果是集群模式
+        if (cluster.equals("Cluster")) {
+            while (ignite.cluster().nodes().size() < clusterNodes) {
+                // 假设集群需要3个节点
+                log.info("Waiting for the Ignite cluster to initialize...");
+                Thread.sleep(500);
+            }
+        }
+
+        //激活集群 当集群内所有节点状态
+        if (ignite.cluster().state() != ClusterState.ACTIVE) {
+            ignite.cluster().state(ClusterState.ACTIVE);
+        }
+
         //启用自动调整功能，使得Ignite在检测到集群节点集变化时自动更新基线拓扑。
         ignite.cluster().baselineAutoAdjustEnabled(true);
         //启用自动调整功能后，还可设置自动调整的超时时间，该时间决定了Ignite在节点集变化后等待多久来确定是否更新基线拓扑。如果在这段时间内节点集没有进一步变化，Ignite将更新基线拓扑以匹配当前的节点集
@@ -82,12 +102,13 @@ public class IgniteConfig {
         //创建数据库模式BUILDER
         ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
 
-        List<String> cacheNames = new ArrayList<>();
-        cacheNames.add("redisCache");
-        cacheNames.add("BUILDER");
-        ignite.resetLostPartitions(cacheNames);
+//        List<String> cacheNames = new ArrayList<>();
+//        cacheNames.add("redisCache");
+//        cacheNames.add("BUILDER");
+//        ignite.resetLostPartitions(cacheNames);
 
-        log.info("The ignite instance is initialized[ignite={}].", objectMapper.writeValueAsString(ignite));
+        // 集群初始化完成后，执行后续操作
+        log.info("Ignite cluster initialized. Continuing with application initialization...");
 
         this.ignite = ignite;
         return ignite;
@@ -95,9 +116,17 @@ public class IgniteConfig {
 
     @PreDestroy
     public void closeIgnite() throws JsonProcessingException {
-        ignite.close();
+        log.info("Ignite instance destruction start...[ignite={}].", objectMapper.writeValueAsString(ignite));
 
-        log.info("ignite instance destruction complete[ignite={}].", objectMapper.writeValueAsString(ignite));
+        try {
+            if (null != ignite) {
+                ignite.close();
+            }
+        } catch (Exception e) {
+            log.error("CloseIgnite instance failed.", e);
+        }
+
+        log.info("Ignite instance destruction complete[ignite={}].", objectMapper.writeValueAsString(ignite));
     }
 
     /**
@@ -192,7 +221,7 @@ public class IgniteConfig {
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性），默认是ATOMIC
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量。这意味着除了主要节点外，还会在另几个节点上存储缓存数据的副本，以提高数据的可靠性,最大为集群数-2。
-                .setBackups(2)
+                .setBackups("Cluster".equals(cluster) ? 2 : 1)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC)
                 //分区丢失策略：缓存丢失分区的读写尝试都会抛出异常，但是在线分区的读写是正常的。
@@ -212,7 +241,7 @@ public class IgniteConfig {
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
                 //.setAtomicityMode(CacheAtomicityMode.ATOMIC)
                 // 设置缓存备份的数量为1。这意味着除了主要节点外，还会在另一个节点上存储缓存数据的副本，以提高数据的可靠性。
-                .setBackups(2)
+                .setBackups("Cluster".equals(cluster) ? 2 : 1)
                 // 设置写入同步模式为仅主节点同步。这意味着写入操作只会在缓存的主节点上同步，以提高写入性能。
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
     }
