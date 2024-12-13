@@ -37,6 +37,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @date 2024/8/1 10:07
@@ -253,7 +254,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public List<Node> organizationTree(String abilityCode, String queryParam) {
+    public List<Node> organizationTree(String abilityCode, String queryParam, String nodeId) {
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, queryParam);
         if (list.isEmpty()) {
             return new ArrayList<>();
@@ -268,7 +269,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             voList.add(vo);
         }
         MenuUtils menuTree = new MenuUtils(voList);
-        voList = menuTree.buildTree();
+        if(StrUtil.isNotEmpty(nodeId)){
+            voList.add(menuTree.getAllTreeNode(nodeId));
+        }else{
+            voList = menuTree.buildTree();
+        }
         return voList;
     }
 
@@ -439,6 +444,34 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public List<DigitalTwinEntityAlias> getEntityAlias(String entityId) {
         return aliasMapper.getEntityAliasList(entityId);
+    }
+
+    @Override
+    public List<DigitalTwinEntity> getEntityByOrganization(String abilityCode, String organizationId) {
+        List<DigitalTwinEntity> list = getDigitalTwinEntityList(abilityCode, 1);
+        if(list.isEmpty()){
+            return null;
+        }
+        // 获取organizationId节点下所有子节点
+        Set<String> idSet = new HashSet<>();
+        buildChileTree(organizationId, list, idSet);
+        idSet.add(organizationId);
+        // 元素实体
+        List<DigitalTwinEntity> elementEntityList = digitalTwinEntityMapper.entityByOrganization(abilityCode, new ArrayList<>(idSet));
+        // 组织实体
+        List<DigitalTwinEntity> OrganizationEntityList = digitalTwinEntityMapper.entityByIdList(new ArrayList<>(idSet));
+
+        if(CollUtil.isNotEmpty(elementEntityList) && CollUtil.isNotEmpty(OrganizationEntityList)){
+            // 合并实体
+            List<DigitalTwinEntity> mergeList = Stream.concat(elementEntityList.stream(), OrganizationEntityList.stream()).toList();
+            // 根据对象ID去重
+            OrganizationEntityList = mergeList.stream()
+                    .collect(Collectors.collectingAndThen(
+                            Collectors.toMap(DigitalTwinEntity::getId, entity -> entity, (existing, replacement) -> existing),
+                            map -> new ArrayList<>(map.values())
+                    ));
+        }
+        return OrganizationEntityList;
     }
 
     private List<TwinEntityVo> getCollect(List<DigitalTwinEntity> list) {

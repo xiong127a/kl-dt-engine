@@ -30,7 +30,7 @@ public interface TwinEntityService {
 
     List<TwinEntityVo> getTwinEntityVoList(String twinId, String abilityCode);
 
-    List<Node> organizationTree(String abilityCode, String queryParam);
+    List<Node> organizationTree(String abilityCode, String queryParam, String nodeId);
 
     Boolean deleteOrganization(String abilityCode, String id);
 
@@ -47,5 +47,7 @@ public interface TwinEntityService {
     Set<String> saveEntityAlias(EntityAlias entityAlias);
 
     List<DigitalTwinEntityAlias> getEntityAlias(String entityId);
+
+    List<DigitalTwinEntity> getEntityByOrganization(String abilityCode, String organizationId);
 
 }

@@ -267,14 +267,42 @@
 
 
     <select id="getTwinEntityRelationByEntityType" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
-        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1 and ENTITY_TYPE = #{entityType} and ENTITY_CODE in
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1 and ENTITY_CODE in
         <foreach collection="entityCodeList" separator="," item="entityCode" open="(" close=")">
             #{entityCode}
         </foreach>
+        <if test="null != entityType and '' != entityType">
+            and ENTITY_TYPE = #{entityType}
+        </if>
         <if test="null != queryParam and '' != queryParam">
             and (ENTITY_CODE like concat('%',#{queryParam},'%') or ENTITY_NAME like concat('%',#{queryParam},'%'))
         </if>
 
+    </select>
+
+    <select id="entityByOrganization" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != abilityCode and '' != abilityCode">
+            and ABILITY_CODE = #{abilityCode}
+        </if>
+        <if test="null != orgIds and orgIds.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="orgIds" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
+        ORDER BY UPDATE_TIME DESC
+    </select>
+
+    <select id="entityByIdList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE 1 = 1
+        <if test="null != entityIdList and entityIdList.size() > 0">
+            AND ID in
+            <foreach collection="entityIdList" separator="," item="entityId" open="(" close=")">
+                #{entityId}
+            </foreach>
+        </if>
+        ORDER BY UPDATE_TIME DESC
     </select>
 
 </mapper>

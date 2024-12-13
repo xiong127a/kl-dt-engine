@@ -124,13 +124,14 @@ public class TwinEntityController {
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "queryParam", value = "查询参数", dataType = "String"),
+            @ApiImplicitParam(paramType = "query", name = "nodeId", value = "查询参数", dataType = "String"),
     })
     @GetMapping(value = "/organizationTree")
-    public Response<List<Node>> organizationTree(String abilityCode, String queryParam){
+    public Response<List<Node>> organizationTree(String abilityCode, String queryParam, String nodeId){
         if(StringUtils.isEmpty(abilityCode)){
             return Response.failure(7, "organizationTree 参数为null");
         }
-        return Response.success(entityService.organizationTree(abilityCode, queryParam));
+        return Response.success(entityService.organizationTree(abilityCode, queryParam, nodeId));
     }
 
     @ApiOperation(value = "根据组织id删除组织数据",notes = "根据组织id删除组织")
@@ -230,5 +231,15 @@ public class TwinEntityController {
     @GetMapping(value = "/getEntityAliasList")
     public Response<List<DigitalTwinEntityAlias>> getEntityAlias(String entityId){
         return Response.success(entityService.getEntityAlias(entityId));
+    }
+
+    @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "organizationId", value = "组织id", dataType = "String", required = true),
+    })
+    @GetMapping(value = "/getEntityByOrganization")
+    public Response<List<DigitalTwinEntity>> getEntityByOrganization(String abilityCode, String organizationId){
+        return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId));
     }
 }
