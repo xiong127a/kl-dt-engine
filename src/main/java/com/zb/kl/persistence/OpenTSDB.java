@@ -34,7 +34,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -48,7 +50,7 @@ import java.util.stream.Collectors;
 @Repository
 public class OpenTSDB implements TSDBPersistence {
 
-    @Value("${persistence.openTSDB.url.put}")
+    @Value("${persistence.openTSDB.url.put}?details")
     private String putUrl;
 
     @Value("${persistence.openTSDB.url.query}")
@@ -62,20 +64,21 @@ public class OpenTSDB implements TSDBPersistence {
         String entityCode = tsdbSaveDto.getEntityCode();
         String entityPropCode = tsdbSaveDto.getEntityPropCode();
         String aspectAttrCode = tsdbSaveDto.getAspectAttrCode();
-        Object propertyValue;
-        try {
-            propertyValue = DataType.convertToPrimitive(tsdbSaveDto.getPropertyValue().getValue(), tsdbSaveDto.getPropertyValue().getDataType()).getValue();
-        } catch (Exception e) {
-            log.error("Data[{}] convert to primitive error", tsdbSaveDto.getPropertyValue(), e);
+        String stringValue = tsdbSaveDto.getPropertyValue().getStringValue();
+        if (stringValue == null || stringValue.isEmpty()) {
+            log.warn("Entity[entityCode={}] attribute[entityPropCode={}aspectAttrCode={}] values are not saved if they are empty.",
+                    entityCode, entityPropCode, aspectAttrCode
+            );
 
-            throw new RuntimeException(e);
+            return false;
         }
+
 
         String metric = String.format("%s#%s#%s", entityCode, entityPropCode, aspectAttrCode);
         PutBody putBody = PutBody.builder()
                 .metric(metric)
                 .timestamp(tsdbSaveDto.getMillis())
-                .value(propertyValue)
+                .value(stringValue)
                 .tags(Tags.builder().abilityCode(tsdbSaveDto.getAbilityCode()).build())
                 .build();
 
@@ -84,10 +87,10 @@ public class OpenTSDB implements TSDBPersistence {
             putBodyStr = objectMapper.writeValueAsString(putBody);
         } catch (JsonProcessingException e) {
             log.error("EntityCode [{}] entityPropCode [{}] aspectAttrCode [{}] propertyValue [{}] serialize error",
-                    entityCode, entityPropCode, aspectAttrCode, propertyValue, e);
+                    entityCode, entityPropCode, aspectAttrCode, stringValue, e);
 
             throw CommonException.error(String.format("EntityCode [%s] entityPropCode [%s] aspectAttrCode [%s] propertyValue [%s] serialize error",
-                    entityCode, entityPropCode, aspectAttrCode, propertyValue));
+                    entityCode, entityPropCode, aspectAttrCode, stringValue));
         }
 
         log.info("The url to request opentsdb is[url={}] the content is[content={}].", putUrl, putBodyStr);
@@ -105,6 +108,8 @@ public class OpenTSDB implements TSDBPersistence {
 
             String error = "error";
             if (responseMap.containsKey(error)) {
+                log.error("Request openTSDB error[detailsMsg={}].", responseMap.get(error));
+
                 Map<String, String> errorMap = Convert.toMap(String.class, String.class, responseMap.get(error));
 
                 String message = "message";

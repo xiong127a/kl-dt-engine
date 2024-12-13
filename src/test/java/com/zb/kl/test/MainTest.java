@@ -4,17 +4,21 @@ import cn.hutool.core.date.DateTime;
 import com.google.common.collect.Sets;
 import com.zb.kl.handlers.JavaScriptErrorReporter;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicLineString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPoint;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPolygon;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.mozilla.javascript.Context;
 
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -23,6 +27,8 @@ import java.util.Set;
  * @version 1.0
  * @description
  **/
+
+@Slf4j
 public class MainTest {
     public static void test() throws Exception {
         String dataSetStr = "{\"schema\":[{\"code\":\"propertyCode\",\"name\":\"属性编码\",\"dataType\":\"STRING\",\"ordinal\":1},{\"code\":\"oldValue\",\"name\":\"旧值\",\"dataType\":\"VARIANT\",\"ordinal\":2},{\"code\":\"newValue\",\"name\":\"新值\",\"dataType\":\"VARIANT\",\"ordinal\":3}],\"data\":[{\"propertyCode\":\"name\",\"oldValue\":\"c\",\"newValue\":\"d\"}]}";
@@ -35,7 +41,16 @@ public class MainTest {
 
     public static void main(String[] args) throws Exception {
 
-        testCompilation("logger.info();.");
+        BasicArray basicArray = new BasicArray<>(List.of(),DataType.ARRAY);
+        String stringValue = basicArray.getStringValue();
+
+        System.out.println(stringValue);
+        System.out.println(stringValue.isEmpty());
+
+        String[] arr = {"123","456"};
+        log.info("xxx[{}]",arr.toString());
+
+
     }
 
     public static void testCompilation(final String script) throws Exception {

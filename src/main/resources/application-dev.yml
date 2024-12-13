@@ -124,6 +124,10 @@ ignite:
     maxSize: 2147483648
     # 设置是否持久化到磁盘
     persistenceEnabled: true
+  #启动模式
+  startupMode: Cluster
+  #集群节点数
+  clusterNodes: 3
 
 persistence:
   openTSDB:
