@@ -196,6 +196,32 @@ public class MinioImpl implements MinioAble {
     }
 
     /**
+     *
+     * @param inputStream
+     * @param bucketName
+     * @param directory
+     * @param contentType
+     * @param originalFileName
+     * @return
+     * @throws Exception
+     */
+    public MinIoUploadResDTO upload(InputStream inputStream, String bucketName, String directory, String contentType,String originalFileName) throws Exception {
+        this.makeBucket(bucketName);
+        directory = Optional.ofNullable(directory).orElse("");
+        String minFileName = directory + minFileName(Objects.requireNonNull(originalFileName));
+        //上传文件到指定目录
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucketName)
+                .object(minFileName)
+                .contentType(contentType)
+                .stream(inputStream, inputStream.available(), -1)
+                .build());
+        inputStream.close();
+        // 返回生成文件名、访问路径
+        return new MinIoUploadResDTO(minFileName, getObjectUrl(bucketName, minFileName, DEFAULT_EXPIRY));
+    }
+
+    /**
      * 获取访问对象的外链地址
      * 获取文件的下载url
      *

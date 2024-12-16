@@ -8,11 +8,9 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.ignite.Ignite;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -168,34 +166,4 @@ public class CacheOperationController {
     }
 
     /************************************* COMMON OPERATION END *******************************************/
-
-    @Resource
-    private Ignite ignite;
-
-    @GetMapping("/snapshot")
-    public void snapshot(String snapshotName) {
-        ignite.snapshot().createSnapshot(snapshotName).get();
-    }
-
-    @GetMapping("/restoreSnapshot")
-    public void restoreSnapshot(String snapshotName) {
-        ignite.destroyCaches(List.of("BUILDER",
-                "builder_aspect",
-                "builder_relation",
-                "builder_twinning",
-                "builder_twinning_version",
-                "digital_system_path",
-                "instance_twin",
-                "builder_data_schema",
-                "digital_twin_entity",
-                "digital_twin_entity_relation",
-                "ignite-sys-cache",
-                "engineCache",
-                "redisCache",
-                "SQL_BUILDER_DIGITAL_TWIN_ENTITY",
-                "SQL_BUILDER_DIGITAL_TWIN_ENTITY_RELATION",
-                "SQL_BUILDER_DIGITAL_TWIN_ENTITY_ALIAS"));
-
-        ignite.snapshot().restoreSnapshot(snapshotName, null).get();
-    }
 }

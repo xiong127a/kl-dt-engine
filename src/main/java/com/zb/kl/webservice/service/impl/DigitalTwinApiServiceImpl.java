@@ -34,7 +34,6 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -81,8 +80,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             if (digitalTwin.hasTwinEntity(entityCode)) {
 
-                log.warn("DigitalTwinEntityCode already exist in Redis! entityCode = [{}]", entityCode);
-                return Response.failure("DigitalTwinEntityCode already exist in Redis! entityCode = [" + entityCode + "]");
+                log.warn("DigitalTwinEntityCode already exist in Ignite cache! entityCode = [{}]", entityCode);
+                return Response.failure("DigitalTwinEntityCode already exist in Ignite cache! entityCode = [" + entityCode + "]");
             }
         } else if (HAS_TWIN_ENTITY_SERVICE.equals(serviceCode)) {
             //如果是判断是否有当前实体，直接在此处处理
@@ -97,8 +96,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             if (!digitalTwin.hasTwinEntity(entityCode)) {
 
-                log.warn("DigitalTwinEntityCode doesn't exist in Redis! entityCode = [{}]", entityCode);
-                return Response.failure("DigitalTwinEntityCode doesn't exist in Redis! entityCode = [" + entityCode + "]");
+                log.warn("DigitalTwinEntityCode doesn't exist in Ignite cache! entityCode = [{}]", entityCode);
+                return Response.failure("DigitalTwinEntityCode doesn't exist in Ignite cache! entityCode = [" + entityCode + "]");
             }
         }
 
@@ -121,8 +120,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             if (StringUtils.isBlank(entityDataId)) {
 
-                log.error("Redis Lack entityCode entityDataId relationShip !");
-                return Response.failure("Redis Lack entityCode entityDataId relationShip !");
+                log.error("Ignite cache Lack entityCode entityDataId relationShip !");
+                return Response.failure("Ignite cache Lack entityCode entityDataId relationShip !");
             }
 
         }
