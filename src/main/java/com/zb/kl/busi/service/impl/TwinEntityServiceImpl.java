@@ -270,7 +270,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         MenuUtils menuTree = new MenuUtils(voList);
         if(StrUtil.isNotEmpty(nodeId)){
-            voList.add(menuTree.getAllTreeNode(nodeId));
+            Node node = menuTree.getAllTreeNode(nodeId);
+            voList.clear();
+            voList.add(node);
         }else{
             voList = menuTree.buildTree();
         }
