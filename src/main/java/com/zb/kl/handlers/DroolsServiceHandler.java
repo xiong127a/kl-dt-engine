@@ -169,6 +169,27 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                                 }
                             }
                         }
+
+                        //取服务定义的入参
+                        if (null != params) {
+                            List<FieldDefinition> fieldDefs = getServiceDefinition().getParameters();
+                            for (FieldDefinition inputParam : fieldDefs) {
+                                String paramCode = inputParam.getCode();
+                                Object value = params.getValue(paramCode);
+                                if (null != value) {
+                                    //组装规则执行入参
+                                    paramMap.put(paramCode, value);
+                                }else{
+                                    //取默认值
+                                    IBasicType defaultValue = inputParam.getDefaultValue();
+                                    if (null != defaultValue) {
+                                        //组装规则执行入参
+                                        paramMap.put(paramCode, defaultValue.getValue());
+                                    }
+                                }
+                            }
+                        }
+
                     } catch (Exception e) {
                         LOG.error("调用twin.executeService取值异常,e={}", e);
                     }
