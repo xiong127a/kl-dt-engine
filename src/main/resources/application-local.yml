@@ -122,9 +122,9 @@ ignite:
     # 数据区域名称
     name: engine
     # 初始内存大小,单位byte,1G=1024*1024*1024
-    initialSize: 1073741824
+    initialSize: 107374182
     # 最大内存大小,单位byte,2G=2*1024*1024*1024
-    maxSize: 2147483648
+    maxSize: 214748364
     # 设置是否持久化到磁盘
     persistenceEnabled: true
 

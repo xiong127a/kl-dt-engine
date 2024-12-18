@@ -25,27 +25,13 @@ import java.util.List;
 @Service
 public class GraphCommonService {
 
-    //@Resource
-    @Autowired
-    @Lazy
-    Session session;
-
     @Resource
     NebulaSession nebulaSession;
 
     public List executeJson(String gql, Class<?> voClass) {
+        Session session = null;
         try {
-            log.info("执行 executeJson 方法，gql={}", gql);
-            if (session == null){
-                session = nebulaSession.session();
-            }
-            // 尝试执行一个简单的查询来验证 session 是否有效
-            try {
-                session.execute("SHOW SPACES");
-            } catch (Exception e) {
-                log.warn("Session 验证失败, 重新创建会话, msg: {}", e.getMessage());
-                session = nebulaSession.session();
-            }
+            session = nebulaSession.session();
             final String data = session.executeJson(gql);
             final JSONObject jsonObject = JSON.parseObject(data);
             // 查询语句异常分析, 根据 json 返回结果解析 error 节点信息
@@ -61,6 +47,10 @@ public class GraphCommonService {
         } catch (Exception e) {
             log.error("executeJson ql[{}] error, msg [{}]", gql, e.getMessage());
             throw new GraphExecuteException("execute gql error, gql: " + gql, e);
+        }finally {
+            if (session != null){
+                session.release();
+            }
         }
     }
 

@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.PostConstruct;
+
 /**
  * 配置全局唯一session链接
  **/
@@ -15,17 +17,21 @@ public class NebulaSession {
     @Autowired
     NebulaGraphProperties nebulaGraphProperties;
 
+    SessionPool sessionPool = null;
+
+    @PostConstruct
+    void init(){
+        try {
+            sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(), nebulaGraphProperties.getHostAddresses(),
+                    nebulaGraphProperties.getUserName(), nebulaGraphProperties.getPassword());
+        }catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Bean
     public Session session() {
-        try {
-            //SessionPool sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(), nebulaGraphProperties.getHostAddresses().get(0),
-            SessionPool sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(), nebulaGraphProperties.getHostAddresses(),
-                    nebulaGraphProperties.getUserName(), nebulaGraphProperties.getPassword());
-            return sessionPool.borrow();
-        } catch (Exception e) {
-            log.error("NebulaSession异常,e={}", e);
-            return null;
-        }
+        return sessionPool.borrow();
     }
 
 }

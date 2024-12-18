@@ -145,5 +145,5 @@ nebula:
   timeout: 300000
   idleTime: 180000
   # 能力中心code，固定的一个
-  abilityCenterCode: kl_ability_center_dev
+  abilityCenterCode: kl_ability_center
   abilityCenterName: 能力中心_默认
