@@ -125,7 +125,11 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     String aspectPropCode = ruleTextObject.getAspectPropCode();
                     //关联code,关联孪生体取值时用
                     String relationCode = ruleTextObject.getRelationCode();
-                    String nodeCode = twinCode + "_" + propertyCode + "_" + aspectPropCode;
+                    //规则的key：【孪生体code】_【属性面code】_【属性code】
+                    String nodeCode = twinCode + "_" + propertyCode;
+                    if (StrUtil.isNotEmpty(aspectPropCode)) {
+                        nodeCode += "_" + aspectPropCode;
+                    }
 
                     KVCollection kvCollection = new KVCollection();
                     kvCollection.put("propertyName", new BasicString(propertyCode));
