@@ -256,4 +256,9 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         FileUtil.del(snapshotPath + objectName);
         FileUtil.del(snapshotPath + objectName.split("_")[0]);
     }
+
+    @Override
+    public void create(String snapshotName) {
+        ignite.snapshot().createSnapshot(snapshotName);
+    }
 }

@@ -18,4 +18,6 @@ public interface BackupRecoverService {
     void downloadSnapshot(String bucketName, String objectName);
 
     void deleteSnapshot(String objectName);
+
+    void create(String snapshotName);
 }

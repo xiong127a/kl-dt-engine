@@ -33,6 +33,24 @@ public class BackupRecoverController {
     @Resource
     private ObjectMapper objectMapper;
 
+    @ApiOperation(value = "备份")
+    @ApiImplicitParam(name = "snapshotName", value = "快照名称")
+    @GetMapping("/create")
+    public Response<Void> create(String snapshotName) {
+        try {
+            log.info("BackupRecoverController create snapshotName[{}] start...", snapshotName);
+
+            backupRecoverService.create(snapshotName);
+
+            log.info("BackupRecoverController create completed.");
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("Create failure.", e);
+            return Response.failure();
+        }
+    }
+
     @ApiOperation(value = "将ignite server快照上传到minio， builder节点调用")
     @ApiImplicitParam(name = "snapshotName", value = "快照名称")
     @GetMapping("/createSnapshot")
