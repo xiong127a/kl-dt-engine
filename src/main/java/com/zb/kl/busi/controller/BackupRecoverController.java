@@ -1,20 +1,18 @@
 package com.zb.kl.busi.controller;
 
-import cn.hutool.crypto.digest.MD5;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.BackupRecoverService;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.ignite.Ignite;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,79 +28,104 @@ import java.util.Map;
 @RequestMapping("/backup")
 public class BackupRecoverController {
     @Resource
-    private Ignite ignite;
-
-    @Resource
     private BackupRecoverService backupRecoverService;
 
     @Resource
     private ObjectMapper objectMapper;
 
+    @ApiOperation(value = "将ignite server快照上传到minio， builder节点调用")
+    @ApiImplicitParam(name = "snapshotName", value = "快照名称")
     @GetMapping("/createSnapshot")
     public Response<Map<String, Object>> createSnapshot(String snapshotName) {
         try {
-            log.info("BackupRecoverController createSnapshot snapshotName[{}] start...",snapshotName);
+            log.info("BackupRecoverController createSnapshot snapshotName[{}] start...", snapshotName);
 
             Map<String, Object> result = backupRecoverService.createSnapshot(snapshotName);
 
-            log.info("BackupRecoverController createSnapshot completed result=[{}].",objectMapper.writeValueAsString(result));
+            log.info("BackupRecoverController createSnapshot completed result=[{}].", objectMapper.writeValueAsString(result));
 
             return Response.success(result);
         } catch (Exception e) {
-            log.error("Backup failure.", e);
+            log.error("CreateSnapshot failure.", e);
             return Response.failure();
         }
     }
 
-    public static void main(String[] args) {
-        String hex16 = MD5.create().digestHex16("");
-        System.out.println(hex16);
+    @ApiOperation(value = "将ignite server快照上传到minio，engine节点调用")
+    @ApiImplicitParam(name = "snapshotName", value = "快照名称")
+    @GetMapping("/createSnapshotAndUpload")
+    public Response<Map<String, Object>> createSnapshotAndUpload(String snapshotName) {
+        try {
+            log.info("BackupRecoverController createSnapshotAndUpload snapshotName[{}] start...", snapshotName);
+
+            Map<String, Object> result = backupRecoverService.createSnapshotAndUpload(snapshotName);
+
+            log.info("BackupRecoverController createSnapshotAndUpload completed result=[{}].", objectMapper.writeValueAsString(result));
+
+            return Response.success(result);
+        } catch (Exception e) {
+            log.error("CreateSnapshotAndUpload failure.", e);
+            return Response.failure();
+        }
     }
 
-    @PostMapping("/restoreSnapshot")
-    public Response<Void> restoreSnapshot(MultipartFile file) {
+    @ApiOperation(value = "快照恢复，builder节点调用")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
+            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "digital-twin-backup")
+    })
+    @GetMapping("/restoreSnapshot")
+    public Response<Void> restoreSnapshot(String bucketName, String objectName) {
         try {
-            log.info("BackupRecoverController restoreSnapshot snapshotName[{}] start...",file.getName());
+            log.info("BackupRecoverController restoreSnapshot [bucketName={}][objectName={}] start...", bucketName, objectName);
 
-            backupRecoverService.restoreSnapshot(file);
+            backupRecoverService.restoreSnapshot(bucketName, objectName);
 
             log.info("BackupRecoverController restoreSnapshot completed.");
 
             return Response.success();
         } catch (Exception e) {
-            log.error("Backup failure.", e);
+            log.error("RestoreSnapshot failure.", e);
             return Response.failure(e.getMessage());
         }
     }
 
-    @GetMapping("/restoreSnapshot")
-    public void restoreSnapshot(String snapshotName) {
-        ignite.destroyCaches(List.of("BUILDER",
-                "builder_aspect",
-                "builder_relation",
-                "builder_twinning",
-                "builder_twinning_version",
-                "digital_system_path",
-                "instance_twin",
-                "builder_data_schema",
-                "digital_twin_entity",
-                "digital_twin_entity_relation",
-                "ignite-sys-cache",
-                "engineCache",
-                "redisCache",
-                "SQL_BUILDER_DIGITAL_TWIN_ENTITY",
-                "SQL_BUILDER_DIGITAL_TWIN_ENTITY_RELATION",
-                "SQL_BUILDER_DIGITAL_TWIN_ENTITY_ALIAS"));
+    @ApiOperation(value = "从minio下载ignite快照压缩包，放到本节点ignite存储目录下，engine节点调用")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
+            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "digital-twin-backup")
+    })
+    @GetMapping("/downloadSnapshot")
+    public Response<Void> downloadSnapshot(String bucketName, String objectName) {
+        try {
+            log.info("BackupRecoverController downloadSnapshot [bucketName={}][objectName={}] start...", bucketName, objectName);
 
-        ignite.snapshot().restoreSnapshot(snapshotName, null).get();
+            backupRecoverService.downloadSnapshot(bucketName, objectName);
+
+            log.info("BackupRecoverController downloadSnapshot completed.");
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("DownloadSnapshot failure.", e);
+            return Response.failure(e.getMessage());
+        }
     }
 
-    @PostMapping("")
-    public void downloadSnapshot() {
-        log.info("DownloadSnapshot start...");
+    @ApiOperation(value = "删除快照文件，engine节点调用")
+    @ApiImplicitParam(name = "snapshotName", value = "快照名称")
+    @GetMapping("/deleteSnapshot")
+    public Response<Void> deleteSnapshot(String objectName) {
+        try {
+            log.info("BackupRecoverController deleteSnapshot objectName[{}] start...", objectName);
 
-        //下载快照
+            backupRecoverService.deleteSnapshot(objectName);
 
-        log.info("DownloadSnapshot completed.");
+            log.info("BackupRecoverController deleteSnapshot completed.");
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("DeleteSnapshot failure.", e);
+            return Response.failure();
+        }
     }
 }

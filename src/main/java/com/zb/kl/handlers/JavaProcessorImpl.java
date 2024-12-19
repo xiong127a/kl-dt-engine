@@ -259,7 +259,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
         Object retObj = null;
         try {
-            LOG.info("ServiceProvider:[{}], methodName:[{}],parameterNames:[{}], params[{}], argList:[{}]", serviceProvider, method.getName(), parameterNames, params, argList);
+//            LOG.info("ServiceProvider:[{}], methodName:[{}],parameterNames:[{}], params[{}], argList:[{}]", serviceProvider, method.getName(), parameterNames, params, argList);
 
             retObj = method.invoke(serviceProvider, argList);
         } catch (InvocationTargetException eInvoke) {

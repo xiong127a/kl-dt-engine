@@ -205,7 +205,7 @@ public class MinioImpl implements MinioAble {
      * @return
      * @throws Exception
      */
-    public MinIoUploadResDTO upload(InputStream inputStream, String bucketName, String directory, String contentType,String originalFileName) throws Exception {
+    public MinIoUploadResDTO upload(InputStream inputStream, String bucketName, String directory, String contentType, String originalFileName) throws Exception {
         this.makeBucket(bucketName);
         directory = Optional.ofNullable(directory).orElse("");
         String minFileName = directory + minFileName(Objects.requireNonNull(originalFileName));
@@ -287,7 +287,11 @@ public class MinioImpl implements MinioAble {
                 .contentType(contentType)
                 .stream(in, in.available(), -1)
                 .build();
-        return minioClient.putObject(args);
+        ObjectWriteResponse writeResponse = minioClient.putObject(args);
+
+        in.close();
+
+        return writeResponse;
     }
 
     /**
@@ -298,7 +302,7 @@ public class MinioImpl implements MinioAble {
      */
     @SneakyThrows
     public InputStream getObject(String bucketName, String objectName) {
-        if (bucketExists(bucketName)) {
+        if (!bucketExists(bucketName)) {
             return null;
         }
         StatObjectResponse resp = statObject(bucketName, objectName);
@@ -321,9 +325,10 @@ public class MinioImpl implements MinioAble {
      */
     @SneakyThrows
     public StatObjectResponse statObject(String bucketName, String objectName) {
-        return bucketExists(bucketName)
-                ? null
-                : minioClient.statObject(StatObjectArgs.builder().bucket(bucketName).object(objectName).build());
+        return !bucketExists(bucketName)
+                ? null :
+                minioClient.statObject(StatObjectArgs.builder().bucket(bucketName).object(objectName).build());
+
     }
 
     /**

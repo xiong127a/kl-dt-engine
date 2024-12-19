@@ -27,6 +27,7 @@ import java.util.Map;
  * @description
  **/
 
+@Deprecated
 @Slf4j
 @Component
 public class DigitalTwinJsonUtil {

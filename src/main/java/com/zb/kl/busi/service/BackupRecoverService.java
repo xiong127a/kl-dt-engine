@@ -1,7 +1,5 @@
 package com.zb.kl.busi.service;
 
-import org.springframework.web.multipart.MultipartFile;
-
 import java.util.Map;
 
 /**
@@ -13,5 +11,11 @@ import java.util.Map;
 public interface BackupRecoverService {
     Map<String, Object> createSnapshot(String snapshotName);
 
-    void restoreSnapshot(MultipartFile file);
+    Map<String, Object> createSnapshotAndUpload(String snapshotName);
+
+    void restoreSnapshot(String bucketName, String objectName);
+
+    void downloadSnapshot(String bucketName, String objectName);
+
+    void deleteSnapshot(String objectName);
 }
