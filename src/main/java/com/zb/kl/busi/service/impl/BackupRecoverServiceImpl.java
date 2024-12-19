@@ -66,7 +66,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             Set<String> aliveNodeIp = igniteCacheUtil.getSet(Constant.ALIVE_ENGINE_NODE_IP);
 
             if (aliveNodeIp == null) {
-                log.info("No engine survival node information was obtained.");
+                log.warn("No engine survival node information was obtained.");
                 return null;
             }
             aliveNodeIp.remove(localIp);
@@ -143,8 +143,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
     @Override
     public Map<String, Object> createSnapshotAndUpload(String snapshotName) {
         try {
-            ignite.snapshot().createSnapshot(snapshotName).get();
-
             String currentNodeSnapshotPath = workDirectory + "/snapshots/" + snapshotName;
             File sourceFile = new File(currentNodeSnapshotPath);
             File zip = ZipUtil.zip(sourceFile);
@@ -187,6 +185,94 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         //当前节点从minio下载快照压缩包，放到ignite存储目录下并解压
         downloadSnapshot(bucketName, objectName);
 
+        log.info("缓存销毁开始...");
+        //销毁缓存
+        ignite.destroyCache("BUILDER");
+        ignite.destroyCache("engineCache");
+        ignite.destroyCache("redisCache");
+        if (null != cacheNames && !cacheNames.isEmpty()) {
+            for (String cacheName : cacheNames) {
+                ignite.destroyCache(cacheName);
+            }
+        }
+        //销毁表
+        if (null != tableNames && !tableNames.isEmpty()) {
+            for (String tableName : tableNames) {
+                ignite.destroyCache("SQL_BUILDER_" + tableName.toUpperCase(Locale.ROOT));
+            }
+        }
+        log.info("缓存销毁完成.");
+
+        log.info("快照恢复开始...");
+        //执行恢复快照操作
+        //todo 异步操作？
+        ignite.snapshot().restoreSnapshot(objectName.split("_")[0], null);
+        log.info("快照恢复完成.");
+
+
+        //删除minio文件
+        minioAble.removeObject(bucketName, objectName);
+        log.info("minio快照压缩包删除完成.");
+
+        //删除快照
+        /*for (String ip : aliveNodeIp) {
+            url = String.format("http://%s:7667/kunlun/backup/deleteSnapshot?objectName=%s", ip, objectName);
+            HttpUtil.get(url);
+        }
+
+        //删除本节点的快照
+        deleteSnapshot(objectName);*/
+    }
+
+    @Override
+    public void downloadSnapshot(String bucketName, String objectName) {
+        //从minio下载快照压缩包 将快照写入本节点ignite存储目录下
+        String snapshotPath = workDirectory + "/snapshots/";
+        String snapshotFilePath = snapshotPath + objectName;
+        try (InputStream inputStream = minioAble.getObject(bucketName, objectName);
+             FileOutputStream fos = new FileOutputStream(snapshotFilePath)) {
+            fos.write(inputStream.readAllBytes());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        log.info("快照写入当前节点完成.");
+
+        //校验压缩包有没有被篡改
+        String[] split = objectName.split("_");
+        String snapshotName = split[0];
+        String digestedHex16Pre = split[2].replace(".kld", "");
+        String digestedHex16 = MD5.create().digestHex16(new File(snapshotFilePath));
+        if (!digestedHex16Pre.equals(digestedHex16.substring(0, 6))) {
+            log.error("压缩包被篡改过，请勿解压！");
+
+            throw new RuntimeException("压缩包被篡改过，请勿解压！");
+        }
+
+        //解压ignite快照压缩包
+        try {
+            SafeZipExtractor.extractZipFile(snapshotFilePath, snapshotPath + snapshotName);
+            log.info("快照压缩包解压完成");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void deleteSnapshot(String objectName) {
+        log.info("节点快照删除开始...");
+        String snapshotPath = workDirectory + "/snapshots/";
+        FileUtil.del(snapshotPath + objectName);
+        FileUtil.del(snapshotPath + objectName.split("_")[0]);
+        log.info("节点快照删除完成.");
+    }
+
+    @Override
+    public void create(String snapshotName) {
+        ignite.snapshot().createSnapshot(snapshotName);
+    }
+
+    @Override
+    public void restore(String snapshotName) {
         //销毁缓存
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
@@ -204,61 +290,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         }
 
         //执行恢复快照操作
-        ignite.snapshot().restoreSnapshot(objectName.split("_")[0], null);
-
-        //删除minio文件
-        minioAble.removeObject(bucketName, objectName);
-
-        //删除快照
-        for (String ip : aliveNodeIp) {
-            url = String.format("http://%s:7667/kunlun/backup/deleteSnapshot?objectName=%s", ip, objectName);
-            HttpUtil.get(url);
-        }
-
-        //删除本节点的快照
-        deleteSnapshot(objectName);
-    }
-
-    @Override
-    public void downloadSnapshot(String bucketName, String objectName) {
-        //从minio下载快照压缩包 将快照写入本节点ignite存储目录下
-        String snapshotPath = workDirectory + "/snapshots/";
-        String snapshotFilePath = snapshotPath + objectName;
-        try (InputStream inputStream = minioAble.getObject(bucketName, objectName);
-             FileOutputStream fos = new FileOutputStream(snapshotFilePath)) {
-            fos.write(inputStream.readAllBytes());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
-        //校验压缩包有没有被篡改
-        String[] split = objectName.split("_");
-        String snapshotName = split[0];
-        String digestedHex16Pre = split[2].replace(".kld", "");
-        String digestedHex16 = MD5.create().digestHex16(new File(snapshotFilePath));
-        if (!digestedHex16Pre.equals(digestedHex16.substring(0, 6))) {
-            log.error("压缩包被篡改过，请勿解压！");
-
-            throw new RuntimeException("压缩包被篡改过，请勿解压！");
-        }
-
-        //解压ignite快照压缩包
-        try {
-            SafeZipExtractor.extractZipFile(snapshotFilePath, snapshotPath + snapshotName);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    public void deleteSnapshot(String objectName) {
-        String snapshotPath = workDirectory + "/snapshots/";
-        FileUtil.del(snapshotPath + objectName);
-        FileUtil.del(snapshotPath + objectName.split("_")[0]);
-    }
-
-    @Override
-    public void create(String snapshotName) {
-        ignite.snapshot().createSnapshot(snapshotName);
+        ignite.snapshot().restoreSnapshot(snapshotName, null);
     }
 }

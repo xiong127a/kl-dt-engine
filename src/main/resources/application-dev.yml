@@ -85,6 +85,7 @@ minio:
   secure: false
   bucketName: digital-twin
   objectStorageBucketName: digital-twin
+  backupBucketName: digital-twin-backup
 
 # 数字线程相关
 digitaltwin:

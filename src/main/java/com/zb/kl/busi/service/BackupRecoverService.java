@@ -20,4 +20,6 @@ public interface BackupRecoverService {
     void deleteSnapshot(String objectName);
 
     void create(String snapshotName);
+
+    void restore(String snapshotName);
 }

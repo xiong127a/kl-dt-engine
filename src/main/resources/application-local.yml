@@ -86,6 +86,7 @@ minio:
   secure: false
   bucketName: digital-twin-icon
   objectStorageBucketName: digital-twin-icon
+  backupBucketName: digital-twin-backup
 
 download_url: http://192.168.6.86:9999/kl-dt-models/ability/imageUrl/
 
