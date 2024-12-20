@@ -205,6 +205,11 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         //当前节点从minio下载快照压缩包，放到ignite存储目录下并解压
         downloadSnapshot(bucketName, objectName);
 
+        //删除minio文件
+        log.warn("minio快照压缩包删除开始...");
+        minioAble.removeObject(bucketName, objectName);
+        log.info("minio快照压缩包删除完成.");
+
         log.warn("缓存销毁开始...");
         //销毁缓存
         ignite.destroyCache("BUILDER");
@@ -281,11 +286,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-
-        //删除minio文件
-        log.warn("minio快照压缩包删除开始...");
-        minioAble.removeObject(bucketName, objectName);
-        log.info("minio快照压缩包删除完成.");
     }
 
     @Override
