@@ -8,6 +8,7 @@ import cn.hutool.crypto.digest.MD5;
 import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.base.Stopwatch;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.BackupRecoverService;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -66,6 +67,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
     @Override
     public Map<String, Object> createSnapshot(String snapshotName) {
         try {
+            Stopwatch started = Stopwatch.createStarted();
             //打快照
             log.warn("打快照开始...");
             ignite.snapshot().createSnapshot(snapshotName).get();
@@ -146,7 +148,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             FileUtil.del(sourceFile);
             FileUtil.del(destFile);
             log.warn("删除本地快照文件完成.");
-
+            log.warn("创建备份总耗时[{}].",started.stop());
             return result;
         } catch (Exception e) {
             log.error("Backup failure.", e);
@@ -187,6 +189,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
     @Override
     public void restoreSnapshot(String bucketName, String objectName) {
         //所有引擎节点从minio下载快照压缩包
+        Stopwatch started = Stopwatch.createStarted();
         Set<String> aliveNodeIp = igniteCacheUtil.getSet(Constant.ALIVE_ENGINE_NODE_IP);
 
         if (aliveNodeIp == null) {
@@ -247,6 +250,8 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             log.warn("本节点快照删除开始...");
             deleteSnapshot(objectName);
             log.warn("本节点快照删除完成...");
+            log.warn("恢复备份总耗时[{}].",started.stop());
+
             return;
         }
         log.error("超过5分钟没有恢复完成.");
@@ -321,6 +326,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         }
 
         //执行恢复快照操作
-        ignite.snapshot().restoreSnapshot(snapshotName, null);
+        ignite.snapshot().restoreSnapshot(snapshotName, null).get();
     }
 }

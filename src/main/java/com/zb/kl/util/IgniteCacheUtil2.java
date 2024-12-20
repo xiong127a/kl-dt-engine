@@ -2,7 +2,6 @@ package com.zb.kl.util;
 
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
@@ -120,15 +119,15 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         Set<V> cacheSet = setCache.get(key);
 
         if (null == cacheSet) {
-            log.error("Ignite cache key [{}] is null.", key);
+            log.warn("Set cache key [{}}] is null.", key);
 
-            throw CommonException.error(String.format("Set key [%s] is null.", key));
+            return;
         }
 
         if (cacheSet.isEmpty()) {
-            log.error("Ignite cache set key [{}] is blank.", key);
+            log.warn("Set cache set key [{}] is blank.", key);
 
-            throw CommonException.error(String.format("Set key [%s] is blank.", key));
+            return;
         }
 
         cacheSet.remove(value);
@@ -209,15 +208,15 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         Map<K, V> map = hashMapIgniteCache.get(key);
 
         if (null == map) {
-            log.error("Ignite cache key [{}] is null.", key);
+            log.warn("Ignite cache key [{}] is null.", key);
 
             return false;
         }
 
         if (!map.containsKey(hashKey)) {
-            log.error("Ignite cache don't contain key [{}] hashKey [{}]", key, hashKey);
+            log.warn("Ignite cache don't contain key [{}] hashKey [{}]", key, hashKey);
 
-            throw CommonException.error(String.format("Ignite cache don't contain key [%s] hashKey [%s]", key, hashKey));
+            return false;
         }
 
         map.remove(hashKey);

@@ -102,8 +102,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().createEntity(digitalTwin);
         DigitalTwinManager.getInstance().startDigitalTwin(digitalTwin);
 
-        createTwinTagDefinition(digitalTwin);
-        createTwinRelationEdgeDefinition(digitalTwin);
+        if (ymlPropConfig.getNebulaEnabled()) {
+            createTwinTagDefinition(digitalTwin);
+            createTwinRelationEdgeDefinition(digitalTwin);
+        }
 
         log.info("Build digital twin [{}] completed.", digitalTwin.getCode());
     }
@@ -184,27 +186,29 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
                 DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
 
-                try {
-                    Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
-                    // 如果更新前实体表定义字段不包括现在实体表定义字段，则新建实体表定义
-                    if (!originPropertiesSet.containsAll(prePropertiesSet)) {
-                        graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
-                                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                                .twinCode(twinCode).build());
+                if (ymlPropConfig.getNebulaEnabled()) {
+                    try {
+                        Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
+                        // 如果更新前实体表定义字段不包括现在实体表定义字段，则新建实体表定义
+                        if (!originPropertiesSet.containsAll(prePropertiesSet)) {
+                            graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
+                                    .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                                    .twinCode(twinCode).build());
 
-                        createTwinTagDefinition(preDigitalTwin);
-                    }
+                            createTwinTagDefinition(preDigitalTwin);
+                        }
 
-                    List<String> relationCodes = preDigitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
-                            .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
-                            .map(RelationshipDefinition::getCode)
-                            .toList();
-                    // 如果更新前关系编码不包括现在关系编码，则新建关系表定义
-                    if (!new HashSet<>(originRelationCodes).containsAll(relationCodes)){
-                        createTwinRelationEdgeDefinition(preDigitalTwin);
+                        List<String> relationCodes = preDigitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
+                                .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
+                                .map(RelationshipDefinition::getCode)
+                                .toList();
+                        // 如果更新前关系编码不包括现在关系编码，则新建关系表定义
+                        if (!new HashSet<>(originRelationCodes).containsAll(relationCodes)) {
+                            createTwinRelationEdgeDefinition(preDigitalTwin);
+                        }
+                    } catch (Exception nebula) {
+                        log.error("Failed to create the graph database table definition.", nebula);
                     }
-                } catch (Exception nebula) {
-                    log.error("Failed to create the graph database table definition.", nebula);
                 }
 
                 DigitalTwinManager.getInstance().replaceEntity(twinCode);
@@ -325,8 +329,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().deleteEntity(twinCode);
         DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
 
-        graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
-                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                .twinCode(twinCode).build());
+        if (ymlPropConfig.getNebulaEnabled()){
+            graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
+                    .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                    .twinCode(twinCode).build());
+        }
     }
 }

@@ -86,6 +86,7 @@ minio:
   bucketName: digital-twin
   objectStorageBucketName: digital-twin
   backupBucketName: digital-twin-backup
+  enabled: true
 
 # 数字线程相关
 digitaltwin:
