@@ -108,7 +108,7 @@ public class BackupRecoverController {
     @ApiOperation(value = "快照恢复，builder节点调用")
     @ApiImplicitParams({
             @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
-            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "digital-twin-backup")
+            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "test1_20241219190627_17035d.kld")
     })
     @GetMapping("/restoreSnapshot")
     public Response<Void> restoreSnapshot(String bucketName, String objectName) {
@@ -129,7 +129,7 @@ public class BackupRecoverController {
     @ApiOperation(value = "从minio下载ignite快照压缩包，放到本节点ignite存储目录下，engine节点调用")
     @ApiImplicitParams({
             @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
-            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "digital-twin-backup")
+            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "test1_20241219190627_17035d.kld")
     })
     @GetMapping("/downloadSnapshot")
     public Response<Void> downloadSnapshot(String bucketName, String objectName) {

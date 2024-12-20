@@ -18,13 +18,18 @@ import com.zb.kl.util.IgniteCacheUtil2;
 import com.zb.kl.util.SafeZipExtractor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
+import org.apache.ignite.lang.IgniteFuture;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.io.*;
-import java.util.*;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @date 2024/12/13 15:03
@@ -62,7 +67,10 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
     public Map<String, Object> createSnapshot(String snapshotName) {
         try {
             //打快照
+            log.warn("打快照开始...");
             ignite.snapshot().createSnapshot(snapshotName).get();
+            log.warn("打快照完成.");
+
             Set<String> aliveNodeIp = igniteCacheUtil.getSet(Constant.ALIVE_ENGINE_NODE_IP);
 
             if (aliveNodeIp == null) {
@@ -114,7 +122,9 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
 
             //将组织好的快照文件打压缩包，上传minio
             File sourceFile = FileUtil.file(currentRelativeFilePath);
+            log.warn("打快照压缩开始...");
             File zipFile = ZipUtil.zip(sourceFile);
+            log.warn("打快照压缩完成.");
 
             String hex16 = MD5.create().digestHex16(zipFile);
             // 压缩包改的名字 test_20241219142858_ew5845.kld
@@ -124,14 +134,18 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             zipFile.renameTo(destFile);
 
             //按照规则将所有目录收集起来上传minio
+            log.warn("快照压缩包上传minio开始...");
             minioAble.putObject(backupBucketName, renameZipName, new FileInputStream(destFile), MediaType.APPLICATION_OCTET_STREAM_VALUE);
+            log.warn("快照压缩包上传minio完成.");
             Map<String, Object> result = Maps.newHashMap();
             result.put("bucketName", backupBucketName);
             result.put("objectName", renameZipName);
 
             // 删除本地文件
+            log.warn("删除本地快照文件开始...");
             FileUtil.del(sourceFile);
             FileUtil.del(destFile);
+            log.warn("删除本地快照文件完成.");
 
             return result;
         } catch (Exception e) {
@@ -145,18 +159,24 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         try {
             String currentNodeSnapshotPath = workDirectory + "/snapshots/" + snapshotName;
             File sourceFile = new File(currentNodeSnapshotPath);
+            log.warn("打快照压缩开始...");
             File zip = ZipUtil.zip(sourceFile);
+            log.warn("打快照压缩完成.");
 
             //按照规则将所有目录收集起来上传minio
+            log.warn("快照压缩包上传minio开始...");
             minioAble.putObject(backupBucketName, zip.getName(), new FileInputStream(zip), MediaType.APPLICATION_OCTET_STREAM_VALUE);
+            log.warn("快照压缩包上传minio完成.");
             Map<String, Object> result = Maps.newHashMap();
 
             result.put("bucketName", backupBucketName);
             result.put("objectName", zip.getName());
 
             //删除本地文件
+            log.warn("删除本地快照文件开始...");
             FileUtil.del(sourceFile);
             FileUtil.del(zip);
+            log.warn("删除本地快照文件完成.");
 
             return result;
         } catch (Exception e) {
@@ -185,7 +205,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         //当前节点从minio下载快照压缩包，放到ignite存储目录下并解压
         downloadSnapshot(bucketName, objectName);
 
-        log.info("缓存销毁开始...");
+        log.warn("缓存销毁开始...");
         //销毁缓存
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
@@ -201,27 +221,31 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
                 ignite.destroyCache("SQL_BUILDER_" + tableName.toUpperCase(Locale.ROOT));
             }
         }
-        log.info("缓存销毁完成.");
+        log.warn("缓存销毁完成.");
 
-        log.info("快照恢复开始...");
+        log.warn("快照恢复开始...");
         //执行恢复快照操作
-        //todo 异步操作？
-        ignite.snapshot().restoreSnapshot(objectName.split("_")[0], null);
-        log.info("快照恢复完成.");
+        IgniteFuture<Void> igniteFuture = ignite.snapshot().restoreSnapshot(objectName.split("_")[0], null);
 
+        // 最多等待5秒钟，超过5秒还没有恢复完成的话，不删除快照文件了
+        igniteFuture.get(5, TimeUnit.MINUTES);
+        if (igniteFuture.isDone()) {
+            log.warn("快照恢复完成.");
 
-        //删除minio文件
-        minioAble.removeObject(bucketName, objectName);
-        log.info("minio快照压缩包删除完成.");
-
-        //删除快照
-        /*for (String ip : aliveNodeIp) {
-            url = String.format("http://%s:7667/kunlun/backup/deleteSnapshot?objectName=%s", ip, objectName);
-            HttpUtil.get(url);
+            log.warn("其他节点快照删除开始...");
+            //删除快照
+            for (String ip : aliveNodeIp) {
+                url = String.format("http://%s:7667/kunlun/backup/deleteSnapshot?objectName=%s", ip, objectName);
+                HttpUtil.get(url);
+            }
+            log.warn("其他节点快照删除完成.");
+            log.warn("本节点快照删除开始...");
+            deleteSnapshot(objectName);
+            log.warn("本节点快照删除完成...");
+            return;
         }
-
-        //删除本节点的快照
-        deleteSnapshot(objectName);*/
+        log.error("超过5分钟没有恢复完成.");
+        throw new RuntimeException("超过5分钟没有恢复完成.");
     }
 
     @Override
@@ -229,13 +253,14 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         //从minio下载快照压缩包 将快照写入本节点ignite存储目录下
         String snapshotPath = workDirectory + "/snapshots/";
         String snapshotFilePath = snapshotPath + objectName;
+        log.warn("快照压缩包下载写入开始...");
         try (InputStream inputStream = minioAble.getObject(bucketName, objectName);
              FileOutputStream fos = new FileOutputStream(snapshotFilePath)) {
             fos.write(inputStream.readAllBytes());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        log.info("快照写入当前节点完成.");
+        log.warn("快照压缩包下载写入完成.");
 
         //校验压缩包有没有被篡改
         String[] split = objectName.split("_");
@@ -250,20 +275,26 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
 
         //解压ignite快照压缩包
         try {
+            log.warn("快照压缩包开始解压...");
             SafeZipExtractor.extractZipFile(snapshotFilePath, snapshotPath + snapshotName);
             log.info("快照压缩包解压完成");
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+
+        //删除minio文件
+        log.warn("minio快照压缩包删除开始...");
+        minioAble.removeObject(bucketName, objectName);
+        log.info("minio快照压缩包删除完成.");
     }
 
     @Override
     public void deleteSnapshot(String objectName) {
-        log.info("节点快照删除开始...");
+        log.info("快照删除开始...");
         String snapshotPath = workDirectory + "/snapshots/";
         FileUtil.del(snapshotPath + objectName);
         FileUtil.del(snapshotPath + objectName.split("_")[0]);
-        log.info("节点快照删除完成.");
+        log.info("快照删除完成.");
     }
 
     @Override
