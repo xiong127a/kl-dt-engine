@@ -35,7 +35,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     SpaceService spaceService;
     @Resource
     GraphCommonService graphCommonService;
-
+    @Value("${nebula.abilityCenterName}")
+    private String abilityCenterName;
     /**
      * 创建能力中心
      * @param request
@@ -43,7 +44,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response createAbilityCenter(AbilityCenterCreateDto request) {
-
+        request.setAbilityCode(abilityCenterCode);
+        request.setAbilityName(abilityCenterName);
         List<CommonVo> list = null;
         try {
             GraphCreateSpace graphCreateSpace = GraphCreateSpace.builder()
@@ -73,6 +75,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response deleteAbilityCenter(AbilityCenterCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        request.setAbilityName(abilityCenterName);
         List<CommonVo> list = null;
         try {
             GraphCreateSpace graphCreateSpace = GraphCreateSpace.builder()
@@ -96,6 +100,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response createTwinEntity(TwinEntityCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             // 孪生体实体表字段
@@ -134,6 +139,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response insertTwinEntityData(TwinEntityDataInsertDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             String vidType = graphCommonService.getVidType(request.getAbilityCode());
@@ -179,6 +185,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response deleteTwinEntity(TwinEntityCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             GraphDropTag graphDropTag = GraphDropTag.builder()
@@ -202,6 +209,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response createTwinEntityRela(TwinEntityRelaCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             // 孪生体实体关联表字段
@@ -238,7 +246,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @param request
      * @return
      */
+    @Override
     public Response insertTwinEntityRelaData(@RequestBody TwinEntityRelaDataInsertDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             List<String> edgeList = new ArrayList<>();
@@ -282,6 +292,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @return
      */
     public Response updateTwinEntityRelaData(@RequestBody TwinEntityRelaDataUpdateDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             List<String> edgeList = new ArrayList<>();
@@ -317,7 +328,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @param request
      * @return
      */
+    @Override
     public Response deleteTwinEntityRelaData(@RequestBody TwinEntityRelaDataDeleteDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
             GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
@@ -343,6 +356,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @return
      */
     public Response getRelaEntityInfo(TwinEntityRelaDataQueryDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List<Map<String, Object>> result = new ArrayList<>();
         try {
             GraphRelationQuery graphRelationQuery = GraphRelationQuery.builder()
@@ -374,7 +388,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @param request
      * @return
      */
+    @Override
     public Response getRelaEntitys(TwinEntityRelaDataQueryDto request) {
+        request.setAbilityCode(abilityCenterCode);
         List<Map<String, Object>> result = new ArrayList<>();
         try {
             List<String> twinRelationCodeList = request.getTwinRelationCodeList();

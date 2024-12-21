@@ -105,7 +105,6 @@ nebula:
   # 能力中心code，固定的一个
   abilityCenterCode: kl_ability_center_uat
   abilityCenterName: 能力中心_默认
-  enabled: true
 
 dolphin:
   ip: localhost
