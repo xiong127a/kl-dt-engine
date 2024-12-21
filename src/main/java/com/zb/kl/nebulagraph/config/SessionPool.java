@@ -53,7 +53,7 @@ public class SessionPool {
             return se;
         }
         try {
-            return this.pool.getSession(userName, passWord, true);
+            return this.pool.getSession(userName, passWord, false);
         } catch (Exception e) {
             log.error("execute borrow session fail, detail: ", e);
             throw new RuntimeException(e);
