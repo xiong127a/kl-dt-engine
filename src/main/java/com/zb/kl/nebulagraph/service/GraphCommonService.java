@@ -32,6 +32,7 @@ public class GraphCommonService {
         Session session = null;
         try {
             session = nebulaSession.session();
+            //log.info("计时-session={}", session);
             final String data = session.executeJson(gql);
             final JSONObject jsonObject = JSON.parseObject(data);
             // 查询语句异常分析, 根据 json 返回结果解析 error 节点信息
@@ -42,7 +43,9 @@ public class GraphCommonService {
                     " ,code:" + code + ", message:" + error0.getString("message"));
             }
             JSONArray results = JSONUtil.parseArray(jsonObject.get("results"));
-            log.info("返回结果: {}", results);
+            if (log.isDebugEnabled()){
+                log.debug("executeJson返回结果: {}", results);
+            }
             return JSONUtil.toList(results, voClass);
         } catch (Exception e) {
             log.error("executeJson ql[{}] error, msg [{}]", gql, e.getMessage());
