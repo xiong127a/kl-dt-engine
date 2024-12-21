@@ -3,10 +3,10 @@ package com.zb.kl.nebulagraph.config;
 import com.vesoft.nebula.client.graph.net.Session;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
+import javax.annotation.PreDestroy;
 
 /**
  * 配置全局唯一session链接
@@ -29,9 +29,16 @@ public class NebulaSession {
         }
     }
 
-    @Bean
     public Session session() {
         return sessionPool.borrow();
+    }
+
+    @PreDestroy
+    void destroy(){
+        if (sessionPool != null){
+            sessionPool.close();
+            log.info("sessionPool关闭");
+        }
     }
 
 }
