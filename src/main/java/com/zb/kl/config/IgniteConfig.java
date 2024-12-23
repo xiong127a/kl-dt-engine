@@ -14,6 +14,7 @@ import org.apache.ignite.cache.PartitionLossPolicy;
 import org.apache.ignite.cluster.ClusterState;
 import org.apache.ignite.configuration.*;
 import org.apache.ignite.events.EventType;
+import org.apache.ignite.spi.communication.tcp.TcpCommunicationSpi;
 import org.apache.ignite.spi.discovery.zk.ZookeeperDiscoverySpi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -56,6 +57,8 @@ public class IgniteConfig {
     private Long sessionTimeout;
     @Value("${ignite.zkDiscoverySpi.joinTimeout}")
     private Long joinTimeout;
+    @Value("${ignite.tcpCommunicationSpi.selectorsCount}")
+    private Integer selectorsCount;
 
     @Value("${zookeeper.curator.ip}")
     private String zkIps;
@@ -156,6 +159,20 @@ public class IgniteConfig {
         zkDiscoverySpi.setSessionTimeout(sessionTimeout);
         zkDiscoverySpi.setJoinTimeout(joinTimeout);
         cfg.setDiscoverySpi(zkDiscoverySpi);
+
+        // 配置TcpCommunicationSpi
+        TcpCommunicationSpi tcpCommunicationSpi = new TcpCommunicationSpi();
+        // 设置NIO连接器数量,不设置时默认为CPU核数
+        if (selectorsCount == null) {
+            // 获取CPU核数
+            int cpuCores = Runtime.getRuntime().availableProcessors();
+            log.info("selectorsCount=null,tcpCommunicationSpi设置为CPU核数{}", cpuCores);
+            tcpCommunicationSpi.setSelectorsCount(cpuCores);
+        } else {
+            log.info("从配置文件中取selectorsCount={}", selectorsCount);
+            tcpCommunicationSpi.setSelectorsCount(selectorsCount);
+        }
+        cfg.setCommunicationSpi(tcpCommunicationSpi);
 
         // 设置数据存储配置
         DataStorageConfiguration dsCfg = new DataStorageConfiguration()

@@ -72,6 +72,9 @@ ignite:
     sessionTimeout: 30000
     # 加入超时时间,ms
     joinTimeout: 10000
+  tcpCommunicationSpi:
+    #NIO连接数,不设置时默认为CPU核数
+    selectorsCount: 8
   # 数据区域
   dataRegion:
     # 数据区域名称
