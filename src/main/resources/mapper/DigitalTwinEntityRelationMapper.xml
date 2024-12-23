@@ -61,5 +61,16 @@
             and ORGANIZATION_ID = #{organizationId}
         </if>
     </delete>
+    
+    <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode}
+        <if test="null != organizationId and '' != organizationId">
+            and ORGANIZATION_ID = #{organizationId}
+        </if>
+        <if test="null != param and '' != param">
+            and ENTITY_CODE = #{param}
+        </if>
+        ORDER BY UPDATE_TIME DESC  limit #{limitCount}, #{pageSize}
+    </select>
 
 </mapper>

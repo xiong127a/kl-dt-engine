@@ -305,4 +305,8 @@
         ORDER BY UPDATE_TIME DESC
     </select>
 
+    <select id="getEntityByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND entity_type != 1
+    </select>
+
 </mapper>

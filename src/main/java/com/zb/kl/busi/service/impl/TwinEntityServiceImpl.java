@@ -99,29 +99,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
             total = digitalTwinEntityMapper.total(twinEntity);
         }else{
-            List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityRelationByAbilityCode(twinEntityQuery.getAbilityCode());
-            if(CollUtil.isNotEmpty(relationList)){
-                // 能力中心下所有实体code
-                List<String> entityCodeList = new ArrayList<>(relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList());
-                // 获取所有子节点组织id
-                if(StrUtil.isNotEmpty(twinEntityQuery.getOrganizationId())){
-                    // 过滤出组织实体
-                    List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityRelationByEntityType(entityCodeList, 1, null);
-                    // 获取组织实体的所有子节点
-                    if(CollUtil.isNotEmpty(list)){
-                        Set<String> idSet = new HashSet<>();
-                        buildChileTree(twinEntityQuery.getOrganizationId(), list, idSet);
-                        idSet.add(twinEntityQuery.getOrganizationId());
-                        twinEntity.setOrgIds(new ArrayList<>(idSet));
-                        // 排除组织数据
-                        List<String> orgCodeList = list.stream().map(DigitalTwinEntity::getEntityCode).toList();
-                        entityCodeList.removeIf(orgCodeList::contains);
-                    }
-                }
-//                List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList();
-                twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, (pageNo - 1) * pageSize, pageSize, entityCodeList);
-                total = digitalTwinEntityMapper.entityRelationCount(twinEntity, entityCodeList);
-            }
+            twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, (pageNo - 1) * pageSize, pageSize, null);
+            total = digitalTwinEntityMapper.entityRelationCount(twinEntity, null);
         }
         for (DigitalTwinEntity entity : twinEntities) {
             // 获取组织名称
