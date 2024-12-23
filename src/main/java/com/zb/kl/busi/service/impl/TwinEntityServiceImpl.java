@@ -99,6 +99,14 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             twinEntities = digitalTwinEntityMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
             total = digitalTwinEntityMapper.total(twinEntity);
         }else{
+            if(StrUtil.isNotEmpty(twinEntityQuery.getOrganizationId())){
+                List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(twinEntityQuery.getAbilityCode(), 1, null);
+                // 获取organizationId节点下所有子节点
+                Set<String> idSet = new HashSet<>();
+                buildChileTree(twinEntityQuery.getOrganizationId(), list, idSet);
+                idSet.add(twinEntityQuery.getOrganizationId());
+                twinEntity.setOrgIds(new ArrayList<>(idSet));
+            }
             twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, (pageNo - 1) * pageSize, pageSize, null);
             total = digitalTwinEntityMapper.entityRelationCount(twinEntity, null);
         }
