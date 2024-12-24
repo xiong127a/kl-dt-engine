@@ -8,6 +8,7 @@ import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
@@ -237,9 +238,11 @@ public class TwinEntityController {
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "organizationId", value = "组织id", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "pageNo", value = "当前页数", dataType = "Long", required = true),
+            @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页条数", dataType = "Long", required = true),
     })
     @GetMapping(value = "/getEntityByOrganization")
-    public Response<List<DigitalTwinEntity>> getEntityByOrganization(String abilityCode, String organizationId){
-        return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId));
+    public Response<List<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize){
+        return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize));
     }
 }

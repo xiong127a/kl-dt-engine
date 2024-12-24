@@ -100,15 +100,19 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             total = digitalTwinEntityMapper.total(twinEntity);
         }else{
             if(StrUtil.isNotEmpty(twinEntityQuery.getOrganizationId())){
-                List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(twinEntityQuery.getAbilityCode(), 1, null);
+                List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(twinEntityQuery.getAbilityCode(), 1, null);
                 // 获取organizationId节点下所有子节点
                 Set<String> idSet = new HashSet<>();
-                buildChileTree(twinEntityQuery.getOrganizationId(), list, idSet);
+                buildChileTreeByRelation(twinEntityQuery.getOrganizationId(), list, idSet);
                 idSet.add(twinEntityQuery.getOrganizationId());
                 twinEntity.setOrgIds(new ArrayList<>(idSet));
             }
-            twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, (pageNo - 1) * pageSize, pageSize, null);
-            total = digitalTwinEntityMapper.entityRelationCount(twinEntity, null);
+            List<DigitalTwinEntityRelation> relationList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
+            if(!relationList.isEmpty()){
+                total = relationMapper.countPage(twinEntity);
+                List<String> entityIdList = relationList.stream().map(DigitalTwinEntityRelation::getEntityId).toList();
+                twinEntities = digitalTwinEntityMapper.entityByIdList(entityIdList);
+            }
         }
         for (DigitalTwinEntity entity : twinEntities) {
             // 获取组织名称
@@ -242,14 +246,14 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public List<Node> organizationTree(String abilityCode, String queryParam, String nodeId) {
-        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(abilityCode, 1, queryParam);
+        List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, queryParam);
         if (list.isEmpty()) {
             return new ArrayList<>();
         }
         List<Node> voList = new ArrayList<>(list.size());
-        for (DigitalTwinEntity entity : list) {
+        for (DigitalTwinEntityRelation entity : list) {
             Node vo = Node.builder()
-                    .id(entity.getId())
+                    .id(entity.getEntityId())
                     .code(entity.getEntityCode())
                     .name(entity.getEntityName())
                     .parentNodeId(entity.getOrganizationId()).build();
@@ -266,31 +270,21 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return voList;
     }
 
-    public List<DigitalTwinEntity> getDigitalTwinEntityList(String abilityCode, Integer entityType) {
-        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityRelationByAbilityCode(abilityCode);
-        if(relationList.isEmpty()){
-            return null;
-        }
-        List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).collect(Collectors.toList());
-        return digitalTwinEntityMapper.getTwinEntityRelationByEntityType(entityCodeList, entityType, null);
-
-    }
-
     @Override
     public Boolean deleteOrganization(String abilityCode, String id) {
-        List<DigitalTwinEntity> list = getDigitalTwinEntityList(abilityCode, 1);
+        List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
         if (list.isEmpty()) {
             return false;
         }
         Set<String> idSet = new HashSet<>();
-        buildChileTree(id, list, idSet);
+        buildChileTreeByRelation(id, list, idSet);
         if (!idSet.isEmpty()) {
-            if (digitalTwinEntityMapper.countTwinEntityByRelation(new ArrayList<>(idSet)) > 0L) {
+            if (relationMapper.countTwinEntityByRelation(new ArrayList<>(idSet)) > 0L) {
                 return false;
             }
         }
         // 删除实体事件
-        DigitalTwinEntity entity = list.stream().filter(v -> id.equals(v.getId())).findFirst().orElse(null);
+        DigitalTwinEntityRelation entity = list.stream().filter(v -> id.equals(v.getEntityId())).findFirst().orElse(null);
         if(entity != null){
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if(digitalTwin != null){
@@ -298,15 +292,14 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
 
             // 删除实体缓存
-            deleteEntityCache(entity);
+            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(entity.getEntityId());
+            deleteEntityCache(twinEntity);
 
             // 删除关联关系
-            relationMapper.deleteEntityRelation(entity.getEntityCode(), entity.getAbilityCode(), entity.getOrganizationId());
+            relationMapper.deleteById(entity.getId());
         }
-
         // 删除具体实体
         digitalTwinEntityMapper.deleteById(id);
-
         return true;
     }
 
@@ -435,32 +428,26 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return aliasMapper.getEntityAliasList(entityId);
     }
 
-    @Override
-    public List<DigitalTwinEntity> getEntityByOrganization(String abilityCode, String organizationId) {
-        List<DigitalTwinEntity> list = getDigitalTwinEntityList(abilityCode, 1);
-        if(list.isEmpty()){
+        public List<DigitalTwinEntity> getDigitalTwinEntityList(String abilityCode, Integer entityType) {
+        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityRelationByAbilityCode(abilityCode);
+        if(relationList.isEmpty()){
             return null;
         }
+        List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).collect(Collectors.toList());
+        return digitalTwinEntityMapper.getTwinEntityRelationByEntityType(entityCodeList, entityType, null);
+
+    }
+
+    @Override
+    public List<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
+        List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
         // 获取organizationId节点下所有子节点
         Set<String> idSet = new HashSet<>();
-        buildChileTree(organizationId, list, idSet);
+        buildChileTreeByRelation(organizationId, list, idSet);
         idSet.add(organizationId);
-        // 元素实体
-        List<DigitalTwinEntity> elementEntityList = digitalTwinEntityMapper.entityByOrganization(abilityCode, new ArrayList<>(idSet));
-        // 组织实体
-        List<DigitalTwinEntity> OrganizationEntityList = digitalTwinEntityMapper.entityByIdList(new ArrayList<>(idSet));
 
-        if(CollUtil.isNotEmpty(elementEntityList) && CollUtil.isNotEmpty(OrganizationEntityList)){
-            // 合并实体
-            List<DigitalTwinEntity> mergeList = Stream.concat(elementEntityList.stream(), OrganizationEntityList.stream()).toList();
-            // 根据对象ID去重
-            OrganizationEntityList = mergeList.stream()
-                    .collect(Collectors.collectingAndThen(
-                            Collectors.toMap(DigitalTwinEntity::getId, entity -> entity, (existing, replacement) -> existing),
-                            map -> new ArrayList<>(map.values())
-                    ));
-        }
-        return OrganizationEntityList;
+        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, new ArrayList<>(idSet), (pageNo - 1) * pageSize, pageSize);
+        return relationList;
     }
 
     private List<TwinEntityVo> getCollect(List<DigitalTwinEntity> list) {
@@ -495,6 +482,24 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             if (entity.getOrganizationId().equals(id)) {
                 idList.add(entity.getId());
                 buildChileTree(entity.getId(), list, idList);
+            }
+        }
+    }
+
+    /**
+     *
+     * @param id 实体id
+     * @param list 实体关系列表
+     * @param idList 某一节点下的所有子节点id
+     */
+    public void buildChileTreeByRelation(String id, List<DigitalTwinEntityRelation> list, Set<String> idList) {
+        for (DigitalTwinEntityRelation entity : list) {
+            if (CharSequenceUtil.isEmpty(entity.getOrganizationId())) {
+                continue;
+            }
+            if (entity.getOrganizationId().equals(id)) {
+                idList.add(entity.getEntityId());
+                buildChileTreeByRelation(entity.getEntityId(), list, idList);
             }
         }
     }

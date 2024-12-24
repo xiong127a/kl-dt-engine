@@ -178,6 +178,7 @@ public class IgniteTestController {
         for (DigitalTwinEntityRelation relation : list){
             DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relation.getEntityCode());
             if(entity == null){
+                relationMapper.deleteById(relation.getId());
                 continue;
             }
             relation.setEntityName(entity.getEntityName()).setEntityId(entity.getId()).setEntityType(entity.getEntityType())

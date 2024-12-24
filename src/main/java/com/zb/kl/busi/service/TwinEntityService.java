@@ -2,6 +2,7 @@ package com.zb.kl.busi.service;
 
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
@@ -48,6 +49,6 @@ public interface TwinEntityService {
 
     List<DigitalTwinEntityAlias> getEntityAlias(String entityId);
 
-    List<DigitalTwinEntity> getEntityByOrganization(String abilityCode, String organizationId);
+    List<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize);
 
 }

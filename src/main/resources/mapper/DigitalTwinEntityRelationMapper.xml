@@ -38,16 +38,20 @@
         where ID = #{id}
     </update>
 
+    <delete id="deleteById">
+        delete from DIGITAL_TWIN_ENTITY_RELATION where ID = #{id}
+    </delete>
+
     <select id="getEntityRelationByEntityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode}
+        select * from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode}
     </select>
 
     <select id="getEntityRelationByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode}
+        select * from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode}
     </select>
 
     <select id="getEntityRelationList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where 1 = 1
+        select * from DIGITAL_TWIN_ENTITY_RELATION where 1 = 1
         <if test="null != abilityCode and '' != abilityCode">
             and ABILITY_CODE = #{abilityCode}
         </if>
@@ -57,7 +61,7 @@
     </select>
 
     <select id="getEntityRelation" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION
+        select * from DIGITAL_TWIN_ENTITY_RELATION
         where 1 = 1
         <if test="null != entityCode and '' != entityCode">
             and ENTITY_CODE = #{entityCode}
@@ -81,14 +85,78 @@
     </delete>
     
     <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode}
-        <if test="null != organizationId and '' != organizationId">
-            and ORGANIZATION_ID = #{organizationId}
+        select * from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
+            and ENTITY_ID in
+            <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
+                #{entityId}
+            </foreach>
         </if>
-        <if test="null != param and '' != param">
-            and ENTITY_CODE = #{param}
+        <if test="null != twinEntity.orgIds and twinEntity.orgIds.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="twinEntity.orgIds" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
+        <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+            AND ENTITY_TYPE = #{twinEntity.entityType}
+        </if>
+        <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
+            AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
+            AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
         ORDER BY UPDATE_TIME DESC  limit #{limitCount}, #{pageSize}
     </select>
 
+    <select id="countPage" resultType="java.lang.Long">
+        select * from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
+            and ENTITY_ID in
+            <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
+                #{entityId}
+            </foreach>
+        </if>
+        <if test="null != twinEntity.orgIds and twinEntity.orgIds.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="twinEntity.orgIds" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
+        <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+            AND ENTITY_TYPE = #{twinEntity.entityType}
+        </if>
+        <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
+            AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
+            AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
+        </if>
+    </select>
+
+    <select id="getTwinEntityByEntityType" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        SELECT * FROM DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode} and ENTITY_TYPE = #{entityType}
+        <if test="null != queryParam and '' != queryParam">
+            and ENTITY_CODE like concat('%',#{queryParam},'%') or ENTITY_NAME like concat('%',#{queryParam},'%')
+        </if>
+    </select>
+
+    <select id="countTwinEntityByRelation" resultType="java.lang.Long">
+        SELECT count(1) FROM DIGITAL_TWIN_ENTITY_RELATION where ENTITY_TYPE = 1 and ENTITY_ID in
+        <foreach collection="idList" separator="," item="id" open="(" close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getEntityByNode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        SELECT * from (
+          SELECT * FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 1 and entity_id in
+            <foreach collection="idList" separator="," item="id" open="(" close=")">
+                #{id}
+            </foreach>
+          UNION ALL
+          SELECT * FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
+      ) AS combined_results ORDER BY update_time limit #{limitCount}, #{pageSize};
+    </select>
 </mapper>
