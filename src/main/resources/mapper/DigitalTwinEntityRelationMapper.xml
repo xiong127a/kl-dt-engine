@@ -111,7 +111,7 @@
     </select>
 
     <select id="countPage" resultType="java.lang.Long">
-        select * from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        select count(1) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
         <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
             and ENTITY_ID in
             <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
