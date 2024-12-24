@@ -3,14 +3,32 @@
 <mapper namespace="com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper">
 
     <insert id="save">
-        insert into DIGITAL_TWIN_ENTITY_RELATION(ID, ENTITY_CODE, ABILITY_CODE, ORGANIZATION_ID, CREATE_TIME, UPDATE_TIME)
+        insert into DIGITAL_TWIN_ENTITY_RELATION(ID, ENTITY_ID, ENTITY_CODE, ENTITY_NAME, TWIN_ID, TWIN_CODE, ENTITY_TYPE, ABILITY_CODE, ORGANIZATION_ID, MANAGE_CENTER_FLAG, CREATE_TIME, UPDATE_TIME)
         values(
-               #{id}, #{entityCode}, #{abilityCode}, #{organizationId}, #{createTime}, #{updateTime}
+               #{id}, #{entityId}, #{entityCode}, #{entityName}, #{twinId}, #{twinCode}, #{entityType}, #{abilityCode}, #{organizationId}, #{manageCenterFlag}, #{createTime}, #{updateTime}
               )
     </insert>
     
     <update id="update">
         update DIGITAL_TWIN_ENTITY_RELATION set ENTITY_CODE = #{entityCode}, ORGANIZATION_ID = #{organizationId}
+        <if test="null != entityId and '' != entityId">
+            , ENTITY_ID = #{entityId}
+        </if>
+        <if test="null != entityName and '' != entityName">
+            , ENTITY_NAME = #{entityName}
+        </if>
+        <if test="null != twinId and '' != twinId">
+            , TWIN_ID = #{twinId}
+        </if>
+        <if test="null != twinCode and '' != twinCode">
+            , TWIN_CODE = #{twinCode}
+        </if>
+        <if test="null != entityType">
+            , ENTITY_TYPE = #{entityType}
+        </if>
+        <if test="null != manageCenterFlag">
+            , MANAGE_CENTER_FLAG = #{manageCenterFlag}
+        </if>
         <if test="null != abilityCode and '' != abilityCode">
             , ABILITY_CODE = #{abilityCode}
         </if>

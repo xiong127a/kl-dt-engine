@@ -8,8 +8,10 @@ import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.IgniteTestService;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -30,6 +32,8 @@ public class IgniteTestController {
     private IgniteTestService igniteTestService;
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
+    @Resource
+    private DigitalTwinEntityRelationMapper relationMapper;
     @Resource
     private IgniteCacheAble igniteCacheAble;
     @Resource
@@ -164,4 +168,22 @@ public class IgniteTestController {
             }
         }
     }
+
+    @GetMapping(value = "/syncEntityRelation")
+    public void syncEntityRelation(){
+        List<DigitalTwinEntityRelation> list = relationMapper.getEntityRelationList(null, null);
+        if(list == null || list.isEmpty()){
+            return ;
+        }
+        for (DigitalTwinEntityRelation relation : list){
+            DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relation.getEntityCode());
+            if(entity == null){
+                continue;
+            }
+            relation.setEntityName(entity.getEntityName()).setEntityId(entity.getId()).setEntityType(entity.getEntityType())
+                    .setTwinId(entity.getTwinId()).setTwinCode(entity.getTwinCode()).setManageCenterFlag(0);
+            relationMapper.update(relation);
+        }
+    }
+
 }
