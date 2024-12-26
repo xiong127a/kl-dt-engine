@@ -33,21 +33,21 @@ public class CacheOperationController {
     }
 
     @ApiOperation(value = "addKStrVObjectCache", notes = "添加String类型的缓存，value为Object类型")
-    @GetMapping(value = "/addKStrVObjectCache")
+    @PostMapping(value = "/addKStrVObjectCache")
     public Response<Boolean> addKStrVObjectCache(@RequestParam("key") String key, @RequestBody Object object) {
         igniteCacheAble.addObjValue(key, object);
         return Response.success();
     }
 
     @ApiOperation(value = "addKStrVSetCache", notes = "添加String类型的缓存，value为Set类型")
-    @GetMapping(value = "/addKStrVSetCache")
+    @PostMapping(value = "/addKStrVSetCache")
     public Response<Boolean> addKStrVSetCache(@RequestParam("key") String key, @RequestBody Set<String> set) {
         igniteCacheAble.addObjValue(key, set);
         return Response.success();
     }
 
     @ApiOperation(value = "addKStrVJSONCache", notes = "添加String类型的缓存，value为JSON类型")
-    @GetMapping(value = "/addKStrVJSONCache")
+    @PostMapping(value = "/addKStrVJSONCache")
     public Response<Boolean> addKStrVJSONCache(@RequestParam("key") String key, @RequestBody Map<String, Object> map) throws JsonProcessingException {
         igniteCacheAble.addValue(key, objectMapper.writeValueAsString(map));
         return Response.success();
@@ -63,7 +63,7 @@ public class CacheOperationController {
     }
 
     @ApiOperation(value = "addKHashVObjectCache", notes = "添加Hash类型的缓存，hashValue为Object类型")
-    @GetMapping(value = "/addKHashVObjectCache")
+    @PostMapping(value = "/addKHashVObjectCache")
     public Response<Boolean> addKHashVObjectCache(@RequestParam("key") String key, @RequestParam("hashKey") String hashKey, @RequestBody Object hashValue) {
         igniteCacheAble.addHashValue(key, hashKey, hashValue);
         return Response.success();

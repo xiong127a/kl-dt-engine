@@ -3,17 +3,18 @@ package com.zb.kl.test;
 import cn.hutool.core.date.DateTime;
 import com.google.common.collect.Sets;
 import com.zb.kl.handlers.JavaScriptErrorReporter;
+import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicLineString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPoint;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPolygon;
-import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONObject;
 import org.mozilla.javascript.Context;
 
 import java.sql.Timestamp;
@@ -31,15 +32,17 @@ import java.util.Set;
 @Slf4j
 public class MainTest {
     public static void test() throws Exception {
-        String dataSetStr = "{\"schema\":[{\"code\":\"propertyCode\",\"name\":\"属性编码\",\"dataType\":\"STRING\",\"ordinal\":1},{\"code\":\"oldValue\",\"name\":\"旧值\",\"dataType\":\"VARIANT\",\"ordinal\":2},{\"code\":\"newValue\",\"name\":\"新值\",\"dataType\":\"VARIANT\",\"ordinal\":3}],\"data\":[{\"propertyCode\":\"name\",\"oldValue\":\"c\",\"newValue\":\"d\"}]}";
-
-        JSONObject jsonObject = JSONUtilities.readJSON(dataSetStr);
-
-        DataSet dataSet = DataSet.fromJSON(jsonObject);
+        DataSet dataSet = new DataSet();
+        DataSchemaDefinition schema = DataSchemaDefinitionFactory.getBuildInDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
+        dataSet.setSchema(schema);
+        dataSet.addRow(new KVCollection());
+        dataSet.addRow(new KVCollection());
         System.out.println(dataSet);
     }
 
     public static void main(String[] args) throws Exception {
+
+        test();
 
         BasicArray basicArray = new BasicArray<>(List.of(),DataType.ARRAY);
         String stringValue = basicArray.getStringValue();
@@ -48,7 +51,7 @@ public class MainTest {
         System.out.println(stringValue.isEmpty());
 
         String[] arr = {"123","456"};
-        log.info("xxx[{}]",arr.toString());
+        log.info("xxx[{}]", Arrays.toString(arr));
 
 
     }
