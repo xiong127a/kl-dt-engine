@@ -38,6 +38,38 @@
         where ID = #{id}
     </update>
 
+    <update id="updateByCode">
+        update DIGITAL_TWIN_ENTITY_RELATION set ENTITY_CODE = #{entityCode}
+        <if test="null != organizationId and '' != organizationId">
+            , ORGANIZATION_ID = #{organizationId}
+        </if>
+        <if test="null != entityId and '' != entityId">
+            , ENTITY_ID = #{entityId}
+        </if>
+        <if test="null != entityName and '' != entityName">
+            , ENTITY_NAME = #{entityName}
+        </if>
+        <if test="null != twinId and '' != twinId">
+            , TWIN_ID = #{twinId}
+        </if>
+        <if test="null != twinCode and '' != twinCode">
+            , TWIN_CODE = #{twinCode}
+        </if>
+        <if test="null != entityType">
+            , ENTITY_TYPE = #{entityType}
+        </if>
+        <if test="null != manageCenterFlag">
+            , MANAGE_CENTER_FLAG = #{manageCenterFlag}
+        </if>
+        <if test="null != abilityCode and '' != abilityCode">
+            , ABILITY_CODE = #{abilityCode}
+        </if>
+        <if test="null != updateTime">
+            , UPDATE_TIME = #{updateTime}
+        </if>
+        where ENTITY_CODE = #{entityCodeWhere}
+    </update>
+
     <delete id="deleteById">
         delete from DIGITAL_TWIN_ENTITY_RELATION where ID = #{id}
     </delete>
@@ -60,6 +92,10 @@
         </if>
     </select>
 
+    <delete id="deleteByEntityAbilityCode">
+        delete from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode} and ABILITY_CODE = #{abilityCode}
+    </delete>
+
     <select id="getEntityRelation" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
         select * from DIGITAL_TWIN_ENTITY_RELATION
         where 1 = 1
@@ -72,6 +108,10 @@
         <if test="null != organizationId and '' != organizationId">
             and ORGANIZATION_ID = #{organizationId}
         </if>
+    </select>
+
+    <select id="getEntityRelations" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        select * from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode} and ABILITY_CODE = #{abilityCode}
     </select>
 
     <delete id="deleteEntityRelation">
@@ -159,4 +199,13 @@
           SELECT * FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
       ) AS combined_results ORDER BY update_time limit #{limitCount}, #{pageSize};
     </select>
+
+    <select id="countByEntityCode" resultType="java.lang.Long">
+        select count(1) from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode}
+    </select>
+
+    <select id="getEntityByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND entity_type = #{entityType}
+    </select>
+
 </mapper>
