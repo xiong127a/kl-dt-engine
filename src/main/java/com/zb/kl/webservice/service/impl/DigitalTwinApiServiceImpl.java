@@ -186,7 +186,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         try {
             if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && !"entityFind".equals(serviceCode)
-                    && !"getRelCodeByRelNameAndEntityCodes".equals(serviceCode)) {
+                    && !"getRelCodeByRelNameAndEntityCodes".equals(serviceCode) && !"filter".equals(serviceCode)
+                    && !"count".equals(serviceCode)) {
                 Object twinCodeObj = params.get("twinCode");
                 if (twinCodeObj == null) {
                     return Response.failure("Lack twinCode !");
@@ -300,17 +301,17 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             serviceEvent(digitalTwin, ds, kvCollection, serviceCode, dataSet);
 
             // 以流的形式返回
-            if(dataSet != null && dataSet.getRowCount() > 0){
+            if (dataSet != null && dataSet.getRowCount() > 0) {
                 IBasicType result = dataSet.getRow(0).get("result");
                 String contentType = response.getContentType();
-                if(MediaType.TEXT_PLAIN_VALUE.equals(contentType) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
+                if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)) {
                     response.setContentType(contentType);
                     response.setCharacterEncoding("UTF-8");
 
                     if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) && result.getDataType() == DataType.STRING) {
-                        try(var outputStream = response.getOutputStream()){
+                        try (var outputStream = response.getOutputStream()) {
                             int length = result.getStringValue().length();
-                            for(int i = 0; i < length; i++){
+                            for (int i = 0; i < length; i++) {
                                 char chaz = result.getStringValue().charAt(i);
 //                            String newStr = String.valueOf(chaz);
 //                            newStr += "\t\n";
@@ -325,9 +326,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 //                            outputStream.flush();
 //                        }
                         }
-                    }else if(MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)){
+                    } else if (MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)) {
 
-                    }else if(MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)){
+                    } else if (MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)) {
 
                     }
                     return null;

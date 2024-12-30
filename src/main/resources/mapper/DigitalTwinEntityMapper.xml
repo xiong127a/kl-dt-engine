@@ -213,6 +213,12 @@
             <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
                 and ABILITY_CODE = #{twinEntity.abilityCode}
             </if>
+            <if test="null != twinEntity.organizationCode and '' != twinEntity.organizationCode">
+                and ORGANIZATION_CODE = #{twinEntity.organizationCode}
+            </if>
+            <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
+                and TWIN_CODE = #{twinEntity.twinCode}
+            </if>
         </if>
     </select>
 
