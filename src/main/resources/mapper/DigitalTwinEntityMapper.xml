@@ -5,11 +5,11 @@
         insert into DIGITAL_TWIN_ENTITY (ID, ENTITY_CODE, ENTITY_NAME, TWIN_ID, TWIN_CODE, TWIN_NAME, PROCESS_CODE,
                                          ENTITY_DATA_ID, ENTITY_DATA_COLUMN_NAME, TWIN_PROP_NAME, ABILITY_CODE,
                                          GENERATE_TYPE, DESCRIPTION, CREATE_TIME, UPDATE_TIME, FILE_URL, ORGANIZATION_ID,
-                                         ENTITY_TYPE, RELATION_CODE, RELATION_NAME)
+                                         ENTITY_TYPE, RELATION_CODE, RELATION_NAME,ORGANIZATION_CODE)
         values (#{id}, #{entityCode}, #{entityName}, #{twinId}, #{twinCode}, #{twinName}, #{processCode},
                 #{entityDataId}, #{entityDataColumnName}, #{twinPropName}, #{abilityCode},
                 #{generateType}, #{description}, #{createTime}, #{updateTime}, #{fileUrl}, #{organizationId},
-                #{entityType}, #{relationCode}, #{relationName})
+                #{entityType}, #{relationCode}, #{relationName},#{organizationCode})
     </insert>
 
     <update id="update">
