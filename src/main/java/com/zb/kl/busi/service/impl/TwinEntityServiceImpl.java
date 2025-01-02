@@ -86,7 +86,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         List<DigitalTwinEntity> twinEntities = new ArrayList<>();
 
         List<String> idList = null;
-        Map<String, Set<String>> orgIdListMap = new HashMap<>();
         Map<String, Integer> manageCenterFlagMap = new HashMap<>();
         if(StrUtil.isNotEmpty(twinEntityQuery.getAlias())){
             List<DigitalTwinEntityAlias> aliasList = aliasMapper.getListByAliasName(twinEntityQuery.getAlias());
@@ -112,8 +111,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             List<DigitalTwinEntityRelation> relationList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
             if(!relationList.isEmpty()){
                 for(DigitalTwinEntityRelation r : relationList){
-                    Set<String> set = orgIdListMap.computeIfAbsent(r.getEntityId(), k -> new HashSet<>());
-                    set.add(r.getOrganizationId());
                     manageCenterFlagMap.put(r.getEntityId(), r.getManageCenterFlag());
                 }
                 total = relationMapper.countPage(twinEntity);
@@ -123,10 +120,10 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         for (DigitalTwinEntity entity : twinEntities) {
             // 获取组织名称
-            Set<String> orgIds = orgIdListMap.get(entity.getId());
-            if(CollUtil.isNotEmpty(orgIds)){
-                List<String> orgNames = new ArrayList<>(orgIds.size());
-                for(String orgId : orgIds){
+            if(StrUtil.isNotEmpty(entity.getOrganizationId())){
+                String[] orgIdArray = entity.getOrganizationId().split(",");
+                List<String> orgNames = new ArrayList<>(orgIdArray.length);
+                for(String orgId : orgIdArray){
                     DigitalTwinEntity organization = digitalTwinEntityMapper.getById(orgId);
                     if (organization != null) {
                         orgNames.add(organization.getEntityName());
@@ -343,6 +340,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 DigitalTwinEntity organization = digitalTwinEntityMapper.getById(orgId);
                 if (organization != null) {
                     Organization o = new Organization();
+                    o.setOrganizationId(organization.getId());
                     o.setOrganizationCode(organization.getEntityCode());
                     o.setOrganizationName(organization.getEntityName());
                     orgList.add(o);
@@ -455,14 +453,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public List<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
+    public PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
         List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
         // 获取organizationId节点下所有子节点
         Set<String> idSet = new HashSet<>();
         buildChileTreeByRelation(organizationId, list, idSet);
         idSet.add(organizationId);
 
-        return relationMapper.getEntityByNode(abilityCode, new ArrayList<>(idSet), (pageNo - 1) * pageSize, pageSize);
+        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, new ArrayList<>(idSet), (pageNo - 1) * pageSize, pageSize);
+        long total = relationMapper.getEntityByNodeCount(abilityCode, new ArrayList<>(idSet));
+        long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
+        return PageInfo.page(relationList, total, totalPage, pageNo, pageSize);
     }
 
     private List<TwinEntityVo> getCollect(List<DigitalTwinEntity> list) {

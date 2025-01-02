@@ -125,7 +125,7 @@
     </delete>
     
     <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select * from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        select DISTINCT(ENTITY_ID) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
         <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
             and ENTITY_ID in
             <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
@@ -147,11 +147,11 @@
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
             AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
-        ORDER BY UPDATE_TIME DESC  limit #{limitCount}, #{pageSize}
+         limit #{limitCount}, #{pageSize}
     </select>
 
     <select id="countPage" resultType="java.lang.Long">
-        select count(1) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        select count(DISTINCT(ENTITY_ID)) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
         <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
             and ENTITY_ID in
             <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
@@ -191,13 +191,24 @@
 
     <select id="getEntityByNode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
         SELECT * from (
-          SELECT * FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 1 and entity_id in
+          SELECT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 1 and entity_id in
             <foreach collection="idList" separator="," item="id" open="(" close=")">
                 #{id}
             </foreach>
-          UNION ALL
-          SELECT * FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
-      ) AS combined_results ORDER BY update_time limit #{limitCount}, #{pageSize};
+            UNION ALL
+          SELECT DISTINCT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
+      ) AS combined_results ORDER BY ENTITY_ID limit #{limitCount}, #{pageSize};
+    </select>
+
+    <select id="getEntityByNodeCount" resultType="java.lang.Long">
+        SELECT count(1) from (
+            SELECT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 1 and entity_id in
+            <foreach collection="idList" separator="," item="id" open="(" close=")">
+                #{id}
+            </foreach>
+            UNION ALL
+            SELECT DISTINCT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
+        ) AS combined_results;
     </select>
 
     <select id="countByEntityCode" resultType="java.lang.Long">

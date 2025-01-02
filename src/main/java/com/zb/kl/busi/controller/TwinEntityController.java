@@ -242,7 +242,7 @@ public class TwinEntityController {
             @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页条数", dataType = "Long", required = true)
     })
     @GetMapping(value = "/getEntityByOrganization")
-    public Response<List<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize){
+    public Response<PageInfo<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize){
         return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize));
     }
 

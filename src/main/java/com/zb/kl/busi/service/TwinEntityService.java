@@ -49,6 +49,6 @@ public interface TwinEntityService {
 
     List<DigitalTwinEntityAlias> getEntityAlias(String entityId);
 
-    List<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize);
+    PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize);
 
 }
