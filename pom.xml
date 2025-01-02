@@ -382,7 +382,7 @@
                         <exclude>config/**</exclude>
                         <exclude>mapper/**</exclude>
                         <exclude>static/**</exclude>
-
+                        <exclude>application*.yml</exclude>
                     </excludes>
 
                     <!-- 指定打出的jar包路径; 项目构件输出目录，默认为 target/ -->
