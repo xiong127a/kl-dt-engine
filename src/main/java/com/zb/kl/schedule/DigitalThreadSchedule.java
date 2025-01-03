@@ -24,11 +24,14 @@ public class DigitalThreadSchedule {
 
     @Scheduled(cron = "0 0/1 * * * ?")
     public void cacheDigitalThread() {
-        List<DigitalThreadEntity2> digitalThreadEntity2s = digitalThreadEntity2Mapper.selectList(Wrappers.lambdaQuery(DigitalThreadEntity2.class)
+        List<DigitalThreadEntity2> digitalThreadEntities = digitalThreadEntity2Mapper.selectList(Wrappers.lambdaQuery(DigitalThreadEntity2.class)
                 .eq(DigitalThreadEntity2::getDeleteFlag, 0));
 
-        for (DigitalThreadEntity2 digitalThreadEntity2 : digitalThreadEntity2s) {
-            DigitalThreadManager.getInstance().createEntity(digitalThreadEntity2);
+        DigitalThreadManager digitalThreadManager = DigitalThreadManager.getInstance();
+        digitalThreadManager.removeAll();
+
+        for (DigitalThreadEntity2 digitalThreadEntity : digitalThreadEntities) {
+            digitalThreadManager.createEntity(digitalThreadEntity);
         }
     }
 }
