@@ -1,7 +1,5 @@
 package com.zb.kl.handlers;
 
-import cn.hutool.core.convert.Convert;
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.GenericHTTPException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -26,7 +24,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Map;
 
 
 /**
@@ -78,14 +75,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
 
                 if (serviceProvider instanceof DigitalTwin digitalTwin) {
                     addAssociationEntities(digitalTwin.getCode(), scope);
-
-                    Map<String, Object> digitalThreadMap = Maps.newHashMap();
-                    Map<Object, Object> hashEntries = igniteCacheAble.getHashEntries("Digital:Thread:" + digitalTwin.getCode());
-                    if (null != hashEntries) {
-                        for (Map.Entry<Object, Object> entry : hashEntries.entrySet()) {
-                            digitalThreadMap.put(Convert.toStr(entry.getKey()), entry.getValue());
-                        }
-                    }
 
                     digitalTwin.recordTwinScopeRelation(scope);
                 }

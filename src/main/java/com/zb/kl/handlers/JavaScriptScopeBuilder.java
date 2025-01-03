@@ -20,6 +20,7 @@ public final class JavaScriptScopeBuilder {
     private static final String DATA_SOURCES = "DataSources";
     private static final String DIGITAL_THREADS = "DigitalThreads";
     private static final String DIGITAL_TWINS = "DigitalTwins";
+    private static final String DIGITAL_ENTITIES = "DigitalEntities";
     private static ScriptableObject expandedScope;
 
     private JavaScriptScopeBuilder() {
@@ -62,6 +63,9 @@ public final class JavaScriptScopeBuilder {
 
         ScriptableObject.putProperty(expandedScope, DIGITAL_TWINS,
                 Context.javaToJS(DigitalTwinManager.getInstance().getEntityCollection(), expandedScope));
+
+        ScriptableObject.putProperty(expandedScope, DIGITAL_ENTITIES,
+                Context.javaToJS(DigitalEntitiesManager.getInstance().getEntityCollection(), expandedScope));
 
         for (ScriptFunctionLibrary funcLib : ScriptFunctionLibraryManager.getInstance().getEntityCollection().values()) {
 

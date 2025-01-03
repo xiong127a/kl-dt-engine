@@ -17,7 +17,9 @@ import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtcommons.entity.dto.Organization;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
@@ -25,7 +27,10 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
-import com.zb.kl.model.*;
+import com.zb.kl.model.DigitalTwinEntityVo;
+import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinBaseVo;
+import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.MenuUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -170,26 +175,32 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 throw CommonException.error(String.format("This entity[id=%s] does not exist in the database.", id));
             }
 
+            String abilityCode = twinEntity.getAbilityCode();
+            String organizationId = twinEntity.getOrganizationId();
+            String twinCode = twinEntity.getTwinCode();
+            String entityCode = twinEntity.getEntityCode();
+
+            digitalTwinEntityMapper.deleteById(id);
+
             // 删除实体事件
-            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
             if (digitalTwin != null) {
-                digitalTwin.twinEntityLifeCycleEvent(twinEntity.getTwinCode(), twinEntity.getEntityCode(), "DESTROY");
+                digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
             }
 
             // 删除实体缓存
             deleteEntityCache(twinEntity);
 
-            //TODO :remove entity from graph
-            /*graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+            graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
                     .abilityCode(abilityCenterCode)
                     .twinCode(twinEntity.getEntityCode())
-                    .build());*/
+                    .build());
 
-            if(StrUtil.isNotEmpty(twinEntity.getAbilityCode()) && StrUtil.isNotEmpty(twinEntity.getOrganizationId())){
-                relationMapper.deleteEntityRelation(twinEntity.getEntityCode(), twinEntity.getAbilityCode(), twinEntity.getOrganizationId());
+            if(StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)){
+                relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
             }
-            //TODO 实体删除事件应该在删除完以后触发，但因为abilityCode需要从db中获取，暂时先触发事件再作删除
-            digitalTwinEntityMapper.deleteById(id);
+
+            DigitalEntitiesManager.getInstance().remove(entityCode);
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
 
