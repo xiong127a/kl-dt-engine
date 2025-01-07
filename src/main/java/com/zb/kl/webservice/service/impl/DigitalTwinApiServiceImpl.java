@@ -68,6 +68,20 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
 
+        if ("filter".equals(serviceCode) || "count".equals(serviceCode)) {
+            String abilityCode = params.get("abilityCode").toString();
+
+            ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                    .abilityCode(abilityCode)
+                    .twinCode(twinCode)
+                    .build());
+            try {
+                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, response);
+            }finally {
+                ThreadLocalUtil.clear();
+            }
+        }
+
         String entityCode;
         boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);
         Object entityCodeObj = params.get("entityCode");
@@ -185,9 +199,16 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && !"entityFind".equals(serviceCode)
-                    && !"getRelCodeByRelNameAndEntityCodes".equals(serviceCode) && !"filter".equals(serviceCode)
-                    && !"count".equals(serviceCode)) {
+            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && ("filter".equals(serviceCode) || "count".equals(serviceCode))) {
+                String abilityCode = params.get("abilityCode").toString();
+                String twinCode = params.get("twinCode").toString();
+
+                ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                        .abilityCode(abilityCode)
+                        .twinCode(twinCode)
+                        .build());
+            } else if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && !"entityFind".equals(serviceCode)
+                    && !"getRelCodeByRelNameAndEntityCodes".equals(serviceCode)) {
                 Object twinCodeObj = params.get("twinCode");
                 if (twinCodeObj == null) {
                     return Response.failure("Lack twinCode !");
@@ -214,6 +235,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         .entityDataId(entityCode)
                         .build());
             }
+
             DataSet dataSet = resourceModel.executeService(serviceCode, kvCollection);
 
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
