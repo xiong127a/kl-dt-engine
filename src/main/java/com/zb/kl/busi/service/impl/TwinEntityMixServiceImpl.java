@@ -4,22 +4,23 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.TwinEntityMixService;
 import com.zb.kl.busi.service.TwinEntityService;
+import com.zb.kl.entity.EntityEndMix;
+import com.zb.kl.entity.EntityStartMix;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
-import com.zb.kl.kldtskeleton.entity.EntityStartMix;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,6 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
     private final TwinEntityService twinEntityService;
 
     private final ObjectMapper objectMapper;
-
 
     @Override
     public EntityStartMix buildWaitMixEntity(String primaryEntityCode, String secondaryEntityCode) throws Exception {
@@ -126,6 +126,59 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
         }
 
         return entityStartMix;
+    }
+
+    @Override
+    public void mixEntity(EntityEndMix entityEndMix) throws Exception {
+        // 生成新实体
+        EntityEndMix.BaseInfoDTO baseInfo = entityEndMix.getBaseInfo();
+        ResourceModel digitalTwinEntityService = ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("entityName",new BasicString(baseInfo.getEntityName()));
+        kvCollection.put("entityCode",new BasicString(baseInfo.getEntityCode()));
+        kvCollection.put("twinCode",new BasicString(baseInfo.getTwinCode()));
+        kvCollection.put("twinName",new BasicString(baseInfo.getTwinName()));
+        kvCollection.put("organizationId",new BasicString(baseInfo.getOrganizationId()));
+        kvCollection.put("description",new BasicString(baseInfo.getDescription()));
+        kvCollection.put("abilityCode",new BasicString(baseInfo.getAbilityCode()));
+        kvCollection.put("entityType",new BasicInteger(baseInfo.getEntityType()));
+        kvCollection.put("relationCode",new BasicString(baseInfo.getRelationCode()));
+        kvCollection.put("relationName",new BasicString(baseInfo.getRelationName()));
+
+        DataSet addEntityDataSet = digitalTwinEntityService.executeService("addOrganizationEntity", kvCollection);
+        KVCollection firstRow = addEntityDataSet.getFirstRow();
+        String entityId = firstRow.getStringValue("message");
+        BasicBoolean addEntityStatus = (BasicBoolean) firstRow.getValue("status");
+        if (!addEntityStatus.getValue()){
+            // 实体code已存在
+            throw CommonException.error("实体编码已存在,请重新输入实体编码.");
+        }
+
+        // 保存别名
+        EntityAlias entityAlias = new EntityAlias();
+        entityAlias.setEntityId(entityId);
+        entityAlias.setEntityCode(baseInfo.getEntityCode());
+        entityAlias.setEntityName(baseInfo.getEntityName());
+        entityAlias.setAlias(baseInfo.getAlias());
+
+        twinEntityService.saveEntityAlias(entityAlias);
+
+        // 新实体赋值
+        List<EntityEndMix.PropInfoDTO> propInfos = entityEndMix.getPropInfo();
+        if (null != propInfos && !propInfos.isEmpty()){
+
+            for (EntityEndMix.PropInfoDTO propInfo : propInfos) {
+
+
+            }
+        }
+
+        // 新实体绑定关系
+    }
+
+    @Override
+    public boolean verifyEntityCode(String entityCode) {
+        return digitalTwinEntityMapper.countByCode(entityCode) != 0;
     }
 
     private void fillProperty(EntityStartMix entityStartMix, DigitalTwin primaryTwin, DigitalTwin secondaryTwin, DataSet primaryAllValuesDataSet, DataSet secondarAllValuesDataSet) {

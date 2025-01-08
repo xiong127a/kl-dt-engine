@@ -12,7 +12,10 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.model.*;
+import com.zb.kl.model.DigitalTwinEntityVo;
+import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinBaseVo;
+import com.zb.kl.model.TwinEntityVo;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
@@ -24,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.zb.kl.kldtcommons.utils.response.Response.COMMON_FAILED;
@@ -102,139 +106,151 @@ public class TwinEntityController {
     @ApiOperation(value = "上传图片", notes = "上传图片")
     @PostMapping(value = "/filesUpload/{id}")
     public Response<Boolean> filesUpload(@PathVariable("id") String id, @RequestParam("fileName") String fileName, @RequestBody MultipartFile file) {
-        if(file == null || file.isEmpty() || StringUtils.isEmpty(id)){
+        if (file == null || file.isEmpty() || StringUtils.isEmpty(id)) {
             return Response.failure(7, "filesUpload 参数为null");
         }
-        return Response.success(entityService.filesUpload(id,fileName,file));
+        return Response.success(entityService.filesUpload(id, fileName, file));
     }
 
-    @ApiOperation(value = "上级组织",notes = "根据领域code和孪生体code获取实体")
+    @ApiOperation(value = "上级组织", notes = "根据领域code和孪生体code获取实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "twinCode", value = "孪生体code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
     })
     @GetMapping(value = "/getTwinEntityVoList")
-    public Response<List<TwinEntityVo>> getTwinEntityVoList(@RequestParam("twinCode")String twinCode, @RequestParam("abilityCode")String abilityCode){
-        if(StringUtils.isEmpty(abilityCode) || StringUtils.isEmpty(twinCode)){
+    public Response<List<TwinEntityVo>> getTwinEntityVoList(@RequestParam("twinCode") String twinCode, @RequestParam("abilityCode") String abilityCode) {
+        if (StringUtils.isEmpty(abilityCode) || StringUtils.isEmpty(twinCode)) {
             return Response.failure(7, "getTwinEntityVoList 参数为null");
         }
         return Response.success(entityService.getTwinEntityVoList(twinCode, abilityCode));
     }
 
-    @ApiOperation(value = "组织树",notes = "根据领域code和孪生体code获取实体")
+    @ApiOperation(value = "组织树", notes = "根据领域code和孪生体code获取实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "queryParam", value = "查询参数", dataType = "String"),
             @ApiImplicitParam(paramType = "query", name = "nodeId", value = "查询参数", dataType = "String"),
     })
     @GetMapping(value = "/organizationTree")
-    public Response<List<Node>> organizationTree(String abilityCode, String queryParam, String nodeId){
-        if(StringUtils.isEmpty(abilityCode)){
+    public Response<List<Node>> organizationTree(String abilityCode, String queryParam, String nodeId) {
+        if (StringUtils.isEmpty(abilityCode)) {
             return Response.failure(7, "organizationTree 参数为null");
         }
         return Response.success(entityService.organizationTree(abilityCode, queryParam, nodeId));
     }
 
-    @ApiOperation(value = "根据组织id删除组织数据",notes = "根据组织id删除组织")
+    @ApiOperation(value = "根据组织id删除组织数据", notes = "根据组织id删除组织")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "领域code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "id", value = "组织id", dataType = "String", required = true),
     })
     @GetMapping(value = "/deleteOrganization")
-    public Response<Boolean> deleteOrganization(String abilityCode, String id){
+    public Response<Boolean> deleteOrganization(String abilityCode, String id) {
         boolean result = entityService.deleteOrganization(abilityCode, id);
-        if(!result){
+        if (!result) {
             return Response.failure(8, "该组织下有元素实体，不可以删除！");
         }
         return Response.success("删除成功！");
     }
 
-    @ApiOperation(value = "实体详情",notes = "实体详情")
+    @ApiOperation(value = "实体详情", notes = "实体详情")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "id", value = "实体id", dataType = "String", required = true)
     })
     @GetMapping(value = "/entityDetails")
-    public Response<DigitalTwinEntity> entityDetails(String id){
+    public Response<DigitalTwinEntity> entityDetails(String id) {
         return Response.success(entityService.entityDetails(id));
     }
 
-    @ApiOperation(value = "所属孪生体",notes = "获取元素实体下的所有孪生体")
+    @ApiOperation(value = "所属孪生体", notes = "获取元素实体下的所有孪生体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型", dataType = "Integer", required = true)
     })
     @GetMapping(value = "/getAllElementTwin")
-    public Response<List<TwinBaseVo>> getAllElementTwin(Integer entityType){
-        if(entityType == null){
+    public Response<List<TwinBaseVo>> getAllElementTwin(Integer entityType) {
+        if (entityType == null) {
             return Response.failure(7, "getAllElementTwin 参数为null");
         }
         return Response.success(entityService.getAllElementTwin(entityType));
     }
 
-    @ApiOperation(value = "实体数量",notes = "根据能力code查询实体数量")
+    @ApiOperation(value = "实体数量", notes = "根据能力code查询实体数量")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true)
     })
     @GetMapping(value = "/countEntityByAbilityCode")
-    public Response<Long> countEntityByAbilityCode(String abilityCode){
+    public Response<Long> countEntityByAbilityCode(String abilityCode) {
         return Response.success(entityService.countEntityByAbilityCode(abilityCode));
     }
 
-    @ApiOperation(value = "根据孪生体code获取对应的实体",notes = "根据孪生体code获取对应的实体")
+    @ApiOperation(value = "根据孪生体code获取对应的实体", notes = "根据孪生体code获取对应的实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "twinCodes", value = "孪生体code列表", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型", dataType = "String", required = true)
     })
     @GetMapping(value = "/getEntityByTwinCodes")
-    public Response<List<DigitalTwinEntityVo>> getEntityByTwinCodes(String twinCodes, Integer entityType){
+    public Response<List<DigitalTwinEntityVo>> getEntityByTwinCodes(String twinCodes, Integer entityType) {
         String[] twinCodeArray = twinCodes.split(",");
         List<String> twinCodeList = Arrays.asList(twinCodeArray);
         List<DigitalTwinEntityVo> list = entityService.getEntityByTwinCodes(twinCodeList, entityType);
-        if(list == null){
+        if (list == null) {
             return Response.failure();
         }
         return Response.success(list);
     }
 
-    @ApiOperation(value = "获取领域下的所有实体",notes = "包括组织实体和元素实体")
+    @ApiOperation(value = "获取领域下的所有实体", notes = "包括组织实体和元素实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true)
     })
     @GetMapping(value = "/getAbilityAllEntity")
-    public Response<List<TwinEntityVo>> getAbilityAllEntity(String abilityCode){
+    public Response<List<TwinEntityVo>> getAbilityAllEntity(String abilityCode) {
         return Response.success(entityService.getAbilityAllEntity(abilityCode));
     }
 
-    @ApiOperation(value = "保存实体别名",notes = "保存实体别名")
+    @ApiOperation(value = "获取领域下除去当前、关联后的所有元素实体", notes = "获取领域下除去当前、关联后的所有元素实体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "currentTwinCode", value = "当前孪生体code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "currentEntityCode", value = "当前实体code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityName", value = "查询实体名称，模糊搜索", dataType = "String")
+    })
+    @GetMapping(value = "/queryOtherEntities")
+    public Response<Map<String, Object>> queryOtherEntities(String abilityCode, String currentTwinCode, String currentEntityCode, String entityName) {
+        return Response.success(entityService.queryOtherEntities(abilityCode, currentTwinCode, currentEntityCode, entityName));
+    }
+
+    @ApiOperation(value = "保存实体别名", notes = "保存实体别名")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "entityAlias", value = "别名列表", dataType = "json", required = true)
     })
     @PostMapping(value = "/saveEntityAlias")
-    public Response<Object> saveEntityAlias(@RequestBody EntityAlias entityAlias){
-        if(entityAlias == null){
+    public Response<Object> saveEntityAlias(@RequestBody EntityAlias entityAlias) {
+        if (entityAlias == null) {
             return Response.failure(COMMON_FAILED, "saveEntityAlias 参数为null");
         }
-        if(CollUtil.isEmpty(entityAlias.getAlias())){
+        if (CollUtil.isEmpty(entityAlias.getAlias())) {
             return Response.failure(COMMON_FAILED, "saveEntityAlias 别名 参数为null");
         }
         Set<String> aliasSet = entityService.saveEntityAlias(entityAlias);
         String aliasStr = "";
-        if(!aliasSet.isEmpty()){
+        if (!aliasSet.isEmpty()) {
             aliasStr = CollUtil.join(aliasSet, ",");
-            return Response.failure(COMMON_FAILED, aliasStr+"，别名已存在");
+            return Response.failure(COMMON_FAILED, aliasStr + "，别名已存在");
         }
         return Response.success();
     }
 
-    @ApiOperation(value = "获取实体别名列表",notes = "获取实体别名列表")
+    @ApiOperation(value = "获取实体别名列表", notes = "获取实体别名列表")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "entityId", value = "实体id", dataType = "String", required = true)
     })
     @GetMapping(value = "/getEntityAliasList")
-    public Response<List<DigitalTwinEntityAlias>> getEntityAlias(String entityId){
+    public Response<List<DigitalTwinEntityAlias>> getEntityAlias(String entityId) {
         return Response.success(entityService.getEntityAlias(entityId));
     }
 
-    @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
+    @ApiOperation(value = "获取组织节点下所有元素数据", notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "organizationId", value = "组织id", dataType = "String", required = true),
@@ -242,7 +258,7 @@ public class TwinEntityController {
             @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页条数", dataType = "Long", required = true)
     })
     @GetMapping(value = "/getEntityByOrganization")
-    public Response<PageInfo<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize){
+    public Response<PageInfo<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
         return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize));
     }
 

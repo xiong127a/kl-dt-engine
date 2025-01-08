@@ -315,4 +315,11 @@
         SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND entity_type != 1
     </select>
 
+    <select id="listTwinEntities" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND entity_type = 2
+        <if test="null != entityName and '' != entityName">
+            AND entity_Name like concat('%',#{entityName},'%')
+        </if>
+    </select>
+
 </mapper>
