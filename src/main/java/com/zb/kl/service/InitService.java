@@ -82,10 +82,10 @@ public class InitService {
         conf.setLogSql(logSql);
         JDBCBootstrap.start(conf);
 
-        String sql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
-        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), sql, "BUILDER","DIGITAL_TWIN_ENTITY");
-        System.out.println(map);
-        System.out.println(map.get("COUNT(*)"));
+//        String sql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
+//        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), sql, "BUILDER","DIGITAL_TWIN_ENTITY");
+//        System.out.println(map);
+//        System.out.println(map.get("COUNT(*)"));
 
         //引擎重启后恢复创建的孪生体服务
         this.recoverDigitalService();

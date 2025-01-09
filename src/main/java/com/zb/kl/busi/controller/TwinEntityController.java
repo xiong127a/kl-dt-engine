@@ -284,7 +284,7 @@ public class TwinEntityController {
             @ApiImplicitParam(paramType = "query", name = "organizationIds", value = "组织id，多个以逗号分割", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "alias", value = "别名，多个以逗号分割", dataType = "String", required = true)
     })
-    @GetMapping(value = "/manageCenterAddEntity")
+    @GetMapping(value = "/updateManageCenterEntity")
     public Response<Object> updateManageCenterEntity(String abilityCode, String entityId, Integer entityType, String organizationIds, String alias){
         return entityService.updateManageCenterEntity(abilityCode, entityId, entityType, organizationIds, alias);
     }
