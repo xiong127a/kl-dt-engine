@@ -182,7 +182,8 @@ public class IgniteTestController {
                 continue;
             }
             relation.setEntityName(entity.getEntityName()).setEntityId(entity.getId()).setEntityType(entity.getEntityType())
-                    .setTwinId(entity.getTwinId()).setTwinCode(entity.getTwinCode()).setManageCenterFlag(0);
+                    .setTwinId(entity.getTwinId()).setTwinCode(entity.getTwinCode()).setTwinName(entity.getTwinName())
+                    .setRelationCode(entity.getRelationCode()).setRelationName(entity.getRelationName()).setManageCenterFlag(0);
             relationMapper.update(relation);
         }
     }

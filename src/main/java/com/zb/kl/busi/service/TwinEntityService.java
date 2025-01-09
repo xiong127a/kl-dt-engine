@@ -6,6 +6,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.model.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -51,4 +52,34 @@ public interface TwinEntityService {
 
     PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize);
 
+    /**
+     * 从管理中心添加实体到能力中心
+     * @param abilityCode 能力中心code
+     * @param organizationIds 所属组织
+     * @param entityIds 所选的实体id
+     * @param entityType 实体类型，1：组织实体，2：元素实体
+     * @param relationCode 关系Code
+     * @param relationName 关系名称
+     * @return
+     */
+    Response<Object> manageCenterAddEntity(String abilityCode, String organizationIds, String entityIds, int entityType, String relationCode, String relationName);
+
+    /**
+     *
+     * @param abilityCode 能力中心code
+     * @param entityId 所选的实体id
+     * @param entityType 实体类型，1：组织实体，2：元素实体
+     * @param organizationIds 所属组织
+     * @param alias 别名
+     * @return
+     */
+    Response<Object> updateManageCenterEntity(String abilityCode, String entityId, int entityType, String organizationIds, String alias);
+
+    /**
+     * 从能力中心删除管理中心实体
+     * @param abilityCode 能力中心code
+     * @param entityId 所选的实体id
+     * @return
+     */
+    Response<Object> removeManageCenterEntity(String abilityCode, String entityId);
 }

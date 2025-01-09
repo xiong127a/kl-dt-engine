@@ -246,4 +246,40 @@ public class TwinEntityController {
         return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize));
     }
 
+    @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "organizationIds", value = "组织id，多个以逗号分割", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityIds", value = "管理中心实体id,多个以逗号分割", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型，1：组织实体，2：元素实体", dataType = "Integer", required = true),
+            @ApiImplicitParam(paramType = "query", name = "relationCode", value = "关系Code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "relationName", value = "关系名称", dataType = "String", required = true),
+    })
+    @GetMapping(value = "/manageCenterAddEntity")
+    public Response<Object> manageCenterAddEntity(String abilityCode, String organizationIds, String entityIds, Integer entityType, String relationCode, String relationName){
+        return entityService.manageCenterAddEntity(abilityCode, organizationIds, entityIds, entityType, relationCode, relationName);
+    }
+
+    @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityId", value = "管理中心实体id", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型，1：组织实体，2：元素实体", dataType = "Integer", required = true),
+            @ApiImplicitParam(paramType = "query", name = "organizationIds", value = "组织id，多个以逗号分割", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "alias", value = "别名，多个以逗号分割", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/manageCenterAddEntity")
+    public Response<Object> updateManageCenterEntity(String abilityCode, String entityId, Integer entityType, String organizationIds, String alias){
+        return entityService.updateManageCenterEntity(abilityCode, entityId, entityType, organizationIds, alias);
+    }
+
+    @ApiOperation(value = "删除实体",notes = "删除从管理中心添加的实体")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityId", value = "组织id，多个以逗号分割", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/removeManageCenterEntity")
+    public Response<Object> removeManageCenterEntity(String abilityCode, String entityId){
+        return entityService.removeManageCenterEntity(abilityCode, entityId);
+    }
 }

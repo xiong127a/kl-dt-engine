@@ -125,7 +125,7 @@
     </delete>
     
     <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select DISTINCT(ENTITY_ID) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        select DISTINCT(ENTITY_ID), UPDATE_TIME from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
         <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
             and ENTITY_ID in
             <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
@@ -147,7 +147,7 @@
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
             AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
-         limit #{limitCount}, #{pageSize}
+        ORDER BY UPDATE_TIME DESC limit #{limitCount}, #{pageSize}
     </select>
 
     <select id="countPage" resultType="java.lang.Long">
@@ -215,8 +215,22 @@
         select count(1) from DIGITAL_TWIN_ENTITY_RELATION where ENTITY_CODE = #{entityCode}
     </select>
 
-    <select id="getEntityByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
-        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND entity_type = #{entityType}
+    <select id="getEntityByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        SELECT * FROM DIGITAL_TWIN_ENTITY_RELATION WHERE ABILITY_CODE = #{abilityCode} AND entity_type = #{entityType}
     </select>
 
+    <select id="getEntityByAbilityCodeAndEntityId" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        SELECT * FROM DIGITAL_TWIN_ENTITY_RELATION WHERE ABILITY_CODE = #{abilityCode} AND entity_type = #{entityType} and entity_id = #{entityId}
+    </select>
+
+    <select id="isManageCenterEntity" resultType="java.lang.Long">
+        SELECT count(1) FROM DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode} AND ENTITY_TYPE = #{entityType} AND MANAGE_CENTER_FLAG = 1 and ENTITY_ID in
+        <foreach collection="entityIdList" separator="," item="entityId" open="(" close=")">
+            #{entityId}
+        </foreach>
+    </select>
+    
+    <delete id="deleteByEntityId">
+        delete from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode} and ENTITY_ID = #{entityId}
+    </delete>
 </mapper>

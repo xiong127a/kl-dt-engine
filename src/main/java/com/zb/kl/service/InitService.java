@@ -1,18 +1,35 @@
 package com.zb.kl.service;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.IdUtil;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.jdbckl.DataSourceConf;
+import com.zb.kl.kldtcommons.jdbckl.JDBCBootstrap;
+import com.zb.kl.kldtcommons.jdbckl.KLJdbc;
 import com.zb.kl.kldtcommons.utils.NetUtil;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.resource.DataSetUtils;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +49,32 @@ public class InitService {
     private IgniteCacheAble igniteCacheAble;
 
     /**
+     * 驱动
+     */
+    @Value("${zb.datasource.igniteBuilder.driverClassName}")
+    private String driverClassName;
+    /**
+     * 连接串
+     */
+    @Value("${zb.datasource.igniteBuilder.url}")
+    private String url;
+    /**
+     * 用户名
+     */
+    @Value("${zb.datasource.igniteBuilder.username}")
+    private String username;
+    /**
+     * 密码
+     */
+    @Value("${zb.datasource.igniteBuilder.password}")
+    private String password;
+    /**
+     * 打印sql
+     */
+    @Value("${zb.datasource.logSql}")
+    private boolean logSql = false;
+
+    /**
      * 初始化配置
      */
     @PostConstruct
@@ -39,6 +82,18 @@ public class InitService {
         //this.delGatewayTwinRela();
 
         //this.recoverDigitalTwinEntityIds();
+        DataSourceConf conf = new DataSourceConf();
+        conf.setDriverClassName(driverClassName);
+        conf.setUrl(url);
+        conf.setUsername(username);
+        conf.setPassword(password);
+        conf.setLogSql(logSql);
+        JDBCBootstrap.start(conf);
+
+        String sql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
+        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), sql, "BUILDER","DIGITAL_TWIN_ENTITY");
+        System.out.println(map);
+        System.out.println(map.get("COUNT(*)"));
 
         //引擎重启后恢复创建的孪生体服务
         this.recoverDigitalService();

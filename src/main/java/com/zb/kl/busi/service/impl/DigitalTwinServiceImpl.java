@@ -94,8 +94,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     private void build(Map<String, Object> digitalTwinDefine, TwinningDefinition twinningDefinition) throws Exception {
-        List<AspectDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
-
+        List<BaseModelDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
         digitalTwin.setAspectDefinitionMap(allAspectDefinitions);
         DigitalTwinManager.getInstance().initializeEntity(digitalTwin);
@@ -128,7 +127,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-                List<AspectDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
+                List<BaseModelDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
 
                 preBuildDigitalTwin(twinningDefinition, allAspectDefinitions);
             } catch (Exception e) {
@@ -140,8 +139,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     }
 
     @NotNull
-    private List<AspectDefinition> getAspectDefinitions(Map<String, Object> digitalTwinDefine) {
-        List<AspectDefinition> allAspectDefinitions = new ArrayList<>();
+    private List<BaseModelDefinition> getAspectDefinitions(Map<String, Object> digitalTwinDefine) {
+        List<BaseModelDefinition> allAspectDefinitions = new ArrayList<>();
 
         Object aspectDefinitionObj = digitalTwinDefine.get("aspect");
         if (null != aspectDefinitionObj) {
@@ -159,10 +158,16 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 allAspectDefinitions.add(BeanUtil.copyProperties(dataSchemaDefinition, AspectDefinition.class));
             }
         }
+        Object dataTable = digitalTwinDefine.get("dataTable");
+        if (null != dataTable) {
+            List<DataTableDefinition> dataTableDefinitions = objectMapper.convertValue(dataTable, new TypeReference<>() {});
+            allAspectDefinitions.addAll(dataTableDefinitions);
+        }
+
         return allAspectDefinitions;
     }
 
-    private void preBuildDigitalTwin(TwinningDefinition twinningDefinition, List<AspectDefinition> aspectDefinitions) throws Exception {
+    private void preBuildDigitalTwin(TwinningDefinition twinningDefinition, List<BaseModelDefinition> aspectDefinitions) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
         digitalTwin.setAspectDefinitionMap(aspectDefinitions);
@@ -286,8 +291,16 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         for (PropertyBindingDefinition propertyBinding : propertyBindings) {
 
-            String id = null != propertyBinding.getAspectId() ? propertyBinding.getAspectId() : propertyBinding.getDataSchemaId();
-            AspectDefinition aspectDefinition = digitalTwin.getAspectDefinitionMap(id);
+            String id = null;
+            if(propertyBinding.getAspectId() != null){
+                id = propertyBinding.getAspectId();
+            } else if (propertyBinding.getDataSchemaId() != null) {
+                id = propertyBinding.getDataSchemaId();
+            }else if(propertyBinding.getDataTableId() != null){
+                id = propertyBinding.getDataTableId();
+            }
+
+            BaseModelDefinition aspectDefinition = digitalTwin.getAspectDefinitionMap(id);
             List<PropertyDefinition> properties = aspectDefinition.getProperties();
 
             if (null != properties) {
