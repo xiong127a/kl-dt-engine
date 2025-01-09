@@ -34,8 +34,6 @@ public class InitService {
     @Resource
     private DigitalTwinService digitalTwinService;
     @Resource
-    private DigitalTwinEntityMapper digitalTwinEntityMapper;
-    @Resource
     private IgniteCacheAble igniteCacheAble;
     @Resource
     private DigitalTwinEntityMapper entityMapper;
@@ -91,7 +89,7 @@ public class InitService {
         this.recoverDigitalService();
 
         // 将实体信息加载到js运行环境中
-        this.loadEntitiesToScope();
+//        this.loadEntitiesToScope();
     }
 
     /**
@@ -111,7 +109,7 @@ public class InitService {
      * 恢复孪生体实体id
      */
     void recoverDigitalTwinEntityIds() {
-        List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntities();
+        List<DigitalTwinEntity> digitalTwinEntities = entityMapper.listDigitalSystemEntities();
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {
