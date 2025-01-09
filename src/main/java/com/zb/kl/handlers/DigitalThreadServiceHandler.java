@@ -1,6 +1,9 @@
 package com.zb.kl.handlers;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -27,6 +30,7 @@ public class DigitalThreadServiceHandler extends AbstractServiceHandler {
 
     private Object startParams;
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
     protected void initializeHandler() {
@@ -43,10 +47,13 @@ public class DigitalThreadServiceHandler extends AbstractServiceHandler {
         requestMap.put("digitalThreadCode", digitalThreadCode);
         requestMap.put("startParams", startParams);
 
-        String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getDolphinIp()
-                + ":3304/kl-dt-models/executor/startDigitalThreadByCode", requestMap);
+        String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl()
+                + "/twin/startDigitalThreadByCode", requestMap);
 
-        if (!"0".equals(requestMap.get("code"))) {
+        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
+        });
+
+        if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
             log.error("Request digitalThread[DigitalThreadCode={}] error [ResponseStr={}].", digitalThreadCode, responseStr);
 
             throw new Exception(String.format("Request digitalThread[DigitalThreadCode=%s] error [ResponseStr=%s].", digitalThreadCode, responseStr));

@@ -19,8 +19,15 @@ import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtcommons.entity.dto.Organization;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
+import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
@@ -30,7 +37,10 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
-import com.zb.kl.model.*;
+import com.zb.kl.model.DigitalTwinEntityVo;
+import com.zb.kl.model.Node;
+import com.zb.kl.model.TwinBaseVo;
+import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.MenuUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -172,26 +182,32 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 throw CommonException.error(String.format("This entity[id=%s] does not exist in the database.", id));
             }
 
+            String abilityCode = twinEntity.getAbilityCode();
+            String organizationId = twinEntity.getOrganizationId();
+            String twinCode = twinEntity.getTwinCode();
+            String entityCode = twinEntity.getEntityCode();
+
+            digitalTwinEntityMapper.deleteById(id);
+
             // 删除实体事件
-            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
             if (digitalTwin != null) {
-                digitalTwin.twinEntityLifeCycleEvent(twinEntity.getTwinCode(), twinEntity.getEntityCode(), "DESTROY");
+                digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
             }
 
             // 删除实体缓存
             deleteEntityCache(twinEntity);
 
-            //TODO :remove entity from graph
-            /*graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+            graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
                     .abilityCode(abilityCenterCode)
                     .twinCode(twinEntity.getEntityCode())
-                    .build());*/
+                    .build());
 
-            if(StrUtil.isNotEmpty(twinEntity.getAbilityCode()) && StrUtil.isNotEmpty(twinEntity.getOrganizationId())){
-                relationMapper.deleteEntityRelation(twinEntity.getEntityCode(), twinEntity.getAbilityCode(), twinEntity.getOrganizationId());
+            if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
+                relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
             }
-            //TODO 实体删除事件应该在删除完以后触发，但因为abilityCode需要从db中获取，暂时先触发事件再作删除
-            digitalTwinEntityMapper.deleteById(id);
+
+            DigitalEntitiesManager.getInstance().remove(entityCode);
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
 
@@ -466,6 +482,61 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         long total = relationMapper.getEntityByNodeCount(abilityCode, new ArrayList<>(idSet));
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
         return PageInfo.page(relationList, total, totalPage, pageNo, pageSize);
+    }
+
+    @Override
+    public Map<String, Object> queryOtherEntities(String abilityCode, String currentTwinCode, String currentEntityCode, String entityName) {
+        Map<String, Object> result = new HashMap<>();
+
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(currentTwinCode);
+        if (null == digitalTwin) {
+            log.error("No twin instance[{}] was obtained.", currentTwinCode);
+
+            return result;
+        }
+
+        try {
+            DataSet relationDataSet = digitalTwin.getRelationEntityCode(null);
+
+            Set<String> relationEntityCodes = new HashSet<>();
+            KVCollectionList kvCollections = relationDataSet.getData();
+            if (!kvCollections.isEmpty()) {
+                for (KVCollection kvCollection : kvCollections) {
+                    BasicArray relationEntities = (BasicArray) kvCollection.getValue("relationEntities");
+
+                    List<AssociationEntity.RelatedEntity> value = relationEntities.getValue();
+                    if (!value.isEmpty()) {
+                        for (AssociationEntity.RelatedEntity relatedEntity : value) {
+                            relationEntityCodes.add(relatedEntity.getRelationEntityCode());
+                        }
+                    }
+                }
+            }
+
+            List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listTwinEntities(abilityCode, entityName);
+            digitalTwinEntities.removeIf(entity -> relationEntityCodes.contains(entity.getEntityCode()));
+
+            result.put("total", digitalTwinEntities.size());
+
+            List<TwinEntityVo> voList = new ArrayList<>();
+            digitalTwinEntities.stream().limit(100).forEach(entity -> {
+                TwinEntityVo vo = new TwinEntityVo();
+                vo.setId(entity.getId());
+                vo.setTwinId(entity.getTwinId());
+                vo.setTwinCode(entity.getTwinCode());
+                vo.setEntityCode(entity.getEntityCode());
+                vo.setEntityName(entity.getEntityName());
+
+                voList.add(vo);
+            });
+            result.put("data", voList);
+        } catch (Exception e) {
+            log.error("Failed to get a related entity.", e);
+
+            return result;
+        }
+
+        return result;
     }
 
     @Override

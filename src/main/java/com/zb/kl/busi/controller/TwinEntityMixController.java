@@ -1,17 +1,15 @@
 package com.zb.kl.busi.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.TwinEntityMixService;
+import com.zb.kl.entity.EntityEndMix;
+import com.zb.kl.entity.EntityStartMix;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtskeleton.entity.EntityStartMix;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * @date 2024/12/25 17:04
@@ -27,9 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TwinEntityMixController {
     private final TwinEntityMixService twinEntityMixService;
 
-    private final ObjectMapper objectMapper;
-
-    @ApiOperation(value = "组织待融合实体", notes = "查询孪生体实体列表")
+    @ApiOperation(value = "组织待融合实体", notes = "组织待融合实体")
     @ApiImplicitParams({
             @ApiImplicitParam(name = "primaryEntityCode", value = "主实体编码", required = true),
             @ApiImplicitParam(name = "secondaryEntityCode", value = "副实体编码", required = true)
@@ -41,11 +37,47 @@ public class TwinEntityMixController {
 
             EntityStartMix result = twinEntityMixService.buildWaitMixEntity(primaryEntityCode, secondaryEntityCode);
 
-            log.info("Construct the entity data results to be fused[result={}]", objectMapper.writeValueAsString(result));
+            log.info("Construct the entity data results to be fused[result={}]", result);
 
             return Response.success(result);
         } catch (Exception e) {
             log.error("Failed to build the entity data to be fused.", e);
+
+            return Response.failure(e.getMessage());
+        }
+    }
+
+    @ApiOperation(value = "融合实体", notes = "融合实体")
+    @PostMapping(value = "/mixEntity")
+    public Response<Void> mixEntity(@RequestBody EntityEndMix entityEndMix) {
+        try {
+            log.info("Entity[{}] completed mix start...", entityEndMix);
+
+            twinEntityMixService.mixEntity(entityEndMix);
+
+            log.info("Entity completed mix end.");
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("Failed to mix entity.", e);
+
+            return Response.failure(e.getMessage());
+        }
+    }
+
+    @ApiOperation(value = "校验实体code是否已存在", notes = "校验实体code是否已存在")
+    @PostMapping(value = "/verifyEntityCode")
+    public Response<Boolean> verifyEntityCode(String entityCode) {
+        try {
+            log.info("VerifyEntityCode[{}] start...", entityCode);
+
+            boolean result = twinEntityMixService.verifyEntityCode(entityCode);
+
+            log.info("VerifyEntityCode completed[result={}].",result);
+
+            return Response.success(result);
+        } catch (Exception e) {
+            log.error("Failed to mix entity.", e);
 
             return Response.failure(e.getMessage());
         }

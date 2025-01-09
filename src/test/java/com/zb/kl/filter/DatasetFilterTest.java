@@ -14,6 +14,9 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
  * @date 2024/12/26 16:09
  * @author chenghuikang
@@ -21,6 +24,14 @@ import org.junit.Test;
  * @description
  **/
 public class DatasetFilterTest {
+
+    @Test
+    public void mainTest(){
+        List<Integer> integers = Lists.newArrayList(1, 2, 3, 4, 5);
+
+        List<Integer> collect = integers.stream().limit(2).collect(Collectors.toList());
+        System.out.println(collect);
+    }
 
     @Test
     public void testEQ() throws Exception {

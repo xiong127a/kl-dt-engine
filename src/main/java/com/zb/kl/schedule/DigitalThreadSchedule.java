@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.zb.kl.kldtskeleton.entity.DigitalThreadEntity2;
 import com.zb.kl.kldtskeleton.managers.DigitalThreadManager;
 import com.zb.kl.mapper.DigitalThreadEntity2Mapper;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
@@ -21,13 +22,16 @@ public class DigitalThreadSchedule {
     @Resource
     private DigitalThreadEntity2Mapper digitalThreadEntity2Mapper;
 
-//    @Scheduled(cron = "0/10 * * * * ?")
+    @Scheduled(cron = "0 0/1 * * * ?")
     public void cacheDigitalThread() {
-        List<DigitalThreadEntity2> digitalThreadEntity2s = digitalThreadEntity2Mapper.selectList(Wrappers.lambdaQuery(DigitalThreadEntity2.class)
+        List<DigitalThreadEntity2> digitalThreadEntities = digitalThreadEntity2Mapper.selectList(Wrappers.lambdaQuery(DigitalThreadEntity2.class)
                 .eq(DigitalThreadEntity2::getDeleteFlag, 0));
 
-        for (DigitalThreadEntity2 digitalThreadEntity2 : digitalThreadEntity2s) {
-            DigitalThreadManager.getInstance().createEntity(digitalThreadEntity2);
+        DigitalThreadManager digitalThreadManager = DigitalThreadManager.getInstance();
+        digitalThreadManager.removeAll();
+
+        for (DigitalThreadEntity2 digitalThreadEntity : digitalThreadEntities) {
+            digitalThreadManager.createEntity(digitalThreadEntity);
         }
     }
 }

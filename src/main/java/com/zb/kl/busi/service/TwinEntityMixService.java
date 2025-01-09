@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service;
 
-import com.zb.kl.kldtskeleton.entity.EntityStartMix;
+import com.zb.kl.entity.EntityEndMix;
+import com.zb.kl.entity.EntityStartMix;
 
 /**
  * @date 2024/12/25 17:05
@@ -10,4 +11,8 @@ import com.zb.kl.kldtskeleton.entity.EntityStartMix;
  **/
 public interface TwinEntityMixService {
     EntityStartMix buildWaitMixEntity(String primaryEntityCode, String secondaryEntityCode) throws Exception;
+
+    void mixEntity(EntityEndMix entityEndMix) throws Exception;
+
+    boolean verifyEntityCode(String entityCode);
 }

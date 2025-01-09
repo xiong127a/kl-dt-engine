@@ -27,9 +27,6 @@ spring:
 #swagger 开关（生产系统请关闭）
 swagger-show: false
 
-dolphin:
-  ip: localhost
-
 backup:
   drop:
     #区分大小写，建表语句后的cache_name
