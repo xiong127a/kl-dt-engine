@@ -77,7 +77,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     .build());
             try {
                 return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, response);
-            }finally {
+            } finally {
                 ThreadLocalUtil.clear();
             }
         }

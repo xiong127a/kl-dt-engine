@@ -15,4 +15,6 @@ public interface TwinEntityMixService {
     void mixEntity(EntityEndMix entityEndMix) throws Exception;
 
     boolean verifyEntityCode(String entityCode);
+
+    void splitEntity(String entityId);
 }

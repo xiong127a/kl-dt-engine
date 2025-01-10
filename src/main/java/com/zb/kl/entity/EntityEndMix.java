@@ -37,6 +37,10 @@ public class EntityEndMix {
         private String entityName;
         @JsonProperty("entityCode")
         private String entityCode;
+        @JsonProperty("primaryEntityCode")
+        private String primaryEntityCode;
+        @JsonProperty("secondaryEntityCode")
+        private String secondaryEntityCode;
         @JsonProperty("entityType")
         private Integer entityType;
         @JsonProperty("description")
@@ -72,15 +76,6 @@ public class EntityEndMix {
         @JsonProperty("propertyName")
         private String propertyName;
         @JsonProperty("aspectPropValues")
-        private AspectPropValuesDTO aspectPropValues;
-
-        @NoArgsConstructor
-        @Data
-        public static class AspectPropValuesDTO {
-            @JsonProperty("Attr_id")
-            private String attrId;
-            @JsonProperty("Attr_name")
-            private String attrName;
-        }
+        private String aspectPropValues;
     }
 }

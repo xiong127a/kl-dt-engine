@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper">
+
+    <insert id="save">
+        insert into DIGITAL_TWIN_MIX_ENTITY(ID, MIX_ENTITY_CODE, PRIMARY_ENTITY_CODE, SECONDARY_ENTITY_CODE,
+                                            CREATE_TIME, UPDATE_TIME)
+        VALUES (#{id}, #{mixEntityCode}, #{primaryEntityCode}, #{secondaryEntityCode}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="getById" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinMixEntity">
+        select ID,
+               MIX_ENTITY_CODE,
+               PRIMARY_ENTITY_CODE,
+               SECONDARY_ENTITY_CODE,
+               CREATE_TIME,
+               UPDATE_TIME
+        from DIGITAL_TWIN_MIX_ENTITY
+        where ID = #{id}
+    </select>
+
+
+</mapper>

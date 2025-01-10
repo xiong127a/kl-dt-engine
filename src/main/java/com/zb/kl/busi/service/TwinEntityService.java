@@ -27,6 +27,8 @@ public interface TwinEntityService {
 
     void deleteById(String id);
 
+    void updateDeleteFlag(String id);
+
     Long countTwinEntity(List<String> arrangeTwinIdList);
 
     boolean filesUpload(String id, String fileName, MultipartFile file);

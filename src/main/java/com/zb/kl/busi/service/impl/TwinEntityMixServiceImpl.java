@@ -8,19 +8,25 @@ import com.zb.kl.entity.EntityEndMix;
 import com.zb.kl.entity.EntityStartMix;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.DigitalTwinMixEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
+import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +51,11 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
 
     private final DigitalTwinEntityMapper digitalTwinEntityMapper;
 
+    private final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper;
+
     private final TwinEntityService twinEntityService;
+
+    private final DigitalTwinEntityRelationMapper relationMapper;
 
     private final ObjectMapper objectMapper;
 
@@ -74,7 +84,6 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
         DataSet secondaryRelationDataSet;
         DataSet primaryAllValuesDataSet;
         DataSet secondarAllValuesDataSet;
-
         try {
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .abilityCode(primaryEntity.getAbilityCode())
@@ -111,7 +120,6 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
             ThreadLocalUtil.clear();
         }
 
-
         // 填充基本信息
         fillBaseInfo(entityStartMix, primaryEntity, secondaryEntity);
 
@@ -132,53 +140,138 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
     public void mixEntity(EntityEndMix entityEndMix) throws Exception {
         // 生成新实体
         EntityEndMix.BaseInfoDTO baseInfo = entityEndMix.getBaseInfo();
-        ResourceModel digitalTwinEntityService = ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("entityName",new BasicString(baseInfo.getEntityName()));
-        kvCollection.put("entityCode",new BasicString(baseInfo.getEntityCode()));
-        kvCollection.put("twinCode",new BasicString(baseInfo.getTwinCode()));
-        kvCollection.put("twinName",new BasicString(baseInfo.getTwinName()));
-        kvCollection.put("organizationId",new BasicString(baseInfo.getOrganizationId()));
-        kvCollection.put("description",new BasicString(baseInfo.getDescription()));
-        kvCollection.put("abilityCode",new BasicString(baseInfo.getAbilityCode()));
-        kvCollection.put("entityType",new BasicInteger(baseInfo.getEntityType()));
-        kvCollection.put("relationCode",new BasicString(baseInfo.getRelationCode()));
-        kvCollection.put("relationName",new BasicString(baseInfo.getRelationName()));
+        LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                .twinCode(baseInfo.getTwinCode())
+                .abilityCode(baseInfo.getAbilityCode())
+                .entityCode(baseInfo.getEntityCode())
+                .entityDataId(baseInfo.getEntityCode()).build();
 
-        DataSet addEntityDataSet = digitalTwinEntityService.executeService("addOrganizationEntity", kvCollection);
-        KVCollection firstRow = addEntityDataSet.getFirstRow();
-        String entityId = firstRow.getStringValue("message");
-        BasicBoolean addEntityStatus = (BasicBoolean) firstRow.getValue("status");
-        if (!addEntityStatus.getValue()){
-            // 实体code已存在
-            throw CommonException.error("实体编码已存在,请重新输入实体编码.");
-        }
+        try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+            DigitalTwinEntityService digitalTwinEntityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
 
-        // 保存别名
-        EntityAlias entityAlias = new EntityAlias();
-        entityAlias.setEntityId(entityId);
-        entityAlias.setEntityCode(baseInfo.getEntityCode());
-        entityAlias.setEntityName(baseInfo.getEntityName());
-        entityAlias.setAlias(baseInfo.getAlias());
+            DataSet addEntityDataSet = digitalTwinEntityService.addOrganizationEntity(baseInfo.getEntityName(), baseInfo.getEntityCode(),
+                    baseInfo.getTwinCode(), baseInfo.getTwinName(), baseInfo.getOrganizationId(), baseInfo.getDescription(),
+                    baseInfo.getAbilityCode(), baseInfo.getEntityType(), baseInfo.getRelationCode(), baseInfo.getRelationName(),
+                    baseInfo.getPrimaryEntityCode(), baseInfo.getSecondaryEntityCode());
 
-        twinEntityService.saveEntityAlias(entityAlias);
+            KVCollection firstRow = addEntityDataSet.getFirstRow();
+            String entityId = firstRow.getStringValue("message");
+            Boolean addEntityResult = (Boolean) firstRow.getValue("status");
+            if (!addEntityResult) {
+                // 实体code已存在
+                throw CommonException.error("实体编码已存在,请重新输入实体编码.");
+            }
 
-        // 新实体赋值
-        List<EntityEndMix.PropInfoDTO> propInfos = entityEndMix.getPropInfo();
-        if (null != propInfos && !propInfos.isEmpty()){
+            // 将被融合的两个实体 delete_flag 状态更新为1
+            DigitalTwinEntity primaryTwinEntity = digitalTwinEntityMapper.queryEntityByCode(baseInfo.getPrimaryEntityCode());
+            if (null != primaryTwinEntity) {
+                updateEntityDeleteFlag(primaryTwinEntity);
+            }
 
-            for (EntityEndMix.PropInfoDTO propInfo : propInfos) {
+            DigitalTwinEntity secondaryTwinEntity = digitalTwinEntityMapper.queryEntityByCode(baseInfo.getSecondaryEntityCode());
+            if (null != secondaryTwinEntity) {
+                updateEntityDeleteFlag(secondaryTwinEntity);
+            }
 
+            // 保存别名
+            EntityAlias entityAlias = new EntityAlias();
+            entityAlias.setEntityId(entityId);
+            entityAlias.setEntityCode(baseInfo.getEntityCode());
+            entityAlias.setEntityName(baseInfo.getEntityName());
+            entityAlias.setAlias(baseInfo.getAlias());
 
+            twinEntityService.saveEntityAlias(entityAlias);
+
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(baseInfo.getTwinCode());
+            if (null == digitalTwin) {
+                log.error("No twin instance[{}] was obtained.", baseInfo.getTwinCode());
+
+                return;
+            }
+
+            // 新实体赋值
+            KVCollection setPropKv = new KVCollection();
+
+            List<EntityEndMix.PropInfoDTO> propInfos = entityEndMix.getPropInfo();
+            if (null != propInfos && !propInfos.isEmpty()) {
+
+                for (EntityEndMix.PropInfoDTO propInfo : propInfos) {
+
+                    setPropKv.put("propertyName", new BasicString(propInfo.getPropertyName()));
+                    setPropKv.put("aspectPropValues", new BasicJSON(JSONUtilities.readJSON(propInfo.getAspectPropValues())));
+
+                    digitalTwin.executeService("setPropertyValues", setPropKv);
+                }
+            }
+
+            // 新实体绑定关系
+            KVCollection setRelationKv = new KVCollection();
+
+            List<EntityEndMix.RelationDTO> relation = entityEndMix.getRelation();
+            if (null != relation && !relation.isEmpty()) {
+
+                for (EntityEndMix.RelationDTO relationDTO : relation) {
+
+                    List<String> relationEntityCodes = relationDTO.getRelationEntityCode();
+                    if (null != relationEntityCodes && !relationEntityCodes.isEmpty()) {
+
+                        for (String relationEntityCode : relationEntityCodes) {
+                            setRelationKv.put("relationCode", new BasicString(relationDTO.getRelationCode()));
+                            setRelationKv.put("relationEntityCode", new BasicString(relationEntityCode));
+
+                            digitalTwin.executeService("setRelationEntityCode", setRelationKv);
+                        }
+                    }
+                }
             }
         }
+    }
 
-        // 新实体绑定关系
+    private void updateEntityDeleteFlag(DigitalTwinEntity twinEntity) {
+        twinEntity.setDeleteFlag(1);
+        digitalTwinEntityMapper.update(twinEntity);
+
+        DigitalTwinEntityRelation entityRelation = relationMapper.getEntityRelation(twinEntity.getEntityCode(), twinEntity.getAbilityCode(), twinEntity.getOrganizationId());
+        if (null == entityRelation){
+            return;
+        }
+
+        entityRelation.setDeleteFlag(1);
+        relationMapper.update(entityRelation);
     }
 
     @Override
     public boolean verifyEntityCode(String entityCode) {
         return digitalTwinEntityMapper.countByCode(entityCode) != 0;
+    }
+
+    @Override
+    public void splitEntity(String entityId) {
+        DigitalTwinMixEntity mixEntity = digitalTwinMixEntityMapper.getById(entityId);
+        if (null == mixEntity) {
+            log.error("Entity not found or the entity is not a fused entity.");
+
+            throw CommonException.error("Entity not found or the entity is not a fused entity.");
+        }
+
+        twinEntityService.updateDeleteFlag(entityId);
+
+        // 恢复被融合的两个实体
+        DigitalTwinEntity primaryTwinEntity = digitalTwinEntityMapper.queryEntityByCode(mixEntity.getPrimaryEntityCode());
+        primaryTwinEntity.setDeleteFlag(0);
+        digitalTwinEntityMapper.update(primaryTwinEntity);
+
+        DigitalTwinEntityRelation primaryEntityRelation = relationMapper.getEntityRelation(primaryTwinEntity.getEntityCode(), primaryTwinEntity.getAbilityCode(), primaryTwinEntity.getOrganizationId());
+        primaryEntityRelation.setDeleteFlag(0);
+        relationMapper.update(primaryEntityRelation);
+
+        DigitalTwinEntity secondaryTwinEntity = digitalTwinEntityMapper.queryEntityByCode(mixEntity.getSecondaryEntityCode());
+        secondaryTwinEntity.setDeleteFlag(0);
+        digitalTwinEntityMapper.update(secondaryTwinEntity);
+
+        DigitalTwinEntityRelation secondaryEntityRelation = relationMapper.getEntityRelation(secondaryTwinEntity.getEntityCode(), secondaryTwinEntity.getAbilityCode(), secondaryTwinEntity.getOrganizationId());
+        secondaryEntityRelation.setDeleteFlag(0);
+        relationMapper.update(secondaryEntityRelation);
     }
 
     private void fillProperty(EntityStartMix entityStartMix, DigitalTwin primaryTwin, DigitalTwin secondaryTwin, DataSet primaryAllValuesDataSet, DataSet secondarAllValuesDataSet) {
@@ -282,10 +375,12 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
 
                 IBasicType iBasicType = kvCollection.get("relationEntities");
                 List<AssociationEntity.RelatedEntity> relatedEntities = null;
+                // 远程调用时，经过了序列化
                 if (iBasicType instanceof BasicString) {
                     BasicString relationEntitiesBasicType = (BasicString) iBasicType;
                     relatedEntities = objectMapper.readValue(relationEntitiesBasicType.getValue(), new TypeReference<>() {
                     });
+                    // 本地调用时，未经过序列化
                 } else if (iBasicType instanceof BasicArray<?>) {
                     BasicArray<AssociationEntity.RelatedEntity> relationEntitiesBasicType = (BasicArray) iBasicType;
                     relatedEntities = relationEntitiesBasicType.getValue();
@@ -359,6 +454,5 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
                 relationDTO.getChildren().add(childrenDTO);
             }
         }
-
     }
 }

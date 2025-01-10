@@ -26,6 +26,9 @@
         <if test="null != fileUrl and '' != fileUrl">
             , FILE_URL = #{fileUrl}
         </if>
+        <if test="null != deleteFlag">
+            , DELETE_FLAG = #{deleteFlag}
+        </if>
         where ID = #{id}
     </update>
 

@@ -20,15 +20,14 @@ import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtcommons.entity.dto.Organization;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
-import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
@@ -189,30 +188,54 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             digitalTwinEntityMapper.deleteById(id);
 
-            // 删除实体事件
-            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-            if (digitalTwin != null) {
-                digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
-            }
-
-            // 删除实体缓存
-            deleteEntityCache(twinEntity);
-
-            graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
-                    .abilityCode(abilityCenterCode)
-                    .twinCode(twinEntity.getEntityCode())
-                    .build());
-
-            if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
-                relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
-            }
-
-            DigitalEntitiesManager.getInstance().remove(entityCode);
+            deleteOther(twinCode, entityCode, twinEntity, abilityCode, organizationId);
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
 
             throw CommonException.error("Delete twin entity error.", e);
         }
+    }
+
+    private void deleteOther(String twinCode, String entityCode, DigitalTwinEntity twinEntity, String abilityCode, String organizationId) {
+        // 删除实体事件
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (digitalTwin != null) {
+            digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
+        }
+
+        // 删除实体缓存
+        deleteEntityCache(twinEntity);
+
+        graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+                .abilityCode(abilityCenterCode)
+                .twinCode(twinEntity.getEntityCode())
+                .build());
+
+        if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
+            relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
+        }
+
+        DigitalEntitiesManager.getInstance().remove(entityCode);
+    }
+
+    @Override
+    public void updateDeleteFlag(String id) {
+        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
+
+        if (null == twinEntity) {
+            log.error("This entity[id={}] does not exist in the database.", id);
+
+            throw CommonException.error(String.format("This entity[id=%s] does not exist in the database.", id));
+        }
+
+        String abilityCode = twinEntity.getAbilityCode();
+        String organizationId = twinEntity.getOrganizationId();
+        String twinCode = twinEntity.getTwinCode();
+        String entityCode = twinEntity.getEntityCode();
+        twinEntity.setDeleteFlag(1);
+        digitalTwinEntityMapper.update(twinEntity);
+
+        deleteOther(twinCode, entityCode, twinEntity, abilityCode, organizationId);
     }
 
     public void deleteEntityCache(DigitalTwinEntity twinEntity) {
@@ -496,25 +519,32 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
 
         try {
-            DataSet relationDataSet = digitalTwin.getRelationEntityCode(null);
+            LocalStoreInfo localStoreInfo = new LocalStoreInfo();
+            localStoreInfo.setAbilityCode(abilityCode);
+            localStoreInfo.setTwinCode(currentTwinCode);
+            localStoreInfo.setEntityCode(currentEntityCode);
+            localStoreInfo.setEntityDataId(currentEntityCode);
 
             Set<String> relationEntityCodes = new HashSet<>();
-            KVCollectionList kvCollections = relationDataSet.getData();
-            if (!kvCollections.isEmpty()) {
-                for (KVCollection kvCollection : kvCollections) {
-                    BasicArray relationEntities = (BasicArray) kvCollection.getValue("relationEntities");
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+                DataSet relationDataSet = digitalTwin.getRelationEntityCode(null);
 
-                    List<AssociationEntity.RelatedEntity> value = relationEntities.getValue();
-                    if (!value.isEmpty()) {
-                        for (AssociationEntity.RelatedEntity relatedEntity : value) {
-                            relationEntityCodes.add(relatedEntity.getRelationEntityCode());
+                KVCollectionList kvCollections = relationDataSet.getData();
+                if (!kvCollections.isEmpty()) {
+                    for (KVCollection kvCollection : kvCollections) {
+                        List<AssociationEntity.RelatedEntity> relationEntities = (List) kvCollection.getValue("relationEntities");
+
+                        if (!relationEntities.isEmpty()) {
+                            for (AssociationEntity.RelatedEntity relatedEntity : relationEntities) {
+                                relationEntityCodes.add(relatedEntity.getRelationEntityCode());
+                            }
                         }
                     }
                 }
             }
 
             List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listTwinEntities(abilityCode, entityName);
-            digitalTwinEntities.removeIf(entity -> relationEntityCodes.contains(entity.getEntityCode()));
+            digitalTwinEntities.removeIf(entity -> relationEntityCodes.contains(entity.getEntityCode()) || currentEntityCode.equals(entity.getEntityCode()));
 
             result.put("total", digitalTwinEntities.size());
 

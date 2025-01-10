@@ -65,6 +65,24 @@ public class TwinEntityMixController {
         }
     }
 
+    @ApiOperation(value = "拆分融合后的实体", notes = "拆分融合后的实体")
+    @GetMapping(value = "/splitEntity")
+    public Response<Void> splitEntity(String entityId) {
+        try {
+            log.info("Split Entity[entityCode={}] start...", entityId);
+
+            twinEntityMixService.splitEntity(entityId);
+
+            log.info("Split Entity completed.");
+
+            return Response.success();
+        } catch (Exception e) {
+            log.error("Failed to split entity.", e);
+
+            return Response.failure(e.getMessage());
+        }
+    }
+
     @ApiOperation(value = "校验实体code是否已存在", notes = "校验实体code是否已存在")
     @PostMapping(value = "/verifyEntityCode")
     public Response<Boolean> verifyEntityCode(String entityCode) {
