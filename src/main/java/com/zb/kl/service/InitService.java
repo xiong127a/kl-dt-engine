@@ -89,7 +89,7 @@ public class InitService {
         this.recoverDigitalService();
 
         // 将实体信息加载到js运行环境中
-        this.loadEntitiesToScope();
+//        this.loadEntitiesToScope();
     }
 
     /**
