@@ -304,10 +304,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         List<Node> voList = new ArrayList<>(list.size());
         for (DigitalTwinEntityRelation entity : list) {
+            long updateTime = entity.getUpdateTime().getTime();
             Node vo = Node.builder()
                     .id(entity.getEntityId())
                     .code(entity.getEntityCode())
                     .name(entity.getEntityName())
+                    .updateTime(updateTime)
                     .parentNodeId(entity.getOrganizationId()).build();
             voList.add(vo);
         }
@@ -319,6 +321,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }else{
             voList = menuTree.buildTree();
         }
+        voList.sort(Comparator.comparingLong(Node::getUpdateTime));
         return voList;
     }
 
@@ -502,6 +505,21 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         idSet.add(organizationId);
 
         List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, new ArrayList<>(idSet), (pageNo - 1) * pageSize, pageSize);
+        for(DigitalTwinEntityRelation relation : relationList){
+            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(relation.getEntityId());
+            if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
+                String[] array = twinEntity.getFileUrl().split(",");
+                String filePath = array[1];
+                String[] arrayData = filePath.split("/");
+                String imageName = arrayData[arrayData.length - 1];
+                twinEntity.setImageUrl(uploadUrl + imageName);
+            }else {
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
+                if(digitalTwin != null){
+                    twinEntity.setImageUrl(digitalTwin.getIconUrl());
+                }
+            }
+        }
         long total = relationMapper.getEntityByNodeCount(abilityCode, new ArrayList<>(idSet));
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
         return PageInfo.page(relationList, total, totalPage, pageNo, pageSize);

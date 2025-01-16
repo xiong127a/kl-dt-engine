@@ -142,29 +142,16 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private List<BaseModelDefinition> getAspectDefinitions(Map<String, Object> digitalTwinDefine) {
         List<BaseModelDefinition> allAspectDefinitions = new ArrayList<>();
 
-        Object aspectDefinitionObj = digitalTwinDefine.get("aspect");
+        addModelDefinition(allAspectDefinitions, digitalTwinDefine.get("aspect"));
+        addModelDefinition(allAspectDefinitions, digitalTwinDefine.get("dataSchema"));
+        addModelDefinition(allAspectDefinitions, digitalTwinDefine.get("dataTable"));
+        return allAspectDefinitions;
+    }
+    public void addModelDefinition(List<BaseModelDefinition> allAspectDefinitions, Object aspectDefinitionObj){
         if (null != aspectDefinitionObj) {
-            List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(aspectDefinitionObj, new TypeReference<>() {
-            });
+            List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(aspectDefinitionObj, new TypeReference<>() {});
             allAspectDefinitions.addAll(aspectDefinitions);
         }
-
-        Object dataSchemaDefinitionObj = digitalTwinDefine.get("dataSchema");
-        if (null != dataSchemaDefinitionObj) {
-            List<DataSchemaDefinition> dataSchemaDefinitions = objectMapper.convertValue(dataSchemaDefinitionObj, new TypeReference<>() {
-            });
-
-            for (DataSchemaDefinition dataSchemaDefinition : dataSchemaDefinitions) {
-                allAspectDefinitions.add(BeanUtil.copyProperties(dataSchemaDefinition, AspectDefinition.class));
-            }
-        }
-        Object dataTable = digitalTwinDefine.get("dataTable");
-        if (null != dataTable) {
-            List<DataTableDefinition> dataTableDefinitions = objectMapper.convertValue(dataTable, new TypeReference<>() {});
-            allAspectDefinitions.addAll(dataTableDefinitions);
-        }
-
-        return allAspectDefinitions;
     }
 
     private void preBuildDigitalTwin(TwinningDefinition twinningDefinition, List<BaseModelDefinition> aspectDefinitions) throws Exception {

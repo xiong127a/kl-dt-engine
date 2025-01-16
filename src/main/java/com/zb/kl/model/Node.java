@@ -51,6 +51,8 @@ public class Node {
     @ApiModelProperty("是否选中")
     private Boolean checked = false;
 
+    private Long updateTime;
+
 
     /**
      * 该点的子树集合

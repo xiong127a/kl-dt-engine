@@ -5,6 +5,7 @@ import com.zb.kl.model.Node;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -51,6 +52,7 @@ public class MenuUtils {
                 chileMenus.add(buildChileTree(menuNode));
             }
         }
+        chileMenus.sort(Comparator.comparingLong(Node::getUpdateTime));
         pNode.setChildren(chileMenus);
         return pNode;
     }
