@@ -498,13 +498,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
-        List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
-        // 获取organizationId节点下所有子节点
-        Set<String> idSet = new HashSet<>();
-        buildChileTreeByRelation(organizationId, list, idSet);
-        idSet.add(organizationId);
-
-        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, new ArrayList<>(idSet), (pageNo - 1) * pageSize, pageSize);
+        List<String> orgIdList = null;
+        if(StrUtil.isNotEmpty(organizationId)){
+            List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
+            // 获取organizationId节点下所有子节点
+            Set<String> idSet = new HashSet<>();
+            buildChileTreeByRelation(organizationId, list, idSet);
+            idSet.add(organizationId);
+            orgIdList = new ArrayList<>(idSet);
+        }
+        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, orgIdList, (pageNo - 1) * pageSize, pageSize);
         for(DigitalTwinEntityRelation relation : relationList){
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(relation.getEntityId());
             if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
@@ -512,15 +515,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 String filePath = array[1];
                 String[] arrayData = filePath.split("/");
                 String imageName = arrayData[arrayData.length - 1];
-                twinEntity.setImageUrl(uploadUrl + imageName);
+                relation.setImageUrl(uploadUrl + imageName);
             }else {
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
                 if(digitalTwin != null){
-                    twinEntity.setImageUrl(digitalTwin.getIconUrl());
+                    relation.setImageUrl(digitalTwin.getIconUrl());
                 }
             }
         }
-        long total = relationMapper.getEntityByNodeCount(abilityCode, new ArrayList<>(idSet));
+        long total = relationMapper.getEntityByNodeCount(abilityCode, orgIdList);
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
         return PageInfo.page(relationList, total, totalPage, pageNo, pageSize);
     }
