@@ -214,6 +214,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
             relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
         }
+        aliasMapper.deleteByEntityId(twinEntity.getId());
 
         DigitalEntitiesManager.getInstance().remove(entityCode);
     }
