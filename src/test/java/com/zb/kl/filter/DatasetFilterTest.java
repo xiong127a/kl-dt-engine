@@ -9,7 +9,9 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
-import com.zb.kl.kldtmetadata.types.data.filters.*;
+import com.zb.kl.kldtmetadata.types.data.filters.AndFilterCollection;
+import com.zb.kl.kldtmetadata.types.data.filters.LikeFilter;
+import com.zb.kl.kldtmetadata.types.data.filters.RangeFilter;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -25,7 +27,13 @@ import java.util.List;
 public class DatasetFilterTest {
 
     @Test
-    public void mainTest() {
+    public void mainTest() throws Exception {
+        String s = "{\"schema\":[{\"code\":\"Attr_age\",\"dataType\":\"INT\",\"name\":\"年龄\",\"description\":\"年龄\",\"ordinal\":0},{\"code\":\"Attr_gender\",\"dataType\":\"STRING\",\"name\":\"性别\",\"description\":\"性别\",\"ordinal\":0},{\"code\":\"Attr_name\",\"dataType\":\"STRING\",\"name\":\"姓名\",\"description\":\"姓名\",\"ordinal\":0}],\"data\":[{\"Attr_age\":24}]}";
+
+        DataSet dataSet = DataSet.fromJSON(JSONUtilities.readJSON(s));
+
+        System.out.println(dataSet);
+
         // pageNum = 1; pageSize = 2;
         List<Integer> integers = Lists.newArrayList(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 
