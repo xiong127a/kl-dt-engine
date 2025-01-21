@@ -1,5 +1,6 @@
 package com.zb.kl.busi.controller;
 
+import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -176,11 +177,12 @@ public class IgniteTestController {
             return ;
         }
         for (DigitalTwinEntityRelation relation : list){
-            DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relation.getEntityCode());
-            if(entity == null){
+            List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.queryEntityByCodeList(relation.getEntityCode(), relation.getAbilityCode());
+            if(CollUtil.isEmpty(entityList)){
                 relationMapper.deleteById(relation.getId());
                 continue;
             }
+            DigitalTwinEntity entity = entityList.get(0);
             relation.setEntityName(entity.getEntityName()).setEntityId(entity.getId()).setEntityType(entity.getEntityType())
                     .setTwinId(entity.getTwinId()).setTwinCode(entity.getTwinCode()).setTwinName(entity.getTwinName())
                     .setRelationCode(entity.getRelationCode()).setRelationName(entity.getRelationName()).setManageCenterFlag(0);

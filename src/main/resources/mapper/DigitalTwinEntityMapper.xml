@@ -72,6 +72,10 @@
         where ENTITY_CODE = #{entityCode}
     </select>
 
+    <select id="queryEntityByCodeList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY where ENTITY_CODE = #{entityCode} and ABILITY_CODE = #{abilityCode}
+    </select>
+
     <select id="listDigitalSystemEntities" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY
     </select>
