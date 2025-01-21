@@ -199,7 +199,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && ("filter".equals(serviceCode) || "count".equals(serviceCode))) {
+            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && ("filter".equals(serviceCode) ||"pageFilter".equals(serviceCode) || "count".equals(serviceCode))) {
                 String abilityCode = params.get("abilityCode").toString();
                 String twinCode = params.get("twinCode").toString();
 

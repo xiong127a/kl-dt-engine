@@ -5,7 +5,7 @@ spring:
         master:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
-          username: root
+          username: kunlun
           password: Jd2019
         igniteBuilder:
           #url: jdbc:ignite:thin://127.0.0.1/BUILDER
@@ -157,3 +157,14 @@ backup:
     cacheNames: builder_aspect,builder_data_schema,builder_relation,builder_twinning,builder_twinning_version,digital_system_path,ignite-sys-cache,instance_twin
     #表名 不区分大小写
     tableNames: DIGITAL_TWIN_ENTITY,DIGITAL_TWIN_ENTITY_ALIAS,DIGITAL_TWIN_ENTITY_RELATION
+
+zb:
+  datasource:
+    multi: igniteBuilder
+    logSql: true
+    igniteBuilder:
+      primary: true
+      driverClassName: org.apache.ignite.IgniteJdbcThinDriver
+      url: jdbc:ignite:thin://192.168.6.104,192.168.6.87,192.168.6.86/BUILDER
+      username:
+      password:

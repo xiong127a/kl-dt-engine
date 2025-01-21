@@ -222,6 +222,9 @@
             <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
                 and TWIN_CODE = #{twinEntity.twinCode}
             </if>
+            <if test="null != twinEntity.sortField and '' != twinEntity.sortField">
+                order by #{twinEntity.sortField}
+            </if>
         </if>
     </select>
 
