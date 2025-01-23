@@ -1,6 +1,8 @@
 package com.zb.kl.busi.controller;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -20,9 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Slf4j
 @Api(value = "ignite测试接口", tags = "ignite测试接口")
@@ -187,6 +187,46 @@ public class IgniteTestController {
                     .setTwinId(entity.getTwinId()).setTwinCode(entity.getTwinCode()).setTwinName(entity.getTwinName())
                     .setRelationCode(entity.getRelationCode()).setRelationName(entity.getRelationName()).setManageCenterFlag(0);
             relationMapper.update(relation);
+        }
+    }
+
+    @GetMapping(value = "/entitySyncRelation")
+    public void entitySyncRelation(){
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.listDigitalSystemEntities();
+        if(list == null || list.isEmpty()){
+            return ;
+        }
+        for (DigitalTwinEntity entity : list){
+            if(entity.getEntityType() == 3){
+                continue;
+            }
+            DigitalTwinEntity param = new DigitalTwinEntity();
+            param.setAbilityCode(entity.getAbilityCode());
+            param.setIdList(Collections.singletonList(entity.getId()));
+            long count = relationMapper.countPage(param);
+            if(count > 0){
+                continue;
+            }
+            if(StrUtil.isNotEmpty(entity.getOrganizationId())){
+                String[] orgIdList = entity.getOrganizationId().split(",");
+                for(String organizationId : orgIdList){
+                    DigitalTwinEntityRelation relation = new DigitalTwinEntityRelation();
+                    relation.setId(IdUtil.getSnowflakeNextId()+"").setEntityId(entity.getId()).setEntityCode(entity.getEntityCode())
+                            .setEntityName(entity.getEntityName()).setEntityType(entity.getEntityType()).setTwinId(entity.getTwinId())
+                            .setTwinCode(entity.getTwinCode()).setTwinName(entity.getTwinName()).setAbilityCode(entity.getAbilityCode())
+                            .setOrganizationId(organizationId).setRelationCode(entity.getRelationCode()).setRelationName(entity.getRelationName())
+                            .setManageCenterFlag(0).setCreateTime(new Date()).setUpdateTime(new Date());
+                    relationMapper.save(relation);
+                }
+            }else{
+                DigitalTwinEntityRelation relation = new DigitalTwinEntityRelation();
+                relation.setId(IdUtil.getSnowflakeNextId()+"").setEntityId(entity.getId()).setEntityCode(entity.getEntityCode())
+                        .setEntityName(entity.getEntityName()).setEntityType(entity.getEntityType()).setTwinId(entity.getTwinId())
+                        .setTwinCode(entity.getTwinCode()).setTwinName(entity.getTwinName()).setAbilityCode(entity.getAbilityCode())
+                        .setOrganizationId(entity.getOrganizationId()).setRelationCode(entity.getRelationCode()).setRelationName(entity.getRelationName())
+                        .setManageCenterFlag(0).setCreateTime(new Date()).setUpdateTime(new Date());
+                relationMapper.save(relation);
+            }
         }
     }
 
