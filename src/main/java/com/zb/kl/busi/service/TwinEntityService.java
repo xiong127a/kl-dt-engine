@@ -53,7 +53,7 @@ public interface TwinEntityService {
 
     List<DigitalTwinEntityAlias> getEntityAlias(String entityId);
 
-    PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize);
+    PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize, String entityNameParam);
 
     Map<String, Object> queryOtherEntities(String abilityCode, String currentTwinCode, String currentEntityCode, String entityName);
     /**

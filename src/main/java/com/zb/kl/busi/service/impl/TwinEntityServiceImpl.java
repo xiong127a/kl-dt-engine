@@ -498,7 +498,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
+    public PageInfo<DigitalTwinEntityRelation> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize, String entityNameParam) {
         List<String> orgIdList = null;
         if(StrUtil.isNotEmpty(organizationId)){
             List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
@@ -508,7 +508,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             idSet.add(organizationId);
             orgIdList = new ArrayList<>(idSet);
         }
-        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, orgIdList, (pageNo - 1) * pageSize, pageSize);
+        List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, orgIdList, (pageNo - 1) * pageSize, pageSize, entityNameParam);
         for(DigitalTwinEntityRelation relation : relationList){
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(relation.getEntityId());
             if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
@@ -524,7 +524,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 }
             }
         }
-        long total = relationMapper.getEntityByNodeCount(abilityCode, orgIdList);
+        long total = relationMapper.getEntityByNodeCount(abilityCode, orgIdList, entityNameParam);
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
         return PageInfo.page(relationList, total, totalPage, pageNo, pageSize);
     }

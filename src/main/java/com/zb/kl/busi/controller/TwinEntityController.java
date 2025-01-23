@@ -255,11 +255,12 @@ public class TwinEntityController {
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "organizationId", value = "组织id", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "pageNo", value = "当前页数", dataType = "Long", required = true),
-            @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页条数", dataType = "Long", required = true)
+            @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页条数", dataType = "Long", required = true),
+            @ApiImplicitParam(paramType = "query", name = "entityNameParam", value = "查询条件，实体名称", dataType = "String")
     })
     @GetMapping(value = "/getEntityByOrganization")
-    public Response<PageInfo<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize) {
-        return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize));
+    public Response<PageInfo<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize, String entityNameParam) {
+        return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize, entityNameParam));
     }
 
     @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")

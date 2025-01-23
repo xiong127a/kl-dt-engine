@@ -204,6 +204,9 @@
     <select id="getEntityByNode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
         SELECT * from (
           SELECT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 1
+            <if test="null != entityNameParam and '' != entityNameParam">
+                and ENTITY_NAME like concat('%',#{entityNameParam},'%')
+            </if>
             <if test="null != idList and idList.size() > 0">
                 and entity_id in
                 <foreach collection="idList" separator="," item="id" open="(" close=")">
@@ -212,12 +215,18 @@
             </if>
             UNION ALL
           SELECT DISTINCT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
+            <if test="null != entityNameParam and '' != entityNameParam">
+                and ENTITY_NAME like concat('%',#{entityNameParam},'%')
+            </if>
       ) AS combined_results ORDER BY ENTITY_ID limit #{limitCount}, #{pageSize};
     </select>
 
     <select id="getEntityByNodeCount" resultType="java.lang.Long">
         SELECT count(1) from (
             SELECT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 1
+            <if test="null != entityNameParam and '' != entityNameParam">
+                and ENTITY_NAME like concat('%',#{entityNameParam},'%')
+            </if>
             <if test="null != idList and idList.size() > 0">
                 and entity_id in
                 <foreach collection="idList" separator="," item="id" open="(" close=")">
@@ -226,6 +235,9 @@
             </if>
             UNION ALL
             SELECT DISTINCT ENTITY_ID ,ENTITY_CODE ,ENTITY_NAME ,ENTITY_TYPE ,TWIN_ID ,TWIN_CODE FROM digital_twin_entity_relation WHERE ability_code = #{abilityCode} AND entity_type = 2
+            <if test="null != entityNameParam and '' != entityNameParam">
+                and ENTITY_NAME like concat('%',#{entityNameParam},'%')
+            </if>
         ) AS combined_results;
     </select>
 
