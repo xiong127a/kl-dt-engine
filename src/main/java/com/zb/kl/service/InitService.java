@@ -7,10 +7,8 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.jdbckl.DataSourceConf;
 import com.zb.kl.kldtcommons.jdbckl.JDBCBootstrap;
-import com.zb.kl.kldtcommons.jdbckl.KLJdbc;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
-
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
@@ -89,7 +87,7 @@ public class InitService {
         this.recoverDigitalService();
 
         // 将实体信息加载到js运行环境中
-//        this.loadEntitiesToScope();
+        this.loadEntitiesToScope();
     }
 
     /**
