@@ -153,13 +153,22 @@ public class TwinEntityController {
         return Response.success("删除成功！");
     }
 
-    @ApiOperation(value = "实体详情", notes = "实体详情")
+    @ApiOperation(value = "根据实体id查询实体详情", notes = "根据实体id查询实体详情")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "id", value = "实体id", dataType = "String", required = true)
     })
     @GetMapping(value = "/entityDetails")
     public Response<DigitalTwinEntity> entityDetails(String id) {
-        return Response.success(entityService.entityDetails(id));
+        return Response.success(entityService.entityDetailsById(id));
+    }
+
+    @ApiOperation(value = "根据实体code查询实体详情", notes = "根据实体code查询实体详情")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "code", value = "实体code", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/entityDetailsByCode")
+    public Response<DigitalTwinEntity> entityDetailsByCode(String code) {
+        return Response.success(entityService.entityDetailsByCode(code));
     }
 
     @ApiOperation(value = "所属孪生体", notes = "获取元素实体下的所有孪生体")

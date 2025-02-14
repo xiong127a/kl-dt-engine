@@ -325,8 +325,8 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
     }
 
     private void fillBaseInfo(EntityStartMix entityStartMix, DigitalTwinEntity primaryEntity, DigitalTwinEntity secondaryEntity) {
-        DigitalTwinEntity primaryTwinEntity = twinEntityService.entityDetails(primaryEntity.getId());
-        DigitalTwinEntity secondaryTwinEntity = twinEntityService.entityDetails(secondaryEntity.getId());
+        DigitalTwinEntity primaryTwinEntity = twinEntityService.entityDetailsById(primaryEntity.getId());
+        DigitalTwinEntity secondaryTwinEntity = twinEntityService.entityDetailsById(secondaryEntity.getId());
 
         EntityStartMix.BaseInfoDTO baseInfoDTO = EntityStartMix.BaseInfoDTO.builder()
                 .twinCode(primaryTwinEntity.getTwinCode())

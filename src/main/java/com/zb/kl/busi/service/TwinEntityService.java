@@ -39,7 +39,10 @@ public interface TwinEntityService {
 
     Boolean deleteOrganization(String abilityCode, String id);
 
-    DigitalTwinEntity entityDetails(String id);
+    DigitalTwinEntity entityDetails(DigitalTwinEntity twinEntity);
+
+    DigitalTwinEntity entityDetailsById(String id);
+    DigitalTwinEntity entityDetailsByCode(String code);
 
     List<TwinBaseVo> getAllElementTwin(Integer entityType);
 

@@ -360,11 +360,25 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public DigitalTwinEntity entityDetails(String id) {
+    public DigitalTwinEntity entityDetailsById(String id) {
         DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(id);
         if (twinEntity == null) {
             return null;
         }
+        return entityDetails(twinEntity);
+    }
+
+    @Override
+    public DigitalTwinEntity entityDetailsByCode(String code) {
+        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(code);
+        if (twinEntity == null) {
+            return null;
+        }
+        return entityDetails(twinEntity);
+    }
+
+    @Override
+    public DigitalTwinEntity entityDetails(DigitalTwinEntity twinEntity) {
         if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
             String[] array = twinEntity.getFileUrl().split(",");
             String filePath = array[1];
