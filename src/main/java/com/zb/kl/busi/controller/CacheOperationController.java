@@ -101,6 +101,15 @@ public class CacheOperationController {
     }
     /* ************************************ HASH  END***************************************************/
 
+    /* ************************************ SET  START***************************************************/
+    @ApiOperation(value = "removeSetCache", notes = "removeCache")
+    @GetMapping(value = "/removeSetCache/{key}/{value}")
+    public Response<Object> removeSetCache(@PathVariable("key") String key, @PathVariable("value") String value) {
+        igniteCacheAble.delSetValue(key, value);
+        return Response.success();
+    }
+    /* ************************************ SET  END***************************************************/
+
     /************************************* COMMON OPERATION START *******************************************/
     @ApiOperation(value = "根据key精确查询缓存，可以查询任意类型缓存")
     @GetMapping(value = "/getCache")

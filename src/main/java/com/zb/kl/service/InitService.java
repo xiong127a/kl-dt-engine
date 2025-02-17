@@ -1,14 +1,12 @@
 package com.zb.kl.service;
 
 import cn.hutool.core.collection.CollUtil;
-import com.google.common.base.Stopwatch;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.jdbckl.DataSourceConf;
 import com.zb.kl.kldtcommons.jdbckl.JDBCBootstrap;
 import com.zb.kl.kldtcommons.utils.NetUtil;
-import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
@@ -85,9 +83,6 @@ public class InitService {
 
         //引擎重启后恢复创建的孪生体服务
         this.recoverDigitalService();
-
-        // 将实体信息加载到js运行环境中
-//        this.loadEntitiesToScope();
     }
 
     /**
@@ -154,26 +149,4 @@ public class InitService {
         }
     }
 
-    private void loadEntitiesToScope() {
-        log.info("Load entities to java script scope start...");
-
-        Stopwatch started = Stopwatch.createStarted();
-
-        long total = entityMapper.total(null);
-
-        long totalCycle = total / 1000 + 1;
-        long limitCount = 0L;
-        for (long start = 0; start < totalCycle; start++) {
-
-            List<DigitalTwinEntity> entities = entityMapper.page(null, limitCount, 1000L);
-
-            for (DigitalTwinEntity entity : entities) {
-                DigitalEntitiesManager.getInstance().createEntity(entity);
-            }
-
-            limitCount += 1000;
-        }
-
-        log.info("Load entities to java script scope completed. Total consume [{}].", started.stop());
-    }
 }

@@ -12,6 +12,8 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtmetadata.types.data.filters.AndFilterCollection;
 import com.zb.kl.kldtmetadata.types.data.filters.LikeFilter;
 import com.zb.kl.kldtmetadata.types.data.filters.RangeFilter;
+import com.zb.kl.kldtmetadata.types.data.sorters.GenericSorter;
+import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -40,7 +42,7 @@ public class DatasetFilterTest {
         long pageNum = 3, pageSize = 4;
 
 
-        List<Integer> collect = integers.stream().skip(pageNum == 1 ? 0 : (pageNum -1) * pageSize).limit(pageSize).toList();
+        List<Integer> collect = integers.stream().skip(pageNum == 1 ? 0 : (pageNum - 1) * pageSize).limit(pageSize).toList();
         JSONObject result = new JSONObject();
         result.put("pageNum", pageNum);
         result.put("pageSize", pageSize);
@@ -226,5 +228,49 @@ public class DatasetFilterTest {
 //        Object o = jsonObject.get("values");
 //        System.out.println(o);
 
+    }
+
+    @Test
+    public void testSort() throws Exception {
+        DataSet dataSet = new DataSet();
+
+        DataSchemaDefinition schemaDefinition = new DataSchemaDefinition(Lists.newArrayList(
+                new FieldDefinition("age", DataType.INT),
+                new FieldDefinition("sex", DataType.STRING),
+                new FieldDefinition("name", DataType.STRING),
+                new FieldDefinition("ageStr", DataType.STRING),
+                new FieldDefinition("weight", DataType.INT)));
+        dataSet.setSchema(schemaDefinition);
+
+        KVCollectionList kvCollections = new KVCollectionList();
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("name", new BasicString("小明"));
+        kvCollection.put("sex", new BasicString("男"));
+        kvCollection.put("age", new BasicInteger(18));
+        kvCollection.put("weight", new BasicInteger(80));
+        kvCollection.put("ageStr", new BasicString("18"));
+        kvCollections.add(kvCollection);
+        kvCollection = new KVCollection();
+        kvCollection.put("name", new BasicString("dada小红dafad"));
+        kvCollection.put("sex", new BasicString("女"));
+        kvCollection.put("age", new BasicInteger(20));
+        kvCollection.put("ageStr", new BasicString("20"));
+        kvCollection.put("weight", new BasicInteger(50));
+        kvCollections.add(kvCollection);
+        kvCollection = new KVCollection();
+        kvCollection.put("name", new BasicString("andy"));
+        kvCollection.put("sex", new BasicString("男"));
+        kvCollection.put("age", new BasicInteger(15));
+        kvCollection.put("ageStr", new BasicString("15"));
+        kvCollection.put("weight", new BasicInteger(70));
+        kvCollections.add(kvCollection);
+        dataSet.setData(kvCollections);
+
+        GenericSorter genericSorter = new GenericSorter("name", true);
+        SortCollection sortCollection = new SortCollection();
+        sortCollection.addSort(genericSorter);
+        dataSet.sortRows(sortCollection);
+
+        System.out.println(dataSet.toJSON());
     }
 }
