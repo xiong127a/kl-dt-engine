@@ -72,7 +72,7 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "将ignite server快照上传到minio，engine节点调用")
+    @ApiOperation(value = "创建快照并上传minio，备份操作时，engine节点内部调用接口")
     @ApiImplicitParam(name = "snapshotName", value = "快照名称", example = "test1")
     @GetMapping("/createSnapshotAndUpload")
     public Response<Map<String, Object>> createSnapshotAndUpload(String snapshotName) {
@@ -90,7 +90,7 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "从minio下载ignite快照压缩包，放到本节点ignite存储目录下，engine节点调用")
+    @ApiOperation(value = "恢复快照从minio下载ignite快照压缩包，放到本节点ignite存储目录下，下载快照时，engine节点内部调用接口")
     @ApiImplicitParams({
             @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
             @ApiImplicitParam(name = "objectName", value = "对象名称", example = "test1_20241219190627_17035d.kld")
@@ -111,7 +111,7 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "删除快照文件，engine节点调用")
+    @ApiOperation(value = "删除engine节点快照文件，删除节点下快照文件时，engine节点内部调用")
     @ApiImplicitParam(name = "objectName", value = "对象名称",example = "test1_20241219190627_17035d.kld")
     @GetMapping("/deleteSnapshot")
     public Response<Void> deleteSnapshot(String objectName) {
@@ -129,7 +129,7 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "备份")
+    @ApiOperation(value = "备份，本地测试使用")
     @ApiImplicitParam(name = "snapshotName", value = "快照名称",example = "test1")
     @GetMapping("/create")
     public Response<Void> create(String snapshotName) {
@@ -147,7 +147,7 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "恢复")
+    @ApiOperation(value = "恢复，本地测试使用")
     @ApiImplicitParam(name = "snapshotName", value = "快照名称",example = "test1")
     @GetMapping("/restore")
     public Response<Void> restore(String snapshotName) {
