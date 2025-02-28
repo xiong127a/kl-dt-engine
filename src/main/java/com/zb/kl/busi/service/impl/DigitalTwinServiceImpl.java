@@ -1,6 +1,5 @@
 package com.zb.kl.busi.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,7 +18,6 @@ import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaPropDto;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
-import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -44,9 +42,6 @@ import java.util.*;
 public class DigitalTwinServiceImpl implements DigitalTwinService {
     @Resource
     private ObjectMapper objectMapper;
-
-    @Resource
-    private InternalDigitalSystemManager digitalSystemParser;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -77,8 +72,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             if (null != digitalTwin) {
 
                 if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
-//                    log.warn("The twin[twinCode={}] is created on node[ip={}].", twinCode, remoteDigitalTwin.getHostAddress());
-
                     throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s]. Addressing error", twinCode, remoteDigitalTwin.getHostAddress()));
                 }
 
@@ -131,8 +124,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                 preBuildDigitalTwin(twinningDefinition, allAspectDefinitions);
             } catch (Exception e) {
-//                log.error("Pre build digital twin[twinCode={}] error", twinCode, e);
-
                 throw CommonException.error(String.format("Pre build digital twin[twinCode=%s] error", twinCode), e);
             }
         }
@@ -147,9 +138,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         addModelDefinition(allAspectDefinitions, digitalTwinDefine.get("dataTable"));
         return allAspectDefinitions;
     }
-    public void addModelDefinition(List<BaseModelDefinition> allAspectDefinitions, Object aspectDefinitionObj){
+
+    public void addModelDefinition(List<BaseModelDefinition> allAspectDefinitions, Object aspectDefinitionObj) {
         if (null != aspectDefinitionObj) {
-            List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(aspectDefinitionObj, new TypeReference<>() {});
+            List<AspectDefinition> aspectDefinitions = objectMapper.convertValue(aspectDefinitionObj, new TypeReference<>() {
+            });
             allAspectDefinitions.addAll(aspectDefinitions);
         }
     }
@@ -172,8 +165,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         .map(RelationshipDefinition::getCode)
                         .toList();
 
-                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
-
                 DigitalTwin preDigitalTwin = DigitalTwinManager.getInstance().getPreEntity(twinCode);
                 DigitalTwinManager.getInstance().initializeEntity(preDigitalTwin);
                 DigitalTwinManager.getInstance().startDigitalTwin(preDigitalTwin);
@@ -183,10 +174,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
                         // 如果更新前实体表定义字段不包括现在实体表定义字段，则新建实体表定义
                         if (!originPropertiesSet.containsAll(prePropertiesSet)) {
+                            // 先删除原来创建的实体定义表
                             graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
                                     .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                                     .twinCode(twinCode).build());
 
+                            // 新建实体定义表
                             createTwinTagDefinition(preDigitalTwin);
                         }
 
@@ -204,10 +197,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 }
 
                 DigitalTwinManager.getInstance().replaceEntity(twinCode);
-            } catch (Exception e) {
-//                log.error("Digital twin[twinCode={}] active error.", twinCode, e);
 
-                throw new RuntimeException(String.format("Digital twin[twinCode=%s] active error.", twinCode), e);
+                DigitalTwinManager.getInstance().cleanupEntity(originDigitalTwin);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
             }
         }
     }
@@ -279,11 +272,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         for (PropertyBindingDefinition propertyBinding : propertyBindings) {
 
             String id = null;
-            if(propertyBinding.getAspectId() != null){
+            if (propertyBinding.getAspectId() != null) {
                 id = propertyBinding.getAspectId();
             } else if (propertyBinding.getDataSchemaId() != null) {
                 id = propertyBinding.getDataSchemaId();
-            }else if(propertyBinding.getDataTableId() != null){
+            } else if (propertyBinding.getDataTableId() != null) {
                 id = propertyBinding.getDataTableId();
             }
 
@@ -327,9 +320,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         }
 
         DigitalTwinManager.getInstance().deleteEntity(twinCode);
+        DigitalTwinManager.getInstance().stopDigitalTwin(digitalTwin);
         DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
 
-        if (ymlPropConfig.getNebulaEnabled()){
+        if (ymlPropConfig.getNebulaEnabled()) {
             graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
                     .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                     .twinCode(twinCode).build());
