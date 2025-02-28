@@ -3,8 +3,8 @@ package com.zb.kl.busi.controller;
 import cn.hutool.core.lang.UUID;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.zb.kl.TestApplication;
-import com.zb.kl.entity.DynamicCreationTableInfo;
-import com.zb.kl.mapper.DynamicCreationTableInfoMapper;
+import com.zb.kl.kldtskeleton.entity.DynamicCreationTableInfo;
+import com.zb.kl.kldtskeleton.mapper.DynamicCreationTableInfoMapper;
 import org.junit.Test;
 
 import javax.annotation.Resource;
