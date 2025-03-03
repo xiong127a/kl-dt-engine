@@ -25,7 +25,6 @@ import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.*;
@@ -102,7 +101,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         log.info("Build digital twin [{}] completed.", digitalTwin.getCode());
     }
 
-    @Transactional(rollbackFor = Exception.class)
     @Override
     public void preCreateDigitalTwin(List<String> twinCodes) {
         for (String twinCode : twinCodes) {
