@@ -26,10 +26,3 @@ spring:
 
 #swagger 开关（生产系统请关闭）
 swagger-show: false
-
-backup:
-  drop:
-    #区分大小写，建表语句后的cache_name
-    cacheNames: builder_aspect,builder_data_schema,builder_relation,builder_twinning,builder_twinning_version,digital_system_path,ignite-sys-cache,instance_twin
-    #表名 不区分大小写
-    tableNames: DIGITAL_TWIN_ENTITY,DIGITAL_TWIN_ENTITY_ALIAS,DIGITAL_TWIN_ENTITY_RELATION

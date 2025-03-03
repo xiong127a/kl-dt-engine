@@ -108,3 +108,10 @@ nebula:
     getRelaEntityCode: ${server.port}${server.servlet.context-path}/nebulaController/getRelaEntityCode
     #根据多个实体code查询其直接相关联的实体信息
     getRelaEntities: ${server.port}${server.servlet.context-path}/nebulaController/getRelaEntitys
+
+backup:
+  drop:
+    #区分大小写，建表语句后的cache_name
+    cacheNames: builder_aspect,builder_data_schema,builder_relation,builder_twinning,builder_twinning_version,digital_system_path,ignite-sys-cache,instance_twin,BUILDER_DATA_TABLE
+    #表名 不区分大小写
+    tableNames: DIGITAL_TWIN_ENTITY,DIGITAL_TWIN_ENTITY_ALIAS,DIGITAL_TWIN_ENTITY_RELATION,DIGITAL_TWIN_MIX_ENTITY,DYNAMIC_CREATION_TABLE_INFO
