@@ -264,4 +264,7 @@
         delete from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode} and ENTITY_ID = #{entityId}
     </delete>
 
+    <select id="getTwinByAbilityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        SELECT TWIN_ID , TWIN_CODE , TWIN_NAME FROM digital_twin_entity_relation WHERE ABILITY_CODE = #{abilityCode} AND ENTITY_TYPE = 2 GROUP BY TWIN_ID , TWIN_CODE , TWIN_NAME ;
+    </select>
 </mapper>

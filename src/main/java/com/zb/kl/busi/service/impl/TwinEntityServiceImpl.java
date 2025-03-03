@@ -200,6 +200,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         // 删除实体事件
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (digitalTwin != null) {
+            digitalTwin.deleteTableByEntityCode(abilityCode, entityCode);
             digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
         }
 
@@ -420,26 +421,19 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public List<TwinBaseVo> getAllElementTwin(Integer entityType) {
-        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getAllElementTwin(entityType);
+    public List<TwinBaseVo> getAllElementTwin(String abilityCode) {
+        List<DigitalTwinEntityRelation> list = relationMapper.getTwinByAbilityCode(abilityCode);
         if (list.isEmpty()) {
             return new ArrayList<>();
         }
-
-        Set<String> codeList = new HashSet<>();
         List<TwinBaseVo> listVo = new ArrayList<>();
-        for(DigitalTwinEntity entity : list){
-            if(codeList.contains(entity.getTwinCode())){
-                continue;
-            }
+        for(DigitalTwinEntityRelation entity : list){
             TwinBaseVo vo = new TwinBaseVo();
             vo.setTwinId(entity.getTwinId());
             vo.setTwinCode(entity.getTwinCode());
             vo.setTwinName(entity.getTwinName());
-            codeList.add(entity.getTwinCode());
             listVo.add(vo);
         }
-
         return listVo;
     }
 
@@ -701,6 +695,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     public Response<Object> removeManageCenterEntity(String abilityCode, String entityId) {
         relationMapper.deleteByEntityId(abilityCode, entityId);
         return Response.success();
+    }
+
+    @Override
+    public void deleteDataTable(String twinCode, String propCodes) {
+        // 删除实体事件
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (digitalTwin != null) {
+            digitalTwin.deleteDataTable(propCodes);
+        }
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity){

@@ -173,14 +173,14 @@ public class TwinEntityController {
 
     @ApiOperation(value = "所属孪生体", notes = "获取元素实体下的所有孪生体")
     @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "entityType", value = "实体类型", dataType = "Integer", required = true)
+            @ApiImplicitParam(paramType = "query", name = "abilityCode", value= "能力code", dataType = "STRING", required = true)
     })
     @GetMapping(value = "/getAllElementTwin")
-    public Response<List<TwinBaseVo>> getAllElementTwin(Integer entityType) {
-        if (entityType == null) {
+    public Response<List<TwinBaseVo>> getAllElementTwin(String abilityCode) {
+        if (abilityCode == null) {
             return Response.failure(7, "getAllElementTwin 参数为null");
         }
-        return Response.success(entityService.getAllElementTwin(entityType));
+        return Response.success(entityService.getAllElementTwin(abilityCode));
     }
 
     @ApiOperation(value = "实体数量", notes = "根据能力code查询实体数量")
@@ -308,5 +308,16 @@ public class TwinEntityController {
     @GetMapping(value = "/removeManageCenterEntity")
     public Response<Object> removeManageCenterEntity(String abilityCode, String entityId){
         return entityService.removeManageCenterEntity(abilityCode, entityId);
+    }
+
+    @ApiOperation(value = "删除数据表", notes = "删除数据表")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "twinCode", value = "孪生体code", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "propCodes", value = "属性code，多个以逗号分割", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/deleteDataTable")
+    public Response<Void> deleteDataTable(String twinCode, String propCodes) {
+        entityService.deleteDataTable(twinCode, propCodes);
+        return Response.success();
     }
 }

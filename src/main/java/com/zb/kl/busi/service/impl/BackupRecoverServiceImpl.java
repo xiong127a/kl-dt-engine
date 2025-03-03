@@ -6,6 +6,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ZipUtil;
 import cn.hutool.crypto.digest.MD5;
 import cn.hutool.http.HttpUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Stopwatch;
@@ -14,6 +15,8 @@ import com.zb.kl.busi.service.BackupRecoverService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtskeleton.entity.DynamicCreationTableInfo;
+import com.zb.kl.kldtskeleton.mapper.DynamicCreationTableInfoMapper;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
 import com.zb.kl.util.IgniteCacheUtil2;
 import com.zb.kl.util.SafeZipExtractor;
@@ -54,6 +57,9 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
     @Resource
     private MinioAble minioAble;
 
+    @Resource
+    private DynamicCreationTableInfoMapper dynamicCreationTableInfoMapper;
+
     private final String localIp = NetUtil.getFirstNonLoopbackAddress(true, false);
     @Value("${minio.backupBucketName}")
     private String backupBucketName;
@@ -70,8 +76,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             Stopwatch started = Stopwatch.createStarted();
             //打快照
             log.warn("打快照开始...");
-            ignite.snapshot().createSnapshot(snapshotName).get();
-            log.warn("打快照完成.");
 
             Set<String> aliveNodeIp = igniteCacheUtil.getSet(Constant.ALIVE_ENGINE_NODE_IP);
 
@@ -80,6 +84,9 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
                 return null;
             }
             aliveNodeIp.remove(localIp);
+
+            ignite.snapshot().createSnapshot(snapshotName).get();
+            log.warn("打快照完成.");
 
             String url;
             String otherRelativeFilePath;
@@ -148,7 +155,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             FileUtil.del(sourceFile);
             FileUtil.del(destFile);
             log.warn("删除本地快照文件完成.");
-            log.warn("创建备份总耗时[{}].",started.stop());
+            log.warn("创建备份总耗时[{}].", started.stop());
             return result;
         } catch (Exception e) {
             log.error("Backup failure.", e);
@@ -215,20 +222,8 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
 
         log.warn("缓存销毁开始...");
         //销毁缓存
-        ignite.destroyCache("BUILDER");
-        ignite.destroyCache("engineCache");
-        ignite.destroyCache("redisCache");
-        if (null != cacheNames && !cacheNames.isEmpty()) {
-            for (String cacheName : cacheNames) {
-                ignite.destroyCache(cacheName);
-            }
-        }
-        //销毁表
-        if (null != tableNames && !tableNames.isEmpty()) {
-            for (String tableName : tableNames) {
-                ignite.destroyCache("SQL_BUILDER_" + tableName.toUpperCase(Locale.ROOT));
-            }
-        }
+        destroyCache();
+
         log.warn("缓存销毁完成.");
 
         log.warn("快照恢复开始...");
@@ -250,7 +245,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             log.warn("本节点快照删除开始...");
             deleteSnapshot(objectName);
             log.warn("本节点快照删除完成...");
-            log.warn("恢复备份总耗时[{}].",started.stop());
+            log.warn("恢复备份总耗时[{}].", started.stop());
 
             return;
         }
@@ -309,6 +304,13 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
 
     @Override
     public void restore(String snapshotName) {
+        destroyCache();
+
+        //执行恢复快照操作
+        ignite.snapshot().restoreSnapshot(snapshotName, null).get();
+    }
+
+    private void destroyCache() {
         //销毁缓存
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
@@ -325,7 +327,12 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
             }
         }
 
-        //执行恢复快照操作
-        ignite.snapshot().restoreSnapshot(snapshotName, null).get();
+        List<DynamicCreationTableInfo> dynamicCreationTableInfos = dynamicCreationTableInfoMapper.selectList(Wrappers.lambdaQuery(DynamicCreationTableInfo.class));
+        if (!dynamicCreationTableInfos.isEmpty()) {
+
+            for (DynamicCreationTableInfo dynamicCreationTableInfo : dynamicCreationTableInfos) {
+                ignite.destroyCache("SQL_BUILDER_" + dynamicCreationTableInfo.getTableName().toUpperCase(Locale.ROOT));
+            }
+        }
     }
 }

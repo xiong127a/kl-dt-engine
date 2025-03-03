@@ -44,7 +44,7 @@ public interface TwinEntityService {
     DigitalTwinEntity entityDetailsById(String id);
     DigitalTwinEntity entityDetailsByCode(String code);
 
-    List<TwinBaseVo> getAllElementTwin(Integer entityType);
+    List<TwinBaseVo> getAllElementTwin(String abilityCode);
 
     Long countEntityByAbilityCode(String abilityCode);
 
@@ -89,4 +89,6 @@ public interface TwinEntityService {
      * @return
      */
     Response<Object> removeManageCenterEntity(String abilityCode, String entityId);
+
+    void deleteDataTable(String twinCode, String propCodes);
 }
