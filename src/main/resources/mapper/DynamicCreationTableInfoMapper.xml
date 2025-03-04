@@ -2,5 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.zb.kl.kldtskeleton.mapper.DynamicCreationTableInfoMapper">
 
+    <select id="selectCountByTableName" resultType="java.lang.Long">
+        SELECT count(1) FROM DYNAMIC_CREATION_TABLE_INFO WHERE TABLE_NAME = #{tableName}
+    </select>
 
+    <delete id="deleteByTableName">
+        delete from DYNAMIC_CREATION_TABLE_INFO where TABLE_NAME = #{tableName}
+    </delete>
 </mapper>
