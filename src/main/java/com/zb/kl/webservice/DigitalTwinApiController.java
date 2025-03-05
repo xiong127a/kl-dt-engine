@@ -3,6 +3,7 @@ package com.zb.kl.webservice;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
@@ -44,9 +45,10 @@ public class DigitalTwinApiController {
      */
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String twinCode,
-                                           @PathVariable("ServiceCode") String serviceCode, HttpServletResponse response) {
+                                           @PathVariable("ServiceCode") String serviceCode, HttpServletResponse response,
+                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
 
-        log.info("DigitalTwin [{}] serviceCode [{}] invoke start", twinCode, serviceCode);
+        log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] invoke start", twinCode, serviceCode, traceId);
 
         try {
             Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, response);
@@ -72,9 +74,10 @@ public class DigitalTwinApiController {
      * @return
      */
     @PostMapping("/dt/api/resource/{Resource}/Services/{serviceCode}")
-    public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName, @PathVariable("serviceCode") String serviceCode) {
+    public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName,
+                                        @PathVariable("serviceCode") String serviceCode, @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
         try {
-            log.info("Resources [{}] serviceCode [{}] invoke start", resourceName, serviceCode);
+            log.info("Resources [{}] serviceCode [{}] traceId [{}] invoke start", resourceName, serviceCode, traceId);
 
             Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceCode);
 
@@ -97,9 +100,10 @@ public class DigitalTwinApiController {
      * @return
      */
     @PostMapping("/dt/api/datasource/{DataSourceInstanceId}/Services/{serviceCode}")
-    public Object invokeDataSourceService(@RequestBody Map<String, Object> params, @PathVariable("DataSourceInstanceId") String datasourceInstanceId, @PathVariable("serviceCode") String serviceCode) {
+    public Object invokeDataSourceService(@RequestBody Map<String, Object> params, @PathVariable("DataSourceInstanceId") String datasourceInstanceId,
+                                          @PathVariable("serviceCode") String serviceCode, @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
         try {
-            log.info("DataSourceInstanceId [{}] serviceCode [{}] invoke start", datasourceInstanceId, serviceCode);
+            log.info("DataSourceInstanceId [{}] serviceCode [{}] traceId [{}] invoke start", datasourceInstanceId, serviceCode, traceId);
 
             Object result = digitalTwinApiService.invokeDatasourceService(params, datasourceInstanceId, serviceCode);
 

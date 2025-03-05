@@ -1,7 +1,6 @@
 package com.zb.kl.handlers;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
@@ -9,6 +8,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -24,6 +24,7 @@ import java.util.Map;
  * @version 1.0
  * @description
  **/
+
 @Slf4j
 public class DigitalThreadServiceHandler extends AbstractServiceHandler {
     private Object digitalThreadCode;
@@ -47,8 +48,8 @@ public class DigitalThreadServiceHandler extends AbstractServiceHandler {
         requestMap.put("digitalThreadCode", digitalThreadCode);
         requestMap.put("startParams", startParams);
 
-        String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl()
-                + "/twin/startDigitalThreadByCode", requestMap);
+        String responseStr = HttpUtilities.postWithTrace(SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl()
+                + "/twin/startDigitalThreadByCode", objectMapper.writeValueAsString(requestMap));
 
         Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
