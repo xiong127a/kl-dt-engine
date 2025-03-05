@@ -269,6 +269,7 @@ public class TwinEntityController {
     })
     @GetMapping(value = "/getEntityByOrganization")
     public Response<PageInfo<DigitalTwinEntityRelation>> getEntityByOrganization(String abilityCode, String organizationId, Long pageNo, Long pageSize, String entityNameParam) {
+        log.info("getEntityByOrganization abilityCode={}, organizationId={}, pageNo={}, pageSize={}, entityNameParam={}", abilityCode, organizationId, pageNo, pageSize, entityNameParam);
         return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize, entityNameParam));
     }
 

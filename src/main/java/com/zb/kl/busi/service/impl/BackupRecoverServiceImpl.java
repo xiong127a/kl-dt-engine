@@ -282,7 +282,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         try {
             log.warn("快照压缩包开始解压...");
             SafeZipExtractor.extractZipFile(snapshotFilePath, snapshotPath + snapshotName);
-            log.info("快照压缩包解压完成");
+            log.warn("快照压缩包解压完成");
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -290,11 +290,11 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
 
     @Override
     public void deleteSnapshot(String objectName) {
-        log.info("快照删除开始...");
+        log.warn("快照删除开始...");
         String snapshotPath = workDirectory + "/snapshots/";
         FileUtil.del(snapshotPath + objectName);
         FileUtil.del(snapshotPath + objectName.split("_")[0]);
-        log.info("快照删除完成.");
+        log.warn("快照删除完成.");
     }
 
     @Override
@@ -315,18 +315,21 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
         ignite.destroyCache("redisCache");
+        //销毁表
         if (null != cacheNames && !cacheNames.isEmpty()) {
+
             for (String cacheName : cacheNames) {
+                // 销毁缓存
                 ignite.destroyCache(cacheName);
+                // 销毁表
+                ignite.destroyCache("SQL_BUILDER_" + cacheName.toUpperCase(Locale.ROOT));
             }
         }
-        //销毁表
         if (null != tableNames && !tableNames.isEmpty()) {
             for (String tableName : tableNames) {
                 ignite.destroyCache("SQL_BUILDER_" + tableName.toUpperCase(Locale.ROOT));
             }
         }
-
         List<DynamicCreationTableInfo> dynamicCreationTableInfos = dynamicCreationTableInfoMapper.selectList(Wrappers.lambdaQuery(DynamicCreationTableInfo.class));
         if (!dynamicCreationTableInfos.isEmpty()) {
 
