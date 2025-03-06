@@ -74,6 +74,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
                     .twinCode(twinCode)
+                    .serviceCode(serviceCode)
                     .build());
             try {
                 return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, response);
@@ -151,6 +152,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 .twinCode(twinCode)
                 .entityCode(entityCode)
                 .entityDataId(entityDataId)
+                .serviceCode(serviceCode)
                 .build());
 
         if (null != abilityCodeObj) {
@@ -199,13 +201,14 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && ("filter".equals(serviceCode) ||"pageFilter".equals(serviceCode) || "count".equals(serviceCode))) {
+            if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && ("filter".equals(serviceCode) || "pageFilter".equals(serviceCode) || "count".equals(serviceCode))) {
                 String abilityCode = params.get("abilityCode").toString();
                 String twinCode = params.get("twinCode").toString();
 
                 ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                         .abilityCode(abilityCode)
                         .twinCode(twinCode)
+                        .serviceCode(serviceCode)
                         .build());
             } else if (ENTITY_RESOURCE_SERVICE.equals(resourceName) && !"entityFind".equals(serviceCode)
                     && !"getRelCodeByRelNameAndEntityCodes".equals(serviceCode)) {
@@ -233,6 +236,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         .twinCode(twinCode)
                         .entityCode(entityCode)
                         .entityDataId(entityCode)
+                        .serviceCode(serviceCode)
                         .build());
             }
 
@@ -371,5 +375,4 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         paramDS.addRow(kvList);
         twin.twinEntityServiceEvent(twin.getCode(), serviceCode, paramDS, dataSet);
     }
-
 }

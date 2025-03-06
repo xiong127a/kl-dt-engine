@@ -22,7 +22,7 @@ public class DigitalThreadSchedule {
     @Resource
     private DigitalThreadEntity2Mapper digitalThreadEntity2Mapper;
 
-    @Scheduled(cron = "0 0/1 * * * ?")
+    @Scheduled(cron = "0 0 0 * * ?")
     public void cacheDigitalThread() {
         List<DigitalThreadEntity2> digitalThreadEntities = digitalThreadEntity2Mapper.selectList(Wrappers.lambdaQuery(DigitalThreadEntity2.class)
                 .eq(DigitalThreadEntity2::getDeleteFlag, 0));

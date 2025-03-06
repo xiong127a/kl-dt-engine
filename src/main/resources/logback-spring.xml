@@ -16,7 +16,8 @@
         <!-- 格式化输出 -->
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
             <!--<pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %F | %C.%M\(%line\) | %msg%n</pattern>-->
-            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] | %X{traceId} | %X{ip} | %X{abilityCode} | %X{twinCode} | %X{entityCode} | %thread | %-5level | %F | %C.%M\(%line\) | %msg%n</pattern>
+
+            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode} ^^ %thread ^^ %-5level ^^ %F ^^ %C.%M\(%line\) ^^ %msg%n</pattern>
         </encoder>
     </appender>
 

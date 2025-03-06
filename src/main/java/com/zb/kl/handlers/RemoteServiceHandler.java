@@ -73,12 +73,12 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         String url = hostAddress + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
         String content = objectMapper.writeValueAsString(requestParams);
 
-        log.warn("Prepared remote invoke service, data url [{}] content [{}]", url, content);
+        log.info("Prepared remote invoke service, data url [{}] content [{}]", url, content);
 
         /*2. execute service*/
         String responseStr = HttpUtilities.postWithTrace(url, content);
 
-        log.warn("Remote invoke completed ! response [{}]", responseStr);
+        log.info("Remote invoke completed ! response [{}]", responseStr);
 
         Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
         });

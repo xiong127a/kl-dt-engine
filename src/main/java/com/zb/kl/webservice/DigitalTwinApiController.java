@@ -8,6 +8,7 @@ import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
@@ -53,9 +54,12 @@ public class DigitalTwinApiController {
         try {
             Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, response);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
+            MDC.clear();
+
             return result;
         } catch (Exception e) {
             log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed.", twinCode, serviceCode, e);
+            MDC.clear();
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
         }
@@ -82,10 +86,12 @@ public class DigitalTwinApiController {
             Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceCode);
 
             log.info("DigitalTwinApiController invokeResourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
+            MDC.clear();
 
             return result;
         } catch (JsonProcessingException e) {
             log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
+            MDC.clear();
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
         }
@@ -108,10 +114,12 @@ public class DigitalTwinApiController {
             Object result = digitalTwinApiService.invokeDatasourceService(params, datasourceInstanceId, serviceCode);
 
             log.info("DigitalTwinApiController invokeDatasourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
+            MDC.clear();
 
             return result;
         } catch (JsonProcessingException e) {
             log.error("DataSourceInstanceId [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", datasourceInstanceId, serviceCode, e.getMessage());
+            MDC.clear();
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute DataSourceInstanceId [%s] serviceCode [%s] Error. Error reason is [%s]", datasourceInstanceId, serviceCode, e.getMessage()))).toMap();
         }
