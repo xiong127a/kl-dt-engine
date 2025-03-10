@@ -143,7 +143,7 @@
 
         <!-- 每天生成日志文件 -->
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>${log_home}/script.%d{yyyy-MM-dd}-info.%i.log</fileNamePattern>
+            <fileNamePattern>${log_home}/script/script.%d{yyyy-MM-dd}-info.%i.log</fileNamePattern>
             <!-- 日志文件保留天数 -->
             <maxHistory>2</maxHistory>
             <!--该滚动策略日志的总大小，超过的日志会被清除-->
@@ -155,6 +155,7 @@
         </rollingPolicy>
 
         <encoder charset="UTF-8" class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <!-- 配置将字符码为10（换行符）的字符转义为 \u2028 -->
             <!--<jsonFactoryDecorator class="net.logstash.logback.decorate.CharacterEscapesJsonFactoryDecorator">
                 <escape>
                     <targetCharacterCode>10</targetCharacterCode>
