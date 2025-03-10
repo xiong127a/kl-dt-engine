@@ -338,6 +338,13 @@
             <version>2.13.5</version>
         </dependency>
 
+        <!-- logback的json处理 -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>6.6</version>
+        </dependency>
+
     </dependencies>
 
     <!-- 分离打包 -->
