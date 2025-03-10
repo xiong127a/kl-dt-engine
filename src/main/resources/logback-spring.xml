@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- 该配置记录debug、info、error -->
-<configuration debug="false" scan="true" scanPeriod="5 minutes">
+<configuration debug="true" scan="true" scanPeriod="5 minutes">
     <!-- 应用名称 -->
     <!--    <springProperty scope="context" name="projectName" source="project.name" defaultValue="default"/>-->
     <springProperty scope="context" name="projectName" source="spring.application.name" defaultValue="default"/>
@@ -16,8 +16,9 @@
         <!-- 格式化输出 -->
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
             <!--<pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %F | %C.%M\(%line\) | %msg%n</pattern>-->
+            <!--<pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode}\(%jsLine\) ^^ %thread ^^ %-5level ^^ %F ^^ %C.%M\(%line\) ^^ %msg%n</pattern>-->
 
-            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode} ^^ %thread ^^ %-5level ^^ %F ^^ %C.%M\(%line\) ^^ %msg%n</pattern>
+            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode}\(%X{jsLine}\) ^^ %thread ^^ %-5level ^^ %C.%M\(%line\) ^^ %msg%n</pattern>
         </encoder>
     </appender>
 
@@ -159,6 +160,18 @@
         <kafkaHosts>${pKafkaServers}</kafkaHosts>
     </appender>
 
+    <appender name="ScriptLog" class="ch.qos.logback.core.FileAppender">
+        <file>${log_home}/script.log</file>
+        <filter class="com.zb.kl.filter.CustomMarkerFilter"/>
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode}\(%X{jsLine}\) ^^ %thread ^^ %-5level ^^ %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="script" level="INFO" additivity="true">
+        <appender-ref ref="ScriptLog"/>
+    </logger>
+
     <!-- 日志输出级别 -->
     <root level="INFO">
         <appender-ref ref="stdout"/>
@@ -166,6 +179,7 @@
         <appender-ref ref="info_async"/>
         <appender-ref ref="error_async"/>
         <appender-ref ref="plog"/>
+        <appender-ref ref="ScriptLog"/>
     </root>
 
     <!-- 告警日志 -->
