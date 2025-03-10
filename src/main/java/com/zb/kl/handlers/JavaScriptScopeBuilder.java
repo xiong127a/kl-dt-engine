@@ -2,6 +2,7 @@ package com.zb.kl.handlers;
 
 import com.zb.kl.kldtskeleton.managers.*;
 import com.zb.kl.kldtskeleton.skeleton.ScriptFunctionLibrary;
+import com.zb.kl.kldtskeleton.utils.LoggerUtils;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
 import org.mozilla.javascript.Undefined;
@@ -13,6 +14,7 @@ public final class JavaScriptScopeBuilder {
 
     public static final String THIZ = "thiz";
     private static final Logger LOG = LoggerFactory.getLogger(JavaScriptScopeBuilder.class);
+    private static final Logger SCRIPT_LOG = LoggerUtils.getScriptLogger(JavaScriptScopeBuilder.class);
     private static final String PARAMETERS = "parameters";
     private static final String LOGGER = "logger";
     private static final String PRINCIPAL = "principal";
@@ -50,7 +52,7 @@ public final class JavaScriptScopeBuilder {
         ScriptableObject.putProperty(expandedScope, THIZ, Undefined.instance);
         ScriptableObject.putProperty(expandedScope, PRINCIPAL, Undefined.instance);
         ScriptableObject.putProperty(expandedScope, PARAMETERS, Undefined.instance);
-        ScriptableObject.putProperty(expandedScope, LOGGER, Context.javaToJS(LOG, expandedScope));
+        ScriptableObject.putProperty(expandedScope, LOGGER, Context.javaToJS(SCRIPT_LOG, expandedScope));
 
         ScriptableObject.putProperty(expandedScope, RESOURCES,
                 Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), expandedScope));

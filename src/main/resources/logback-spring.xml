@@ -15,10 +15,7 @@
     <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
         <!-- 格式化输出 -->
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-            <!--<pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %F | %C.%M\(%line\) | %msg%n</pattern>-->
-            <!--<pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode}\(%jsLine\) ^^ %thread ^^ %-5level ^^ %F ^^ %C.%M\(%line\) ^^ %msg%n</pattern>-->
-
-            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS}] ^^ %X{traceId} ^^ %X{ip} ^^ %X{abilityCode} ^^ %X{twinCode} ^^ %X{entityCode} ^^ %X{serviceCode}\(%X{jsLine}\) ^^ %thread ^^ %-5level ^^ %C.%M\(%line\) ^^ %msg%n</pattern>
+            <pattern>[%date{yyyy-MM-dd HH:mm:ss.SSS} | %thread | %-5level | %F | %C.%M\(%line\) | %msg%n</pattern>
         </encoder>
     </appender>
 
@@ -135,7 +132,7 @@
 
     <!-- 用户日志 -->
     <appender name="scriptLogAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${log_home}/script.log</file>
+        <file>${log_home}/script/script.log</file>
 
         <!--<filter class="ch.qos.logback.classic.filter.ThresholdFilter">
             <level>INFO</level>
@@ -166,18 +163,18 @@
                 <pattern>
                     <pattern>
                         {
-                            "date":"%date{yyyy-MM-dd HH:mm:ss.SSS}",
-                            "traceId":"%X{traceId}",
-                            "ip":"%X{ip}",
-                            "abilityCode":"%X{abilityCode}",
-                            "twinCode":"%X{twinCode}",
-                            "entityCode":"%X{entityCode}",
-                            "thread":"%thread",
-                            "level":"%-5level",
-                            "file":"%F",
-                            "class":"%C",
-                            "method":"%M",
-                            "msg":"%msg"
+                        "date": "%date{yyyy-MM-dd HH:mm:ss.SSS}",
+                        "tid": "%X{traceId}",
+                        "ip": "%X{ip}",
+                        "ability": "%X{abilityCode}",
+                        "twin": "%X{twinCode}",
+                        "entity": "%X{entityCode}",
+                        "service": "%X{entityCode}",
+                        "thread": "%thread",
+                        "level": "%-5level",
+                        "file": "%F",
+                        "line": "%X{jsLine}",
+                        "msg": "%msg"
                         }
                     </pattern>
                 </pattern>
@@ -186,7 +183,7 @@
     </appender>
 
     <!-- 用户日志 -->
-    <logger name="scriptLog" level="INFO" additivity="true">
+    <logger name="script" level="ALL" additivity="true">
         <appender-ref ref="scriptLogAppender"/>
     </logger>
 
@@ -197,7 +194,6 @@
         <appender-ref ref="info_async"/>
         <appender-ref ref="error_async"/>
         <appender-ref ref="plog"/>
-        <!--<appender-ref ref="ScriptLog"/>-->
     </root>
 
     <logger name="org.apache.kafka.clients" level="error"/>
