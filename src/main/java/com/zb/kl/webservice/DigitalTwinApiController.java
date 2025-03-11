@@ -6,12 +6,17 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -21,6 +26,7 @@ import java.util.Map;
  * @description 孪生体API服务
  **/
 
+@Api(tags = "孪生体服务、资源服务、数据源执行控制器")
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -44,16 +50,37 @@ public class DigitalTwinApiController {
      * @param serviceCode
      * @return
      */
+    @ApiOperation(value = "孪生体服务接口")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
+            @ApiImplicitParam(name = "twinCode", value = "孪生体编码", paramType = "path"),
+            @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
+            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
+            @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+    })
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
-    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params, @PathVariable("DigitalTwin") String twinCode,
-                                           @PathVariable("ServiceCode") String serviceCode, HttpServletResponse response,
-                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
+    public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params,
+                                           @PathVariable("DigitalTwin") String twinCode,
+                                           @PathVariable("ServiceCode") String serviceCode,
+                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                                           @RequestHeader(name = "debug", required = false) String debug,
+                                           HttpServletResponse response) {
 
         log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] invoke start", twinCode, serviceCode, traceId);
 
         try {
             Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, response);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
+
+            // 若是调试模式，将traceId返回
+            if (null != debug && !debug.isEmpty()) {
+                Map<String, Object> resultMap = new HashMap<>();
+                resultMap.put("result", result);
+                resultMap.put("traceId", MDC.get("traceId"));
+                MDC.clear();
+                return resultMap;
+            }
+
             MDC.clear();
 
             return result;
@@ -77,9 +104,18 @@ public class DigitalTwinApiController {
      * @param serviceCode
      * @return
      */
+    @ApiOperation(value = "资源服务接口")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
+            @ApiImplicitParam(name = "Resource", value = "资源名称", paramType = "path"),
+            @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
+            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
+    })
     @PostMapping("/dt/api/resource/{Resource}/Services/{serviceCode}")
-    public Object invokeResourceService(@RequestBody Map<String, Object> params, @PathVariable("Resource") String resourceName,
-                                        @PathVariable("serviceCode") String serviceCode, @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
+    public Object invokeResourceService(@RequestBody Map<String, Object> params,
+                                        @PathVariable("Resource") String resourceName,
+                                        @PathVariable("serviceCode") String serviceCode,
+                                        @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
         try {
             log.info("Resources [{}] serviceCode [{}] traceId [{}] invoke start", resourceName, serviceCode, traceId);
 
@@ -105,9 +141,18 @@ public class DigitalTwinApiController {
      * @param serviceCode
      * @return
      */
+    @ApiOperation(value = "数据源服务接口")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
+            @ApiImplicitParam(name = "DataSourceInstanceId", value = "数据源实例id", paramType = "path"),
+            @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
+            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
+    })
     @PostMapping("/dt/api/datasource/{DataSourceInstanceId}/Services/{serviceCode}")
-    public Object invokeDataSourceService(@RequestBody Map<String, Object> params, @PathVariable("DataSourceInstanceId") String datasourceInstanceId,
-                                          @PathVariable("serviceCode") String serviceCode, @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
+    public Object invokeDataSourceService(@RequestBody Map<String, Object> params,
+                                          @PathVariable("DataSourceInstanceId") String datasourceInstanceId,
+                                          @PathVariable("serviceCode") String serviceCode,
+                                          @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
         try {
             log.info("DataSourceInstanceId [{}] serviceCode [{}] traceId [{}] invoke start", datasourceInstanceId, serviceCode, traceId);
 
