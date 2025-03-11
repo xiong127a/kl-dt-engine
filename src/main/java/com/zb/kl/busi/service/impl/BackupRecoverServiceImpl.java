@@ -315,6 +315,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
         ignite.destroyCache("redisCache");
+
         //销毁表
         if (null != cacheNames && !cacheNames.isEmpty()) {
 
@@ -337,5 +338,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
                 ignite.destroyCache("SQL_BUILDER_" + dynamicCreationTableInfo.getTableName().toUpperCase(Locale.ROOT));
             }
         }
+
+        ignite.destroyCache("SQL_BUILDER_DYNAMIC_CREATION_TABLE_INFO");
     }
 }
