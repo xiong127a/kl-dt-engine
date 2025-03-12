@@ -13,7 +13,6 @@ import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -21,6 +20,7 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
+import com.zb.kl.kldtskeleton.skeleton.BaseAspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
@@ -291,17 +291,94 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
+    @Override
+    public Object invokeAspectModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode,
+                                           String function, HttpServletResponse response) throws Exception {
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
+        if (null == digitalTwin) {
+            return Response.failure(String.format("当前孪生体实例[编码=%s]不存在", twinCode));
+        }
+        if (!digitalTwin.hasTwinEntity(entityCode)) {
+            return Response.failure(String.format("该实体[编码=%s]不存在", entityCode));
+        }
+        BaseAspectModel aspectModel = digitalTwin.getAspect(propCode);
+        if (null == aspectModel) {
+            return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]不存在", twinCode, propCode));
+        }
+        if (null == aspectModel.getServiceDefinition(function)) {
+            return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]服务[编码=%s]不存在", twinCode, propCode, function));
+        }
+
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                .abilityCode(abilityCode)
+                .twinCode(twinCode)
+                .entityCode(entityCode)
+                .entityDataId(entityCode)
+                .serviceCode(function)
+                .build());
+
+        try {
+            ServiceDefinition serviceDefinition = aspectModel.getServiceDefinition(function);
+            List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
+
+            KVCollection kvCollection = new KVCollection();
+            for (FieldDefinition fieldDefinition : fieldDefinitions) {
+                String param = fieldDefinition.getCode();
+                Object value = params.get(param);
+                if (null == value) {
+                    value = fieldDefinition.getDefaultValue();
+                }
+
+                if (null == value && fieldDefinition.isRequired()) {
+                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, function, entityCode));
+                }
+
+                try {
+                    kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
+                } catch (Exception e) {
+                    log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityCode, function, e);
+
+                    if (e instanceof StatusCodeException sce) {
+                        return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
+                    }
+
+                    return ResponseToJsonUtil.toJSON(Response.failure("参数设置失败，请检查输入格式")).toMap();
+                }
+            }
+
+            try {
+                Object dataSet = aspectModel.executeService(function, kvCollection);
+
+                if (dataSet instanceof DataSet) {
+                    return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+                }
+                if (dataSet instanceof Flux<?> flux) {
+                    return flux;
+                }
+
+                return null;
+            } catch (Exception e) {
+                log.error("Execute entityName [{}] serviceCode [{}] error!", entityCode, function, e);
+                return ResponseToJsonUtil.toJSON(Response.failure("服务执行失败")).toMap();
+            }
+
+        } finally {
+            ThreadLocalUtil.clear();
+        }
+    }
+
+
     private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, HttpServletResponse response) {
 
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
         ServiceDefinition serviceDefinition = null;
-        if(propertyCodeObj != null){
+        if (propertyCodeObj != null) {
             DigitalTwinProperty twinProperty = digitalTwin.internalGetProperty(propertyCodeObj.toString());
-            if(twinProperty != null && twinProperty.getAspectModel() != null){
+            if (twinProperty != null && twinProperty.getAspectModel() != null) {
                 serviceDefinition = twinProperty.getAspectModel().getServiceDefinition(serviceCode);
             }
-        }else{
+        } else {
             serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
         }
         List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
@@ -333,20 +410,20 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            if(propertyCodeObj != null){
+            if (propertyCodeObj != null) {
                 DigitalTwinProperty twinProperty = digitalTwin.internalGetProperty(propertyCodeObj.toString());
-                if(twinProperty != null && twinProperty.getAspectModel() != null){
+                if (twinProperty != null && twinProperty.getAspectModel() != null) {
                     dataSet = twinProperty.getAspectModel().executeService(serviceCode, kvCollection);
                 }
-            }else{
+            } else {
                 dataSet = digitalTwin.executeService(serviceCode, kvCollection);
                 serviceEvent(digitalTwin, ds, kvCollection, serviceCode, (DataSet) dataSet);
             }
 
-            if(dataSet instanceof DataSet){
+            if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
-            if(dataSet instanceof Flux<?> flux){
+            if (dataSet instanceof Flux<?> flux) {
                 response.setContentType(MediaType.TEXT_PLAIN_VALUE);
                 response.setCharacterEncoding("UTF-8");
                 flux.subscribe(item -> {
@@ -356,7 +433,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         System.out.println(data);
                         response.getWriter().write(data);
                         response.getWriter().flush();
-                    }catch (IOException e){
+                    } catch (IOException e) {
                         log.error("Error writing to response", e);
                     }
                 }, e -> {
