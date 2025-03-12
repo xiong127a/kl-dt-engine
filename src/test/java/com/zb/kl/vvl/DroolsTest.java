@@ -1,7 +1,6 @@
 package com.zb.kl.vvl;
 
 import com.zb.kl.handlers.DroolsServiceHandler;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import org.junit.Test;
 
@@ -22,7 +21,7 @@ public class DroolsTest {
             //IServiceHandler handler = DroolsServiceHandler.class.newInstance();
             IServiceHandler handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
 
-            DataSet dataSet = handler.processService(null, null);
+            Object dataSet = handler.processService(null, null);
             assert (dataSet == null);
         } catch (Exception e) {
             System.out.println();
