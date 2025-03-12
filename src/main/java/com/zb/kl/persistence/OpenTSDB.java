@@ -36,6 +36,7 @@ import org.springframework.stereotype.Repository;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -648,7 +649,7 @@ public class OpenTSDB implements TSDBPersistence {
     @Override
     public boolean saveLlmChatHistory(TSDBLlmSaveDto tsdbLlmSaveDto) {
         // 实现保存逻辑
-        String metric = "llmChatHistory_" + tsdbLlmSaveDto.getSessionid();
+        String metric = "llmChatHistory_" + tsdbLlmSaveDto.getSessionId();
         long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
         String value = tsdbLlmSaveDto.getContent();
 
@@ -662,6 +663,7 @@ public class OpenTSDB implements TSDBPersistence {
                 .metric(metric)
                 .timestamp(timestamp)
                 .value(value)
+                .tags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build())
                 .build();
 
         String putBodyStr;
@@ -682,18 +684,16 @@ public class OpenTSDB implements TSDBPersistence {
             } catch (JsonProcessingException e) {
                 throw new RuntimeException(e);
             }
-
-            String error = "error";
+            String error = "errors";
             if (responseMap.containsKey(error)) {
-                log.error("Request openTSDB error[detailsMsg={}].", responseMap.get(error));
-                Map<String, String> errorMap = Convert.toMap(String.class, String.class, responseMap.get(error));
-                String message = "message";
-                if (errorMap.containsKey(message)) {
-                    String errorMessage = errorMap.get(message);
-                    log.error("Request openTSDB error[msg={}]", errorMessage);
-                    throw CommonException.error("Request openTSDB error");
+                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get(error);
+                log.error("Request openTSDB error[detailsMsg={}].", errorList);
+                if(errorList != null && !errorList.isEmpty()){
+                    for(LinkedHashMap<String, Object> errorMap : errorList){
+                        log.error("Request openTSDB datapoint={}, error={}", errorMap.get("datapoint"), errorMap.get("error"));
+                        throw CommonException.error("Request openTSDB error");
+                    }
                 }
-
             }
         }
         return true;

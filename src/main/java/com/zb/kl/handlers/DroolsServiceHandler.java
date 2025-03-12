@@ -142,7 +142,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                         if(StrUtil.isEmpty(relationCode)){
                             //当前孪生体取值
                             try {
-                                dataSet = serviceProvider.executeService("getAspectValues", kvCollection);
+                                dataSet = (DataSet) serviceProvider.executeService("getAspectValues", kvCollection);
                                 //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
                                 LOG.info("调用twin.executeService的getAspectValues从孪生体【{}】-【{}】-【{}】取值,入参kvCollection={},结果={}",
                                         twinCode, propertyCode, aspectPropCode, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
@@ -332,7 +332,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             if (StrUtil.isEmpty(relationCode)){
                 //当前孪生体赋值
                 try {
-                    dataSet = twin.executeService("SetPropertyValue", kvCollection);
+                    dataSet = (DataSet) twin.executeService("SetPropertyValue", kvCollection);
                     //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
                     LOG.info("调用twin.executeService的SetPropertyValue给孪生体【{}】-【{}】-【{}】赋值,入参kvCollection={},结果={}",
                             twinCode, propertyCode, aspectPropCode, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));

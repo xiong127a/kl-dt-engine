@@ -22,6 +22,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -31,9 +32,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -240,7 +243,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         .build());
             }
 
-            DataSet dataSet = resourceModel.executeService(serviceCode, kvCollection);
+            DataSet dataSet = (DataSet) resourceModel.executeService(serviceCode, kvCollection);
 
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
@@ -278,7 +281,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            DataSet dataSet = digitalSystem.executeService(serviceCode, kvCollection);
+            DataSet dataSet = (DataSet) digitalSystem.executeService(serviceCode, kvCollection);
 
             return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
         } catch (Exception e) {
@@ -290,10 +293,18 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, HttpServletResponse response) {
 
-        ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
-
+        Object dataSet = null;
+        Object propertyCodeObj = params.get("propertyCode");
+        ServiceDefinition serviceDefinition = null;
+        if(propertyCodeObj != null){
+            DigitalTwinProperty twinProperty = digitalTwin.internalGetProperty(propertyCodeObj.toString());
+            if(twinProperty != null && twinProperty.getAspectModel() != null){
+                serviceDefinition = twinProperty.getAspectModel().getServiceDefinition(serviceCode);
+            }
+        }else{
+            serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
+        }
         List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
-
         KVCollection kvCollection = new KVCollection();
         DataSchemaDefinition ds = new DataSchemaDefinition();
         for (FieldDefinition fieldDefinition : fieldDefinitions) {
@@ -322,45 +333,49 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            DataSet dataSet = digitalTwin.executeService(serviceCode, kvCollection);
-
-            serviceEvent(digitalTwin, ds, kvCollection, serviceCode, dataSet);
-
-            // 以流的形式返回
-            if (dataSet != null && dataSet.getRowCount() > 0) {
-                IBasicType result = dataSet.getRow(0).get("result");
-                String contentType = response.getContentType();
-                if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType) || MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)) {
-                    response.setContentType(contentType);
-                    response.setCharacterEncoding("UTF-8");
-
-                    if (MediaType.TEXT_PLAIN_VALUE.equals(contentType) && result.getDataType() == DataType.STRING) {
-                        try (var outputStream = response.getOutputStream()) {
-                            int length = result.getStringValue().length();
-                            for (int i = 0; i < length; i++) {
-                                char chaz = result.getStringValue().charAt(i);
-//                            String newStr = String.valueOf(chaz);
-//                            newStr += "\t\n";
-                                // 将字节写入输出流
-                                outputStream.write(chaz);
-                                // 强制刷新输出流，确保数据立即发送给客户端，而不是等待缓冲区满再发送
-                                outputStream.flush();
-                            }
-//                        for (int i = 0; i < 1000; i++) {
-//                            String data = "data: Data 大桃" + i + "\t\n"; // 注意SSE的格式要求
-//                            outputStream.write(data.getBytes(StandardCharsets.UTF_8));
-//                            outputStream.flush();
-//                        }
-                        }
-                    } else if (MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)) {
-
-                    } else if (MediaType.MULTIPART_FORM_DATA_VALUE.equals(contentType)) {
-
-                    }
-                    return null;
+            if(propertyCodeObj != null){
+                DigitalTwinProperty twinProperty = digitalTwin.internalGetProperty(propertyCodeObj.toString());
+                if(twinProperty != null && twinProperty.getAspectModel() != null){
+                    dataSet = twinProperty.getAspectModel().executeService(serviceCode, kvCollection);
                 }
+            }else{
+                dataSet = digitalTwin.executeService(serviceCode, kvCollection);
+                serviceEvent(digitalTwin, ds, kvCollection, serviceCode, (DataSet) dataSet);
             }
-            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+
+            if(dataSet instanceof DataSet){
+                return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+            }
+            if(dataSet instanceof Flux<?> flux){
+                response.setContentType(MediaType.TEXT_PLAIN_VALUE);
+                response.setCharacterEncoding("UTF-8");
+                flux.subscribe(item -> {
+                    try {
+                        String data = item.toString();
+                        data += "\n";
+                        System.out.println(data);
+                        response.getWriter().write(data);
+                        response.getWriter().flush();
+                    }catch (IOException e){
+                        log.error("Error writing to response", e);
+                    }
+                }, e -> {
+                    log.error("Error in flux stream", e);
+                    try {
+                        response.getWriter().write("Error: " + e.getMessage());
+                        response.getWriter().flush();
+                    } catch (IOException ioe) {
+                        log.error("Error writing error message to response", ioe);
+                    }
+                }, () -> {
+                    try {
+                        response.getWriter().close();
+                    } catch (IOException e) {
+                        log.error("Error closing response writer", e);
+                    }
+                });
+            }
+            return null;
         } catch (Exception e) {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
 
