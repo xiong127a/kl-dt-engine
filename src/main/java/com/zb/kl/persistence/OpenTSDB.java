@@ -684,12 +684,11 @@ public class OpenTSDB implements TSDBPersistence {
             } catch (JsonProcessingException e) {
                 throw new RuntimeException(e);
             }
-            String error = "errors";
-            if (responseMap.containsKey(error)) {
-                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get(error);
+            if (1 != Convert.toInt(responseMap.get("success"))) {
+                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get("error");
                 log.error("Request openTSDB error[detailsMsg={}].", errorList);
-                if(errorList != null && !errorList.isEmpty()){
-                    for(LinkedHashMap<String, Object> errorMap : errorList){
+                if (errorList != null && !errorList.isEmpty()) {
+                    for (LinkedHashMap<String, Object> errorMap : errorList) {
                         log.error("Request openTSDB datapoint={}, error={}", errorMap.get("datapoint"), errorMap.get("error"));
                         throw CommonException.error("Request openTSDB error");
                     }
