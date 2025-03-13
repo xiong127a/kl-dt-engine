@@ -22,7 +22,7 @@ public class DroolsTest {
             //IServiceHandler handler = DroolsServiceHandler.class.newInstance();
             IServiceHandler handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
 
-            DataSet dataSet = handler.processService(null, null);
+            DataSet dataSet = (DataSet) handler.processService(null, null);
             assert (dataSet == null);
         } catch (Exception e) {
             System.out.println();

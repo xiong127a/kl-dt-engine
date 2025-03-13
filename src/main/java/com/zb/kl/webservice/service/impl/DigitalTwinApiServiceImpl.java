@@ -13,7 +13,6 @@ import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -347,7 +346,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
             if(dataSet instanceof Flux<?> flux){
-                response.setContentType(MediaType.TEXT_PLAIN_VALUE);
+                response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE );
                 response.setCharacterEncoding("UTF-8");
                 flux.subscribe(item -> {
                     try {

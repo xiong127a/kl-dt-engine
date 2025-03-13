@@ -84,7 +84,7 @@ public class ResourceModelTest {
         params.put("joinedRadius", new BasicString("2123.655"));
 
         try {
-            DataSet result = jalgServices.executeService("radarBlindSpotInformation", params);
+            DataSet result = (DataSet) jalgServices.executeService("radarBlindSpotInformation", params);
             System.out.println("result = " + result.getRow(0).toString());
         } catch (Exception e) {
             e.printStackTrace();
@@ -102,7 +102,7 @@ public class ResourceModelTest {
         params.put("region", new BasicString("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))"));
         params.put("destPt", new BasicString("POINT (5 5)"));
         try {
-            DataSet result = jalgServices.executeService("relation", params);
+            DataSet result = (DataSet) jalgServices.executeService("relation", params);
             System.out.println("result = " + result.getRow(0).get("result").getValue());
         } catch (Exception e) {
             e.printStackTrace();
@@ -149,7 +149,7 @@ public class ResourceModelTest {
         params.put("stepSize", new BasicDouble(stepSize));
         params.put("joinedRadius", new BasicDouble(joinedRadius));
         try {
-            DataSet result = jalgServices.executeService("joinedLocationTime", params);
+            DataSet result = (DataSet) jalgServices.executeService("joinedLocationTime", params);
             System.out.println("result = " + result.getRow(0).toString());
         } catch (Exception e) {
             e.printStackTrace();
@@ -168,7 +168,7 @@ public class ResourceModelTest {
         params.put("region", new BasicString("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))"));
         params.put("destPt", new BasicString("POINT (5 5)"));
         try {
-            DataSet result = jalgServices.executeService("relation", params);
+            DataSet result = (DataSet) jalgServices.executeService("relation", params);
             System.out.println("result = " + result.getRow(0).get("result").getValue());
         } catch (Exception e) {
             e.printStackTrace();
@@ -216,7 +216,7 @@ public class ResourceModelTest {
         params.put("stepSize", new BasicDouble(stepSize));
         params.put("joinedRadius", new BasicDouble(joinedRadius));
         try {
-            DataSet result = jalgServices.executeService("joinedLocationTime", params);
+            DataSet result = (DataSet) jalgServices.executeService("joinedLocationTime", params);
             System.out.println("result = " + result.getRow(0).get("result").getValue());
         } catch (Exception e) {
             e.printStackTrace();
