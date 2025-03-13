@@ -281,9 +281,13 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            DataSet dataSet = (DataSet) digitalSystem.executeService(serviceCode, kvCollection);
+            Object result = digitalSystem.executeService(serviceCode, kvCollection);
 
-            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+            if (result instanceof Flux<?> flux) {
+                return flux;
+            }
+
+            return ResponseToJsonUtil.toJSON(Response.success((DataSet) result)).toMap();
         } catch (Exception e) {
             log.error("Execute datasource[DatasourceInstanceId={}] service[ServiceCode={}] error", datasourceInstanceId, serviceCode);
 
@@ -425,8 +429,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
-            if(dataSet instanceof Flux<?> flux){
-                response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE );
+            if (dataSet instanceof Flux<?> flux) {
+                response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
                 response.setCharacterEncoding("UTF-8");
                 flux.subscribe(item -> {
                     try {
