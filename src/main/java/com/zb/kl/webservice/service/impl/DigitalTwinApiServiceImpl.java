@@ -292,8 +292,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     }
 
     @Override
-    public Object invokeAspectModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode,
-                                           String function, HttpServletResponse response) throws Exception {
+    public Object invokeModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode, String function) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             return Response.failure(String.format("当前孪生体实例[编码=%s]不存在", twinCode));
@@ -319,6 +318,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         try {
             ServiceDefinition serviceDefinition = aspectModel.getServiceDefinition(function);
+            if (null == serviceDefinition) {
+                return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]服务[编码=%s]不存在", twinCode, propCode, function));
+            }
             List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
 
             KVCollection kvCollection = new KVCollection();
