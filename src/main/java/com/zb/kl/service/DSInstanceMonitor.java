@@ -14,13 +14,17 @@ import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteEvents;
 import org.apache.ignite.events.CacheEvent;
 import org.apache.ignite.events.EventType;
+import org.apache.ignite.lang.IgniteBiPredicate;
 import org.apache.ignite.lang.IgnitePredicate;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
+import java.io.Serial;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * @date 2025/3/11 15:13
@@ -62,50 +66,84 @@ public class DSInstanceMonitor {
     private void monitorDSDefinitionCache() {
         IgniteEvents events = ignite.events();
 
-        IgnitePredicate<CacheEvent> filter = evt ->
-                Convert.toStr(evt.key()).startsWith(Constant.DIGITAL_SYSTEM);
+        // 在远程节点上调用的过滤器回调。只有通过远程筛选器的事件才会被发送到本地节点
+        IgnitePredicate<CacheEvent> filter = evt -> {
+//            log.info("远程事件: [名称={}] [key={}] [触发节点={}].", evt.name(), evt.key(), evt.eventNode().addresses());
+            return Convert.toStr(evt.key()).startsWith(Constant.DIGITAL_SYSTEM);
+        };
 
-        // 初始化/更新监听
-        events.remoteListen((uuid, event) -> {
-            try {
-                log.info("数字系统实例初始化或更新 [节点={}]", event.eventNode().id());
+        IgniteBiPredicate<UUID, CacheEvent> initOrUpdateCallBack = getInitOrUpdateCallBack();
 
-                String dbAbilityCode = extractAbilityCode(event.key());
-                Map<String, Object> newValueMap = safelyConvertValue(event.newValue());
+        /*
+         * 数字系统实例初始化或更新 监听
+         *
+         * 向群集组中的所有节点（可能包括本地节点，如果它也属于群集组）添加指定事件的事件监听器。
+         * 这意味着在此集群组中通过远程过滤器的任何节点上发生的所有事件将发送到本地节点以获取本地侦听器通知。
+         */
+        events.remoteListen(initOrUpdateCallBack, filter, EventType.EVT_CACHE_OBJECT_PUT);
 
-                if (CollUtil.isEmpty(newValueMap)) return true;
+        IgniteBiPredicate<UUID, CacheEvent> destroyCallBack = getDestroyCallBack();
 
-                String instanceId = extractInstanceId(newValueMap);
-                if (StringUtil.isBlank(instanceId)) return true;
+        // 数字系统实例销毁 监听
+        events.remoteListen(destroyCallBack, filter, EventType.EVT_CACHE_OBJECT_REMOVED);
+    }
 
-                synchronized (digitalSystemCollection) {
-                    handleSystemUpdate(dbAbilityCode, newValueMap, instanceId);
+    @NotNull
+    private IgniteBiPredicate<UUID, CacheEvent> getInitOrUpdateCallBack() {
+        return new IgniteBiPredicate<>() {
+            @Serial
+            private static final long serialVersionUID = 8518066281225678637L;
+
+            @Override
+            public boolean apply(UUID uuid, CacheEvent event) {
+                try {
+                    log.info("数字系统实例初始化或更新 [节点={}]", event.eventNode().id());
+
+                    String dbAbilityCode = extractAbilityCode(event.key());
+                    Map<String, Object> newValueMap = safelyConvertValue(event.newValue());
+
+                    if (CollUtil.isEmpty(newValueMap)) return true;
+
+                    String instanceId = extractInstanceId(newValueMap);
+                    if (StringUtil.isBlank(instanceId)) return true;
+
+                    synchronized (digitalSystemCollection) {
+                        handleSystemUpdate(dbAbilityCode, newValueMap, instanceId);
+                    }
+                } catch (Exception e) {
+                    log.error("处理缓存更新事件异常", e);
                 }
-            } catch (Exception e) {
-                log.error("处理缓存更新事件异常", e);
+                return true;
             }
-            return true;
-        }, filter, EventType.EVT_CACHE_OBJECT_PUT);
+        };
+    }
 
-        // 销毁监听
-        events.remoteListen((uuid, event) -> {
-            try {
-                log.info("数字系统实例销毁 [节点={}]", event.eventNode().id());
+    @NotNull
+    private IgniteBiPredicate<UUID, CacheEvent> getDestroyCallBack() {
+        return new IgniteBiPredicate<>() {
+            @Serial
+            private static final long serialVersionUID = 8518066281225678637L;
 
-                Map<String, Object> oldValueMap = safelyConvertValue(event.oldValue());
-                if (CollUtil.isEmpty(oldValueMap)) return true;
+            @Override
+            public boolean apply(UUID uuid, CacheEvent event) {
+                try {
+                    log.info("数字系统实例销毁 [节点={}]", event.eventNode().id());
 
-                String instanceId = extractInstanceId(oldValueMap);
-                if (StringUtil.isBlank(instanceId)) return true;
+                    Map<String, Object> oldValueMap = safelyConvertValue(event.oldValue());
+                    if (CollUtil.isEmpty(oldValueMap)) return true;
 
-                synchronized (digitalSystemCollection) {
-                    handleSystemRemoval(instanceId);
+                    String instanceId = extractInstanceId(oldValueMap);
+                    if (StringUtil.isBlank(instanceId)) return true;
+
+                    synchronized (digitalSystemCollection) {
+                        handleSystemRemoval(instanceId);
+                    }
+                } catch (Exception e) {
+                    log.error("处理缓存移除事件异常", e);
                 }
-            } catch (Exception e) {
-                log.error("处理缓存移除事件异常", e);
+                return true;
             }
-            return true;
-        }, filter, EventType.EVT_CACHE_OBJECT_REMOVED);
+        };
     }
 
     // 提取公共方法
@@ -139,7 +177,7 @@ public class DSInstanceMonitor {
         Map<String, Object> originParams = existing.getDefinition().getDigitalSystemConnParam();
 
         if (isConnectionParamChanged(originParams, newValue)) {
-            DigitalSystem<?> updated = digitalSystemCollection.initDigitalSystem(abilityCode, newValue, null);
+            DigitalSystem<?> updated = digitalSystemCollection.initDigitalSystem(abilityCode, newValue);
             digitalSystemCollection.put(instanceId, updated);
             log.info("数字系统实例[id={}]连接参数已更新", instanceId);
         }
@@ -148,7 +186,6 @@ public class DSInstanceMonitor {
     private void handleSystemRemoval(String instanceId) {
         DigitalSystem<?> removed = digitalSystemCollection.remove(instanceId);
         if (removed != null) {
-//            digitalSystemCollection.removeInstanceHostCache(instanceId);
             log.info("数字系统实例[id={}]已销毁", instanceId);
         }
     }

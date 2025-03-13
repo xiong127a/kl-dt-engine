@@ -12,7 +12,9 @@ import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.MDC;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
@@ -65,7 +67,6 @@ public class DigitalTwinApiController {
                                            @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
                                            @RequestHeader(name = "debug", required = false) String debug,
                                            HttpServletResponse response) {
-
         log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] invoke start", twinCode, serviceCode, traceId);
 
         try {
@@ -73,15 +74,8 @@ public class DigitalTwinApiController {
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             // 若是调试模式，将traceId返回
-            if (null != debug && !debug.isEmpty()) {
-                Map<String, Object> resultMap = new HashMap<>();
-                resultMap.put("result", result);
-                resultMap.put("traceId", MDC.get("traceId"));
-                MDC.clear();
-                return resultMap;
-            }
-
-            MDC.clear();
+            Map<String, Object> resultMap = getResultMap(debug, result);
+            if (resultMap != null) return resultMap;
 
             return result;
         } catch (Exception e) {
@@ -90,6 +84,101 @@ public class DigitalTwinApiController {
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
         }
+    }
+
+    @ApiOperation(value = "模型普通服务接口")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
+            @ApiImplicitParam(name = "abilitycode", value = "能力中心编码", paramType = "path"),
+            @ApiImplicitParam(name = "twincode", value = "孪生体编码", paramType = "path"),
+            @ApiImplicitParam(name = "entitycode", value = "实体编码", paramType = "path"),
+            @ApiImplicitParam(name = "propcode", value = "孪生体属性编码", paramType = "path"),
+            @ApiImplicitParam(name = "function", value = "服务编码", paramType = "path"),
+            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
+            @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+    })
+    @PostMapping(value = "/{abilitycode}/twin/{twincode}/entity/{entitycode}/prop/{propcode}/function/{function}")
+    public Object invokeModelCommonService(@RequestBody Map<String, Object> params,
+                                           @PathVariable("abilitycode") String abilityCode,
+                                           @PathVariable("twincode") String twinCode,
+                                           @PathVariable("entitycode") String entityCode,
+                                           @PathVariable("propcode") String propCode,
+                                           @PathVariable("function") String function,
+                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                                           @RequestHeader(name = "debug", required = false) String debug,
+                                           HttpServletResponse response) {
+        log.info("能力中心[编码={}] 孪生体[编码={}] 实体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 普通服务执行开始...", abilityCode, twinCode, entityCode, propCode, function, traceId);
+
+        try {
+            Object result = digitalTwinApiService.invokeAspectModelService(params, abilityCode, twinCode, entityCode, propCode, function, response);
+            log.info("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 普通服务执行完成,[结果={}]", twinCode, propCode, function, traceId, objectMapper.writeValueAsString(result));
+
+            Map<String, Object> resultMap = getResultMap(debug, result);
+            if (resultMap != null) return resultMap;
+
+            return result;
+        } catch (Exception e) {
+            log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 普通服务执行失败", twinCode, propCode, function, e);
+            MDC.clear();
+
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 普通服务执行失败，[失败原因=%s]",
+                    twinCode, propCode, function, traceId, e.getMessage()))).toMap();
+        }
+    }
+
+    @ApiOperation(value = "模型流式服务接口")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
+            @ApiImplicitParam(name = "abilitycode", value = "能力中心编码", paramType = "path"),
+            @ApiImplicitParam(name = "twincode", value = "孪生体编码", paramType = "path"),
+            @ApiImplicitParam(name = "entitycode", value = "实体编码", paramType = "path"),
+            @ApiImplicitParam(name = "propcode", value = "孪生体属性编码", paramType = "path"),
+            @ApiImplicitParam(name = "function", value = "服务编码", paramType = "path"),
+            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
+            @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+    })
+    @PostMapping(value = "/stream/{abilitycode}/twin/{twincode}/entity/{entitycode}/prop/{propcode}/function/{function}",produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Object invokeModelStreamService(@RequestBody Map<String, Object> params,
+                                           @PathVariable("abilitycode") String abilityCode,
+                                           @PathVariable("twincode") String twinCode,
+                                           @PathVariable("entitycode") String entityCode,
+                                           @PathVariable("propcode") String propCode,
+                                           @PathVariable("function") String function,
+                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                                           @RequestHeader(name = "debug", required = false) String debug,
+                                           HttpServletResponse response) {
+        log.info("能力中心[编码={}] 孪生体[编码={}] 实体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 流式服务执行开始...", abilityCode, twinCode, entityCode, propCode, function, traceId);
+
+        try {
+            Object result = digitalTwinApiService.invokeAspectModelService(params, abilityCode, twinCode, entityCode, propCode, function, response);
+            log.info("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 流式服务执行完成,[结果={}]", twinCode, propCode, function, traceId, objectMapper.writeValueAsString(result));
+
+            Map<String, Object> resultMap = getResultMap(debug, result);
+            if (resultMap != null) return resultMap;
+
+            return result;
+        } catch (Exception e) {
+            log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 流式服务执行失败", twinCode, propCode, function, e);
+            MDC.clear();
+
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 流式服务执行失败，[失败原因=%s]",
+                    twinCode, propCode, function, traceId, e.getMessage()))).toMap();
+        }
+    }
+
+    @Nullable
+    private static Map<String, Object> getResultMap(String debug, Object result) {
+        // 若是调试模式，将traceId返回
+        if (null != debug && !debug.isEmpty()) {
+            Map<String, Object> resultMap = new HashMap<>();
+            resultMap.put("result", result);
+            resultMap.put("traceId", MDC.get("traceId"));
+            MDC.clear();
+            return resultMap;
+        }
+
+        MDC.clear();
+        return null;
     }
 
     /**
