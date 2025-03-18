@@ -436,7 +436,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     try {
                         String data = item.toString();
                         data += "\n";
-                        System.out.println(data);
+//                        System.out.println(data);
                         response.getWriter().write(data);
                         response.getWriter().flush();
                     } catch (IOException e) {
