@@ -6,4 +6,8 @@
         select * from LLM_CHAT where USER_ID = #{userId} and SESSION_ID = #{sessionId};
     </select>
 
+    <select id="getLLMChatList" resultType="com.zb.kl.kldtcommons.entity.LLMChat">
+        select * from LLM_CHAT where USER_ID = #{userId}
+    </select>
+
 </mapper>
