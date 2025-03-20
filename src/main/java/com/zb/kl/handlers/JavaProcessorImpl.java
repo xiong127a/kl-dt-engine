@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -113,8 +114,9 @@ public final class JavaProcessorImpl implements JavaProcessor {
         for (Method m : getMethods(clazz)) {
 
             KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
+            KLAiToolDefinition aiServiceDefAnnt = m.getAnnotation(KLAiToolDefinition.class);
 
-            if (null == serviceDefAnnt) {
+            if (null == serviceDefAnnt && null == aiServiceDefAnnt) {
                 continue;
             }
 

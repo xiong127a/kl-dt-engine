@@ -63,7 +63,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private IgniteCacheAble igniteCacheAble;
 
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, HttpServletResponse response) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -80,7 +80,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     .serviceCode(serviceCode)
                     .build());
             try {
-                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, response);
+                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, accept, response);
             } finally {
                 ThreadLocalUtil.clear();
             }
@@ -163,7 +163,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, response);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, accept, response);
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -374,7 +374,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     }
 
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
 
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
@@ -423,13 +423,19 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
             } else {
                 dataSet = digitalTwin.executeService(serviceCode, kvCollection);
-                serviceEvent(digitalTwin, ds, kvCollection, serviceCode, (DataSet) dataSet);
+                if (dataSet instanceof DataSet d) {
+                    serviceEvent(digitalTwin, ds, kvCollection, serviceCode, d);
+                }
             }
 
             if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
             if (dataSet instanceof Flux<?> flux) {
+                if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
+                    return flux;
+                }
+
                 response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
                 response.setCharacterEncoding("UTF-8");
                 flux.subscribe(item -> {
