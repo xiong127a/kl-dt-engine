@@ -6,14 +6,14 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
-import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
@@ -29,9 +29,7 @@ import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -69,6 +67,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityRelationMapper relationMapper;
     @Resource
     private DigitalTwinEntityAliasMapper aliasMapper;
+
+    @Resource
+    private LLMConfigurationMapper llmConfigurationMapper;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -153,6 +154,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 }
                 entity.setAliasList(aliasList);
             }
+            // 设置图片地址
+            setImageUrl(entity);
         }
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
@@ -378,8 +381,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return entityDetails(twinEntity);
     }
 
-    @Override
-    public DigitalTwinEntity entityDetails(DigitalTwinEntity twinEntity) {
+    public void setImageUrl(DigitalTwinEntity twinEntity) {
         if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
             String[] array = twinEntity.getFileUrl().split(",");
             String filePath = array[1];
@@ -392,6 +394,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 twinEntity.setImageUrl(digitalTwin.getIconUrl());
             }
         }
+    }
+
+    @Override
+    public DigitalTwinEntity entityDetails(DigitalTwinEntity twinEntity) {
+        setImageUrl(twinEntity);
         // 获取组织名称
         if (StrUtil.isNotEmpty(twinEntity.getOrganizationId())) {
             String[] orgIds = twinEntity.getOrganizationId().split(",");
@@ -416,6 +423,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 aliasList.add(new Alias(alias.getId(), alias.getAlias()));
             }
             twinEntity.setAliasList(aliasList);
+        }
+        // 获取LLM配置信息
+        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityId(twinEntity.getId());
+        if(llmConfiguration != null){
+            String settingInfo = llmConfiguration.getSettingInfo();
+            if(StrUtil.isNotEmpty(settingInfo)){
+                JSONObject obj = JSON.parseObject(settingInfo);
+                JSONArray array = obj.getJSONArray("data");
+                JSONObject data = array.getJSONObject(0);
+                twinEntity.setSettingInfo(data);
+            }
         }
         return twinEntity;
     }
@@ -519,18 +537,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, orgIdList, (pageNo - 1) * pageSize, pageSize, entityNameParam);
         for(DigitalTwinEntityRelation relation : relationList){
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(relation.getEntityId());
-            if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
-                String[] array = twinEntity.getFileUrl().split(",");
-                String filePath = array[1];
-                String[] arrayData = filePath.split("/");
-                String imageName = arrayData[arrayData.length - 1];
-                relation.setImageUrl(uploadUrl + imageName);
-            }else {
-                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
-                if(digitalTwin != null){
-                    relation.setImageUrl(digitalTwin.getIconUrl());
-                }
-            }
+            setImageUrl(twinEntity);
+            relation.setImageUrl(twinEntity.getImageUrl());
         }
         long total = relationMapper.getEntityByNodeCount(abilityCode, orgIdList, entityNameParam);
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();

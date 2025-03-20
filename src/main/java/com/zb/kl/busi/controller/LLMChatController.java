@@ -1,6 +1,7 @@
 package com.zb.kl.busi.controller;
 
 import com.zb.kl.busi.service.LLMChatService;
+import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import io.swagger.annotations.ApiImplicitParam;
@@ -27,11 +28,13 @@ public class LLMChatController {
 
     @ApiOperation(value = "获取用户会话列表", notes = "获取用户会话列表")
     @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "userId", value = "用户id", dataType = "String", required = true)
+            @ApiImplicitParam(paramType = "query", name = "userId", value = "用户id", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "pageNo", value = "当前页数", dataType = "Long", required = true),
+            @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页显示条数", dataType = "Long", required = true)
     })
     @GetMapping(value = "/getLLMChatList")
-    public Response<List<LLMChat>> getLLMChatList(String userId) {
-        List<LLMChat> llmChatList = llmChatService.getLLMChatList(userId);
+    public Response<PageInfo<LLMChat>> getLLMChatList(String userId, Long pageNo, Long pageSize) {
+        PageInfo<LLMChat> llmChatList = llmChatService.getLLMChatList(userId, pageNo, pageSize);
         return Response.success(llmChatList);
     }
 
