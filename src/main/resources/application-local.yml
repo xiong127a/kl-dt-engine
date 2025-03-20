@@ -102,20 +102,23 @@ zookeeper:
     sessionTimeOut: 50000
     sleepMsBetweenRetry: 1000
     maxRetries: 3
-    namespace: kl-dt-engine-local
+#    namespace: kl-dt-engine-local
+    namespace: kl-dt-engine
     connectionTimeoutMs: 50000
 
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: D:\server\igniteWorkDir
+#  workDirectory: D:\server\igniteWorkDir
+  workDirectory: D:\server\ignite\edge-engine
   zkDiscoverySpi:
     # zookeeper集群地址
     zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
-    zkNamespace: /ignite-local
+#    zkNamespace: /ignite-local
+    zkNamespace: /ignite
     # session超时时间,ms
-    sessionTimeout: 3000000
+    sessionTimeout: 30000
     # 加入超时时间,ms
     joinTimeout: 10000
   tcpCommunicationSpi:
@@ -131,6 +134,10 @@ ignite:
     maxSize: 214748364
     # 设置是否持久化到磁盘
     persistenceEnabled: true
+  # 边缘端
+  executeModel: edge
+
+
 
 persistence:
   openTSDB:
