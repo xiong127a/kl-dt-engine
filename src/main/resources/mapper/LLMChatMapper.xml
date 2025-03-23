@@ -7,7 +7,7 @@
     </select>
 
     <select id="getLLMChatList" resultType="com.zb.kl.kldtcommons.entity.LLMChat">
-        select * from LLM_CHAT where USER_ID = #{userId} ORDER BY UPDATE_TIME DESC limit #{limitCount}, #{pageSize}
+        select * from LLM_CHAT where USER_ID = #{userId} ORDER BY UPDATE_TIME DESC limit #{pageNo}, #{pageSize}
     </select>
 
     <select id="countPageByUserId" resultType="java.lang.Long">
