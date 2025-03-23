@@ -50,7 +50,7 @@ import java.util.Map;
 @Slf4j
 @Service
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
-    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
+    private static final List<String> ADD_TWIN_ENTITY_SERVICES = List.of("addTwinEntity", "addOrganizationEntity");
     private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";
 
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
@@ -87,7 +87,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         String entityCode;
-        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);
+        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICES.contains(serviceCode);
         Object entityCodeObj = params.get("entityCode");
         if (null == entityCodeObj) {
             log.error("Lack entityCode!");
@@ -120,7 +120,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         assert null != entityCode : "Can't found the entity code.";
-
+        Object abilityCodeObj = params.get("abilityCode");
         String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
 
@@ -130,9 +130,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
                 if (null == entityDataIdObj) {
                     log.error("Lack entityDataId !");
-                    return Response.failure("Lack entityDataId !");
+                    entityDataIdObj = abilityCodeObj;
+//                    return Response.failure("Lack entityDataId !");
                 }
-
                 entityDataId = Convert.toStr(entityDataIdObj);
             }
 
@@ -143,8 +143,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
 
         }
-
-        Object abilityCodeObj = params.get("abilityCode");
         if (null == abilityCodeObj && !ENTITY_RELATED_SERVICE.contains(serviceCode)) {
             log.error("Execute twin service[serviceCode={}] lack abilityCode.", serviceCode);
 
