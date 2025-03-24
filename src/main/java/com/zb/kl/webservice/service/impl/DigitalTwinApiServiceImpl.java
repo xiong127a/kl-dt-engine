@@ -50,7 +50,7 @@ import java.util.Map;
 @Slf4j
 @Service
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
-    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
+    private static final List<String> ADD_TWIN_ENTITY_SERVICES = List.of("addTwinEntity", "addOrganizationEntity");
     private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";
 
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
@@ -63,7 +63,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private IgniteCacheAble igniteCacheAble;
 
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, HttpServletResponse response) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -80,14 +80,14 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     .serviceCode(serviceCode)
                     .build());
             try {
-                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, response);
+                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, accept, response);
             } finally {
                 ThreadLocalUtil.clear();
             }
         }
 
         String entityCode;
-        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);
+        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICES.contains(serviceCode);
         Object entityCodeObj = params.get("entityCode");
         if (null == entityCodeObj) {
             log.error("Lack entityCode!");
@@ -120,21 +120,18 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         assert null != entityCode : "Can't found the entity code.";
-
+        Object abilityCodeObj = params.get("abilityCode");
         String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
-
-            if (isAddEntityReq) {
-
-                Object entityDataIdObj = params.get("entityDataId");
-
-                if (null == entityDataIdObj) {
-                    log.error("Lack entityDataId !");
-                    return Response.failure("Lack entityDataId !");
-                }
-
-                entityDataId = Convert.toStr(entityDataIdObj);
-            }
+            entityDataId = abilityCodeObj.toString();
+//            if (isAddEntityReq) {
+//                Object entityDataIdObj = params.get("entityDataId");
+//                if (null == entityDataIdObj) {
+//                    log.error("Lack entityDataId !");
+//                    return Response.failure("Lack entityDataId !");
+//                }
+//                entityDataId = Convert.toStr(entityDataIdObj);
+//            }
 
             if (StringUtils.isBlank(entityDataId)) {
 
@@ -143,8 +140,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
 
         }
-
-        Object abilityCodeObj = params.get("abilityCode");
         if (null == abilityCodeObj && !ENTITY_RELATED_SERVICE.contains(serviceCode)) {
             log.error("Execute twin service[serviceCode={}] lack abilityCode.", serviceCode);
 
@@ -163,7 +158,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, response);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, accept, response);
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -374,7 +369,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     }
 
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
 
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
@@ -423,20 +418,26 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
             } else {
                 dataSet = digitalTwin.executeService(serviceCode, kvCollection);
-                serviceEvent(digitalTwin, ds, kvCollection, serviceCode, (DataSet) dataSet);
+                if (dataSet instanceof DataSet d) {
+                    serviceEvent(digitalTwin, ds, kvCollection, serviceCode, d);
+                }
             }
 
             if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
             if (dataSet instanceof Flux<?> flux) {
+                if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
+                    return flux;
+                }
+
                 response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
                 response.setCharacterEncoding("UTF-8");
                 flux.subscribe(item -> {
                     try {
                         String data = item.toString();
                         data += "\n";
-                        System.out.println(data);
+//                        System.out.println(data);
                         response.getWriter().write(data);
                         response.getWriter().flush();
                     } catch (IOException e) {

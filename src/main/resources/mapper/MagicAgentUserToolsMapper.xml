@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper">
+
+    <select id="selectByToolCodesAndUserId" resultType="com.zb.kl.kldtcommons.entity.MagicAgentUserTools">
+        SELECT * FROM BUILDER.MAGIC_AGENT_USER_TOOLS WHERE TOOL_CODE IN
+        <foreach item='toolCode' index='index' collection='toolCodes' open='(' separator=',' close=')'>
+            #{toolCode}
+        </foreach>
+        AND USER_ID = #{userId}
+    </select>
+
+</mapper>

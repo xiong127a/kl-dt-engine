@@ -58,6 +58,7 @@ public class DigitalTwinApiController {
             @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
             @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
             @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+            @ApiImplicitParam(name = "Accept", value = "接收消息头类型", paramType = "header", example = "text/event-stream"),
     })
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params,
@@ -65,11 +66,12 @@ public class DigitalTwinApiController {
                                            @PathVariable("ServiceCode") String serviceCode,
                                            @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
                                            @RequestHeader(name = "debug", required = false) String debug,
+                                           @RequestHeader(name = "Accept", required = false) String accept,
                                            HttpServletResponse response) {
-        log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] invoke start", twinCode, serviceCode, traceId);
+        log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] invoke start", twinCode, serviceCode, traceId, accept);
 
         try {
-            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, response);
+            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             // 若是调试模式，将traceId返回
@@ -99,13 +101,13 @@ public class DigitalTwinApiController {
     })
     @PostMapping(value = "/{abilitycode}/twin/{twincode}/entity/{entitycode}/prop/{propcode}/function/{function}")
     public Object invokeModelService(@RequestBody Map<String, Object> params,
-                                           @PathVariable("abilitycode") String abilityCode,
-                                           @PathVariable("twincode") String twinCode,
-                                           @PathVariable("entitycode") String entityCode,
-                                           @PathVariable("propcode") String propCode,
-                                           @PathVariable("function") String function,
-                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                                           @RequestHeader(name = "debug", required = false) String debug) {
+                                     @PathVariable("abilitycode") String abilityCode,
+                                     @PathVariable("twincode") String twinCode,
+                                     @PathVariable("entitycode") String entityCode,
+                                     @PathVariable("propcode") String propCode,
+                                     @PathVariable("function") String function,
+                                     @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                                     @RequestHeader(name = "debug", required = false) String debug) {
         log.info("能力中心[编码={}] 孪生体[编码={}] 实体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行开始...", abilityCode, twinCode, entityCode, propCode, function, traceId);
 
         try {

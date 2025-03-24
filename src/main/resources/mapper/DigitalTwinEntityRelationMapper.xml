@@ -3,9 +3,9 @@
 <mapper namespace="com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper">
 
     <insert id="save">
-        insert into DIGITAL_TWIN_ENTITY_RELATION(ID, ENTITY_ID, ENTITY_CODE, ENTITY_NAME, TWIN_ID, TWIN_CODE, TWIN_NAME, ENTITY_TYPE, ABILITY_CODE, ORGANIZATION_ID, MANAGE_CENTER_FLAG, RELATION_CODE, RELATION_NAME, CREATE_TIME, UPDATE_TIME)
+        insert into DIGITAL_TWIN_ENTITY_RELATION(ID, ENTITY_ID, ENTITY_CODE, ENTITY_NAME, TWIN_ID, TWIN_CODE, TWIN_NAME, ENTITY_TYPE, ABILITY_CODE, ORGANIZATION_ID, MANAGE_CENTER_FLAG, RELATION_CODE, RELATION_NAME, CREATE_TIME, UPDATE_TIME, USER_ID)
         values(
-               #{id}, #{entityId}, #{entityCode}, #{entityName}, #{twinId}, #{twinCode}, #{twinName}, #{entityType}, #{abilityCode}, #{organizationId}, #{manageCenterFlag}, #{relationCode}, #{relationName}, #{createTime}, #{updateTime}
+               #{id}, #{entityId}, #{entityCode}, #{entityName}, #{twinId}, #{twinCode}, #{twinName}, #{entityType}, #{abilityCode}, #{organizationId}, #{manageCenterFlag}, #{relationCode}, #{relationName}, #{createTime}, #{updateTime},#{userId}
               )
     </insert>
     

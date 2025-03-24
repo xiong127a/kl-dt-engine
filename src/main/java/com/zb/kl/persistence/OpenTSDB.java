@@ -649,7 +649,7 @@ public class OpenTSDB implements TSDBPersistence {
     @Override
     public boolean saveLlmChatHistory(TSDBLlmSaveDto tsdbLlmSaveDto) {
         // 实现保存逻辑
-        String metric = "llmChatHistory_" + tsdbLlmSaveDto.getSessionId();
+        String metric = tsdbLlmSaveDto.getSessionId();
         long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
         String value = tsdbLlmSaveDto.getContent();
 
@@ -663,8 +663,10 @@ public class OpenTSDB implements TSDBPersistence {
                 .metric(metric)
                 .timestamp(timestamp)
                 .value(value)
-                .tags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build())
                 .build();
+        if(StrUtil.isNotEmpty(tsdbLlmSaveDto.getAbilityCode())){
+            putBody.setTags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build());
+        }
 
         String putBodyStr;
         try {

@@ -1,12 +1,11 @@
 package com.zb.kl.test;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateTime;
 import com.google.common.collect.Sets;
 import com.zb.kl.handlers.JavaScriptErrorReporter;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicLineString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPoint;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicPolygon;
@@ -14,11 +13,14 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
+import com.zb.kl.kldtskeleton.llm.Message;
+import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import lombok.extern.slf4j.Slf4j;
 import org.mozilla.javascript.Context;
 
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -38,24 +40,27 @@ public class MainTest {
         dataSet.addRow(new KVCollection());
         dataSet.addRow(new KVCollection());
         System.out.println(dataSet);
-    }
-
-    public static void main(String[] args) throws Exception {
-
-        test();
-
-        BasicArray basicArray = new BasicArray<>(List.of(),DataType.ARRAY);
-        String stringValue = basicArray.getStringValue();
-
-        System.out.println(stringValue);
-        System.out.println(stringValue.isEmpty());
-
-        String[] arr = {"123","456"};
-        log.info("xxx[{}]", Arrays.toString(arr));
 
 
     }
 
+    public static void main(String[] args) {
+        QASingle qaSingle = new QASingle();
+        qaSingle.addMessage(new Message().setRole("1"));
+        qaSingle.addMessage(new Message().setRole("2"));
+        qaSingle.addMessage(new Message().setRole("3"));
+
+        List<Message> messages = qaSingle.getMessages();
+        List<Message> target = BeanUtil.copyToList(messages, Message.class);
+
+        Collections.reverse(target);
+        for (Message message : target) {
+            log.info("{}", message.getRole());
+        }
+        qaSingle.getMessages().forEach(message -> {
+            log.info("{}", message.getRole());
+        });
+    }
     public static void testCompilation(final String script) throws Exception {
         Context localContext = Context.enter();
         localContext.setErrorReporter(JavaScriptErrorReporter.getInstance());

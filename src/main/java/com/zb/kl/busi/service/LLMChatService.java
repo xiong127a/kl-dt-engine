@@ -1,0 +1,13 @@
+package com.zb.kl.busi.service;
+
+import com.zb.kl.common.PageInfo;
+import com.zb.kl.kldtcommons.entity.LLMChat;
+
+import java.util.List;
+
+public interface LLMChatService {
+    PageInfo<LLMChat> getLLMChatList(String userId, Long pageNo, Long pageSize);
+    Boolean deleteLLMChat(String id);
+
+    Boolean updateLLMChat(LLMChat llmChat);
+}
