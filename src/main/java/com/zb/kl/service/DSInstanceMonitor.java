@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemCollection;
 import jodd.util.StringUtil;
@@ -42,6 +43,8 @@ public class DSInstanceMonitor {
     private ObjectMapper objectMapper;
     @Resource
     private DigitalSystemCollection digitalSystemCollection;
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
     /**
      * 监控数字系统定义缓存变化
@@ -64,6 +67,10 @@ public class DSInstanceMonitor {
      */
     @PostConstruct
     private void monitorDSDefinitionCache() {
+        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())){
+            log.warn("边缘端模式启动，不需要监控数字系统变化");
+            return;
+        }
         IgniteEvents events = ignite.events();
 
         // 在远程节点上调用的过滤器回调。只有通过远程筛选器的事件才会被发送到本地节点

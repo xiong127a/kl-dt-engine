@@ -115,7 +115,7 @@ ignite:
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite-local
     # session超时时间,ms
-    sessionTimeout: 3000000
+    sessionTimeout: 30000
     # 加入超时时间,ms
     joinTimeout: 10000
   tcpCommunicationSpi:
@@ -131,6 +131,13 @@ ignite:
     maxSize: 214748364
     # 设置是否持久化到磁盘
     persistenceEnabled: true
+  edge:
+    # 边缘端模式
+#    executeModel: edge
+    workDirectory:  D:\server\ignite\edge-engine
+    zkDiscoverySpi:
+     zkNamespace: /ignite
+
 
 persistence:
   openTSDB:
