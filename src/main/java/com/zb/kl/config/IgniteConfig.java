@@ -60,15 +60,20 @@ public class IgniteConfig {
     @Value("${ignite.tcpCommunicationSpi.selectorsCount}")
     private Integer selectorsCount;
 
-    @Value("${zookeeper.curator.ip}")
+    @Value("${ignite.zkDiscoverySpi.zkConnectionString}")
     private String zkIps;
 
     @Value("${ignite.startupMode:}")
     private String startupMode;
     @Value("${ignite.clusterNodes:}")
     private Integer clusterNodes;
-    @Value("${ignite.executeModel:}")
+    @Value("${ignite.edge.executeModel:}")
     private String executeModel;
+
+    @Value("${ignite.edge.workDirectory:}")
+    private String igniteWorkDirEdge;
+    @Value("${ignite.edge.zkDiscoverySpi.zkNamespace:}")
+    private String zkNamespaceEdge;
 
     private Ignite ignite;
 
@@ -76,53 +81,58 @@ public class IgniteConfig {
     @Order(Ordered.HIGHEST_PRECEDENCE)
     @Bean
     public Ignite igniteInstance() {
-        log.info("The ignite instance initialize start...");
+        try {
+            log.info("The ignite instance initialize start...");
 
-        if (null != executeModel && executeModel.equals("edge")){
-            Ignite start = Ignition.start(getEdgeIgniteConfiguration());
-            this.ignite = start;
-            return start;
-        }
-
-        // 创建Ignite实例
-        Ignite ignite = Ignition.start(getIgniteConfiguration());
-
-        log.info("The ignite instance is initialized[ignite={}].", objectMapper.writeValueAsString(ignite));
-
-        //如果是集群模式
-        if (startupMode.equals("Cluster")) {
-            while (ignite.cluster().nodes().size() < clusterNodes) {
-                // 假设集群需要3个节点
-                log.info("Waiting for the Ignite cluster to initialize...");
-                Thread.sleep(500);
+            if ("edge".equals(executeModel)){
+                Ignite start = Ignition.start(getEdgeIgniteConfiguration());
+                this.ignite = start;
+                return start;
             }
-        }
 
-        //激活集群 当集群内所有节点状态
-        if (ignite.cluster().state() != ClusterState.ACTIVE) {
-            ignite.cluster().state(ClusterState.ACTIVE);
-        }
+            // 创建Ignite实例
+            Ignite ignite = Ignition.start(getIgniteConfiguration());
 
-        //启用自动调整功能，使得Ignite在检测到集群节点集变化时自动更新基线拓扑。
-        ignite.cluster().baselineAutoAdjustEnabled(true);
-        //启用自动调整功能后，还可设置自动调整的超时时间，该时间决定了Ignite在节点集变化后等待多久来确定是否更新基线拓扑。如果在这段时间内节点集没有进一步变化，Ignite将更新基线拓扑以匹配当前的节点集
-        ignite.cluster().baselineAutoAdjustTimeout(300000);//ms
+            log.info("The ignite instance is initialized[ignite={}].", objectMapper.writeValueAsString(ignite));
 
-        // 创建redis缓存
-        ignite.getOrCreateCache(getRedisCacheConfiguration("redisCache"));
-        //创建数据库模式BUILDER
-        ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
+            //如果是集群模式
+            if (startupMode.equals("Cluster")) {
+                while (ignite.cluster().nodes().size() < clusterNodes) {
+                    // 假设集群需要3个节点
+                    log.info("Waiting for the Ignite cluster to initialize...");
+                    Thread.sleep(500);
+                }
+            }
+
+            //激活集群 当集群内所有节点状态
+            if (ignite.cluster().state() != ClusterState.ACTIVE) {
+                ignite.cluster().state(ClusterState.ACTIVE);
+            }
+
+            //启用自动调整功能，使得Ignite在检测到集群节点集变化时自动更新基线拓扑。
+            ignite.cluster().baselineAutoAdjustEnabled(true);
+            //启用自动调整功能后，还可设置自动调整的超时时间，该时间决定了Ignite在节点集变化后等待多久来确定是否更新基线拓扑。如果在这段时间内节点集没有进一步变化，Ignite将更新基线拓扑以匹配当前的节点集
+            ignite.cluster().baselineAutoAdjustTimeout(300000);//ms
+
+            // 创建redis缓存
+            ignite.getOrCreateCache(getRedisCacheConfiguration("redisCache"));
+            //创建数据库模式BUILDER
+            ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
 
 //        List<String> cacheNames = new ArrayList<>();
 //        cacheNames.add("redisCache");
 //        cacheNames.add("BUILDER");
 //        ignite.resetLostPartitions(cacheNames);
 
-        // 集群初始化完成后，执行后续操作
-        log.info("Ignite cluster initialized. Continuing with application initialization...");
+            // 集群初始化完成后，执行后续操作
+            log.info("Ignite cluster initialized. Continuing with application initialization...");
 
-        this.ignite = ignite;
-        return ignite;
+            this.ignite = ignite;
+            return ignite;
+        }catch (Exception e){
+            log.error("Ignite instance initialization failed.", e);
+            throw e;
+        }
     }
 
     @PreDestroy
@@ -150,7 +160,7 @@ public class IgniteConfig {
         // 使用zk发现SPI实例
         ZookeeperDiscoverySpi zkDiscoverySpi = new ZookeeperDiscoverySpi();
         zkDiscoverySpi.setZkConnectionString(zkConnectionString);
-        zkDiscoverySpi.setZkRootPath(zkNamespace);
+        zkDiscoverySpi.setZkRootPath(zkNamespaceEdge);
         zkDiscoverySpi.setSessionTimeout(sessionTimeout);
         zkDiscoverySpi.setJoinTimeout(joinTimeout);
         cfg.setDiscoverySpi(zkDiscoverySpi);
@@ -158,7 +168,7 @@ public class IgniteConfig {
         cfg.setClientMode(true);
 
         //设置ignite数据存储区域
-        cfg.setWorkDirectory(igniteWorkDir);
+        cfg.setWorkDirectory(igniteWorkDirEdge);
 
         /**
          * metricsLogFrequency：单位ms，控制指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）

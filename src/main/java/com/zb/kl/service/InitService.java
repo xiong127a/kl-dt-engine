@@ -7,6 +7,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.jdbckl.DataSourceConf;
 import com.zb.kl.kldtcommons.jdbckl.JDBCBootstrap;
 import com.zb.kl.kldtcommons.utils.NetUtil;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
@@ -59,6 +60,8 @@ public class InitService {
      */
     @Value("${zb.datasource.logSql}")
     private boolean logSql = false;
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
     /**
      * 初始化配置
@@ -119,6 +122,17 @@ public class InitService {
      */
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
+        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+            List<String> twinCodes = List.of("AIAgent", "MagicAIAgent");
+            for (String twinCode : twinCodes) {
+                try {
+                    digitalTwinService.createDigitalTwin(twinCode);
+                } catch (Exception e) {
+                    log.error("AIAgent、MagicAIAgent孪生体初始化失败", e);
+                }
+            }
+            return;
+        }
         for (String key : keys) {
             try {
                 Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(key);
