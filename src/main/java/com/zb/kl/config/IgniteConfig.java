@@ -170,6 +170,9 @@ public class IgniteConfig {
         //设置ignite数据存储区域
         cfg.setWorkDirectory(igniteWorkDirEdge);
 
+        //Running Client Nodes Behind NAT
+        cfg.setCommunicationSpi(new TcpCommunicationSpi().setForceClientToServerConnections(true));
+
         /**
          * metricsLogFrequency：单位ms，控制指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）
          * 就会记录一次这些指标。如果你发现这些日志输出过于频繁或者不再需要它们，你可以通过将 metricsLogFrequency 设置为0来禁用这些日志输出
