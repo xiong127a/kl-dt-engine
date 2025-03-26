@@ -12,5 +12,5 @@ public interface LLMChatService {
 
     Boolean updateLLMChat(LLMChat llmChat);
 
-    List<Map<String, Object>> getLlmChatHistory(String sessionId);
+    List<List<Map<String,Object>>> getLlmChatHistory(String sessionId);
 }

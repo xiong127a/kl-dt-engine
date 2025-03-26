@@ -60,10 +60,10 @@ public class LLMChatController {
             @ApiImplicitParam(paramType = "query", name = "sessionId", value = "会话id", dataType = "String", required = true)
     })
     @GetMapping(value = "/getLlmChatHistory")
-    public Response<List<Map<String, Object>>> getLlmChatHistory(String sessionId) {
+    public Response<List<List<Map<String,Object>>>> getLlmChatHistory(String sessionId) {
         log.info("通过sessionid查询大模型会话历史数据{}", sessionId);
 
-        List<Map<String, Object>> result = llmChatService.getLlmChatHistory(sessionId);
+        List<List<Map<String,Object>>> result = llmChatService.getLlmChatHistory(sessionId);
         log.info("通过sessionid查询大模型会话历史数据结果{}", result);
 
         return Response.success(result);

@@ -1,7 +1,6 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.date.DateTime;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.LLMChatService;
@@ -13,11 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @Author: wyt
@@ -56,12 +54,12 @@ public class LLMChatServiceImpl implements LLMChatService {
     }
 
     @Override
-    public List<Map<String, Object>> getLlmChatHistory(String sessionId) {
-        List<Map<String, Object>> llmChatHistory;
+    public List<List<Map<String, Object>>> getLlmChatHistory(String sessionId) {
+        List<List<Map<String, Object>>> result = new ArrayList<>();
 
-        llmChatHistory = openTSDB.getLlmChatHistory(sessionId);
+        List<Map<String, Object>> llmChatHistory = openTSDB.getLlmChatHistory(sessionId);
         if (llmChatHistory == null || llmChatHistory.isEmpty()) {
-            return llmChatHistory;
+            return result;
         }
 
         Map<String, Object> dps = (Map<String, Object>) llmChatHistory.get(0).get("dps");
@@ -71,13 +69,48 @@ public class LLMChatServiceImpl implements LLMChatService {
 
         Object maxValue = maxEntry != null ? maxEntry.getValue() : null;
         if (null == maxValue) {
-            return llmChatHistory;
+            return result;
         }
         try {
-            return objectMapper.readValue(maxValue.toString(), new TypeReference<>() {
-            });
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
+            // 更清晰的变量命名
+            List<Map<String, List<Map<String, Object>>>> parsedData = objectMapper.readValue(
+                    maxValue.toString(),
+                    new TypeReference<>() {
+                    }
+            );
+
+            List<Map<String, Object>> filteredMessages = new ArrayList<>();
+            for (Map<String, List<Map<String, Object>>> dataMap : parsedData) {
+                // 防御性空值处理
+                List<Map<String, Object>> messages = dataMap.getOrDefault("messages", Collections.emptyList());
+
+                // 创建副本避免修改原始数据
+                List<Map<String, Object>> messagesCopy = new ArrayList<>(messages);
+                messagesCopy.removeIf(message ->
+                        "user".equals(message.get("role")) &&
+                                String.valueOf(message.get("content")).startsWith("您可以使用")
+                );
+
+                filteredMessages.addAll(messagesCopy);
+            }
+
+            List<Map<String, Object>> currentGroup = null;
+            for (Map<String, Object> message : filteredMessages) {
+                if ("user".equals(message.get("role"))) {
+                    currentGroup = new ArrayList<>();
+                    result.add(currentGroup);
+                }
+
+                if (currentGroup != null) {
+                    currentGroup.add(message);
+                }
+            }
+            return result;
+        } catch (IOException e) {
+            // 处理JSON解析异常
+            throw new RuntimeException("Failed to parse input data", e);
         }
+
     }
+
 }
