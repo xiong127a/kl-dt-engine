@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Author: wyt
@@ -24,7 +25,6 @@ import java.util.List;
 @RequestMapping("/LLMChat")
 public class LLMChatController {
     private final LLMChatService llmChatService;
-
 
     @ApiOperation(value = "获取用户会话列表", notes = "获取用户会话列表")
     @ApiImplicitParams({
@@ -53,5 +53,19 @@ public class LLMChatController {
     public Response<Object> updateLLMChat(@RequestBody LLMChat llmChat) {
         Boolean updateLLMChat = llmChatService.updateLLMChat(llmChat);
         return updateLLMChat ? Response.success() : Response.failure();
+    }
+
+    @ApiOperation(value = "通过sessionid查询大模型会话历史数据", notes = "通过sessionid查询大模型会话历史数据")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query", name = "sessionId", value = "会话id", dataType = "String", required = true)
+    })
+    @GetMapping(value = "/getLlmChatHistory")
+    public Response<List<Map<String, Object>>> getLlmChatHistory(String sessionId) {
+        log.info("通过sessionid查询大模型会话历史数据{}", sessionId);
+
+        List<Map<String, Object>> result = llmChatService.getLlmChatHistory(sessionId);
+        log.info("通过sessionid查询大模型会话历史数据结果{}", result);
+
+        return Response.success(result);
     }
 }

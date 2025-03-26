@@ -661,10 +661,11 @@ public class OpenTSDB implements TSDBPersistence {
 
         PutBody putBody = PutBody.builder()
                 .metric(metric)
+                .tags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build())
                 .timestamp(timestamp)
                 .value(value)
                 .build();
-        if(StrUtil.isNotEmpty(tsdbLlmSaveDto.getAbilityCode())){
+        if (StrUtil.isNotEmpty(tsdbLlmSaveDto.getAbilityCode())) {
             putBody.setTags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build());
         }
 
@@ -687,7 +688,7 @@ public class OpenTSDB implements TSDBPersistence {
                 throw new RuntimeException(e);
             }
             if (1 != Convert.toInt(responseMap.get("success"))) {
-                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get("error");
+                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get("errors");
                 log.error("Request openTSDB error[detailsMsg={}].", errorList);
                 if (errorList != null && !errorList.isEmpty()) {
                     for (LinkedHashMap<String, Object> errorMap : errorList) {
@@ -736,7 +737,7 @@ public class OpenTSDB implements TSDBPersistence {
             log.info("The url to request opentsdb is[url={}] the content is[content={}].", queryUrl, requestBodyStr);
             responseStr = HttpUtil.post(queryUrl, requestBodyStr);
         } catch (JsonProcessingException e) {
-
+            log.error("从opentsdb中获取数据失败", e);
         }
 
         //处理请求结果
