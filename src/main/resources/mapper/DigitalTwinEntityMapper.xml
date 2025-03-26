@@ -159,6 +159,9 @@
                     #{entityId}
                 </foreach>
             </if>
+            <if test="null != twinEntity.userId and '' != twinEntity.userId">
+                and USER_ID = #{twinEntity.userId}
+            </if>
             <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
                 and ENTITY_TYPE = #{twinEntity.entityType}
             </if>
