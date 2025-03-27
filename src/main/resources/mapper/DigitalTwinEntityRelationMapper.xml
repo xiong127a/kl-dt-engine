@@ -156,6 +156,9 @@
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
             AND TWIN_ID = #{twinEntity.twinId}
         </if>
+        <if test="null != twinEntity.userId and '' != twinEntity.userId">
+            AND USER_ID = #{twinEntity.userId}
+        </if>
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
             AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
         </if>
@@ -181,6 +184,9 @@
         </if>
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
             AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.userId and '' != twinEntity.userId">
+            AND USER_ID = #{twinEntity.userId}
         </if>
         <if test="null != twinEntity.entityName and '' != twinEntity.entityName">
             AND (ENTITY_CODE like concat('%',#{twinEntity.entityName},'%') or ENTITY_NAME like concat('%',#{twinEntity.entityName},'%'))
