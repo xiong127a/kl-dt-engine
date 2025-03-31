@@ -57,7 +57,7 @@ public class DigitalTwinApiController {
             @ApiImplicitParam(name = "twinCode", value = "孪生体编码", paramType = "path"),
             @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
             @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-            @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+            @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
             @ApiImplicitParam(name = "Accept", value = "接收消息头类型", paramType = "header", example = "text/event-stream"),
     })
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
@@ -65,7 +65,7 @@ public class DigitalTwinApiController {
                                            @PathVariable("DigitalTwin") String twinCode,
                                            @PathVariable("ServiceCode") String serviceCode,
                                            @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                                           @RequestHeader(name = "debug", required = false) String debug,
+                                           @RequestHeader(name = "Debug", required = false) String debug,
                                            @RequestHeader(name = "Accept", required = false) String accept,
                                            HttpServletResponse response) {
         log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] invoke start", twinCode, serviceCode, traceId, accept);
@@ -96,7 +96,7 @@ public class DigitalTwinApiController {
             @ApiImplicitParam(name = "propcode", value = "孪生体属性编码", paramType = "path"),
             @ApiImplicitParam(name = "function", value = "服务编码", paramType = "path"),
             @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-            @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+            @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
             @ApiImplicitParam(name = "Accept", value = "请求头", paramType = "header", example = "text/event-stream"),
     })
     @PostMapping(value = "/{abilitycode}/twin/{twincode}/entity/{entitycode}/prop/{propcode}/function/{function}")
@@ -107,7 +107,7 @@ public class DigitalTwinApiController {
                                      @PathVariable("propcode") String propCode,
                                      @PathVariable("function") String function,
                                      @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                                     @RequestHeader(name = "debug", required = false) String debug) {
+                                     @RequestHeader(name = "Debug", required = false) String debug) {
         log.info("能力中心[编码={}] 孪生体[编码={}] 实体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行开始...", abilityCode, twinCode, entityCode, propCode, function, traceId);
 
         try {
