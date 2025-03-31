@@ -60,9 +60,6 @@ public class IgniteConfig {
     @Value("${ignite.tcpCommunicationSpi.selectorsCount}")
     private Integer selectorsCount;
 
-    @Value("${ignite.zkDiscoverySpi.zkConnectionString}")
-    private String zkIps;
-
     @Value("${ignite.startupMode:}")
     private String startupMode;
     @Value("${ignite.clusterNodes:}")
