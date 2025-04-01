@@ -126,7 +126,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             if(!relationList.isEmpty()){
                 total = relationMapper.countPage(twinEntity);
                 List<String> entityIdList = relationList.stream().map(DigitalTwinEntityRelation::getEntityId).toList();
-                twinEntities = digitalTwinEntityMapper.entityByIdList(entityIdList);
+                twinEntities = digitalTwinEntityMapper.entityByIdList(entityIdList, twinEntityQuery.getUserId());
             }
         }
         for (DigitalTwinEntity entity : twinEntities) {
