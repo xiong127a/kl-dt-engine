@@ -1,6 +1,7 @@
 package com.zb.kl.webservice;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
@@ -12,12 +13,10 @@ import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.Nullable;
 import org.slf4j.MDC;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -33,8 +32,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class DigitalTwinApiController {
     private final DigitalTwinApiService digitalTwinApiService;
-
-    private final ObjectMapper objectMapper;
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * 执行孪生体实体服务接口
@@ -75,15 +73,12 @@ public class DigitalTwinApiController {
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             // 若是调试模式，将traceId返回
-            Map<String, Object> resultMap = getResultMap(debug, result);
-            if (resultMap != null) return resultMap;
-
-            return result;
+            return addTraceId(debug, result);
         } catch (Exception e) {
             log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed.", twinCode, serviceCode, e);
-            MDC.clear();
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
+            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
+            return addTraceId(debug, map);
         }
     }
 
@@ -114,32 +109,28 @@ public class DigitalTwinApiController {
             Object result = digitalTwinApiService.invokeModelService(params, abilityCode, twinCode, entityCode, propCode, function);
             log.info("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行完成,[结果={}]", twinCode, propCode, function, traceId, objectMapper.writeValueAsString(result));
 
-            Map<String, Object> resultMap = getResultMap(debug, result);
-            if (resultMap != null) return resultMap;
-
-            return result;
+            return addTraceId(debug, result);
         } catch (Exception e) {
             log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行失败", twinCode, propCode, function, e);
-            MDC.clear();
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 模型服务执行失败，[失败原因=%s]",
+            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 模型服务执行失败，[失败原因=%s]",
                     twinCode, propCode, function, traceId, e.getMessage()))).toMap();
+            return addTraceId(debug, map);
         }
     }
 
-    @Nullable
-    private static Map<String, Object> getResultMap(String debug, Object result) {
+    private static Object addTraceId(String debug, Object result) {
         // 若是调试模式，将traceId返回
         if (null != debug && !debug.isEmpty()) {
-            Map<String, Object> resultMap = new HashMap<>();
-            resultMap.put("result", result);
+            Map<String, Object> resultMap = objectMapper.convertValue(result, new TypeReference<>() {
+            });
             resultMap.put("traceId", MDC.get("traceId"));
             MDC.clear();
             return resultMap;
         }
 
         MDC.clear();
-        return null;
+        return result;
     }
 
     /**
