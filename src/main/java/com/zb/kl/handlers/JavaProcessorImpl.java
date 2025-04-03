@@ -1,6 +1,7 @@
 package com.zb.kl.handlers;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -292,6 +293,9 @@ public final class JavaProcessorImpl implements JavaProcessor {
             return (DataSet) retObj;
         }
         if (retObj instanceof Flux) {
+            return retObj;
+        }
+        if (retObj instanceof ToolResult<?>){
             return retObj;
         }
 
