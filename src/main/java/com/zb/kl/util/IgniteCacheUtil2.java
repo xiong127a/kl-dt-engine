@@ -191,7 +191,7 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
 
     @Override
     public <K, V> void put(String key, Map<K, V> map) {
-        hashMapIgniteCache.putIfAbsent(key, map);
+        hashMapIgniteCache.put(key, map);
     }
 
     @Override

@@ -117,7 +117,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         assert null != entityCode : "Can't found the entity code.";
 
-        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+        String entityDataId = igniteCacheAble.getString(Constant.ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
 
             if (isAddEntityReq) {
