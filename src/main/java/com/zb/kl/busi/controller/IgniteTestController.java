@@ -130,6 +130,13 @@ public class IgniteTestController {
         return Response.success(value);
     }
 
+    @ApiOperation(value = "getHashEntries", notes = "removeCache")
+    @GetMapping(value = "/getHashEntries/{key}")
+    public Response getHashEntries(@PathVariable("key") String key){
+        Map<String, String> hashEntriesResult = igniteCacheAble.getHashEntries(key);
+        return Response.success(hashEntriesResult);
+    }
+
     @ApiOperation(value = "removeHashCache", notes = "removeHashCache")
     @GetMapping(value = "/removeHashCache/{key}/{hashKey}")
     public Response removeHashCache(@PathVariable("key") String key, @PathVariable("hashKey") String hashKey) {
