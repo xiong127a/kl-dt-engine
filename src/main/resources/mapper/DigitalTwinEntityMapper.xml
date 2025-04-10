@@ -29,6 +29,9 @@
         <if test="null != deleteFlag">
             , DELETE_FLAG = #{deleteFlag}
         </if>
+        <if test="null != lineagesPath and '' != lineagesPath">
+            , LINEAGES_PATH = #{lineagesPath}
+        </if>
         where ID = #{id}
     </update>
 
@@ -227,7 +230,7 @@
                 and TWIN_CODE = #{twinEntity.twinCode}
             </if>
             <if test="null != twinEntity.lineagesPath and '' != twinEntity.lineagesPath">
-                and LINEAGES_PATH like concat('%',#{twinEntity.lineagesPath},'%')
+                and LINEAGES_PATH like concat('%/',#{twinEntity.lineagesPath},'/%')
             </if>
             <if test="null != twinEntity.sortField and '' != twinEntity.sortField">
                 order by #{twinEntity.sortField}
