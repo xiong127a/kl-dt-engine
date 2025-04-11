@@ -93,4 +93,6 @@ public interface TwinEntityService {
     Response<Object> removeManageCenterEntity(String abilityCode, String entityId);
 
     void deleteDataTable(String twinCode, String propCodes);
+
+    Boolean doubleNameCheck(String entityName);
 }

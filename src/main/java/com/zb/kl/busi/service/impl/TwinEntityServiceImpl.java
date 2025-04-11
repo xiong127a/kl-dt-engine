@@ -182,6 +182,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             log.info("relationList={}, total={}", relationList.size(), total);
         }
         long totalPage = BigDecimal.valueOf(total).divide(BigDecimal.valueOf(query.getPageSize()), RoundingMode.UP).longValue();
+
+
+
+
+
         return PageInfo.page(relationList, total, totalPage, query.getPageNo(), query.getPageSize());
     }
 
@@ -735,6 +740,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (digitalTwin != null) {
             digitalTwin.deleteDataTable(propCodes);
         }
+    }
+
+    @Override
+    public Boolean doubleNameCheck(String entityName) {
+        return digitalTwinEntityMapper.countByName(entityName) > 0;
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity){
