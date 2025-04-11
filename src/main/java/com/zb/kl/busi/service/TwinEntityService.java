@@ -23,6 +23,8 @@ import java.util.Set;
 public interface TwinEntityService {
     PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery);
 
+    PageInfo<DigitalTwinEntityRelation> getDigitalTwinEntity(TwinEntityQuery twinEntityQuery);
+
     List<DigitalTwinEntity> getDigitalTwinEntityList(TwinEntityQuery twinEntityQuery);
 
     void deleteById(String id);
