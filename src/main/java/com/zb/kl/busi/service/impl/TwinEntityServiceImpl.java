@@ -159,6 +159,29 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return PageInfo.page(twinEntities, total, totalPage, pageNo, pageSize);
     }
 
+    @Override
+    public PageInfo<DigitalTwinEntityRelation> getDigitalTwinEntity(TwinEntityQuery query) {
+        List<String> orgIdList = null;
+        if (StrUtil.isNotEmpty(query.getOrganizationId())) {
+            List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(query.getAbilityCode(), 1, null);
+            // 获取organizationId节点下所有子节点
+            Set<String> idSet = new HashSet<>();
+            buildChileTreeByRelation(query.getOrganizationId(), list, idSet);
+            idSet.add(query.getOrganizationId());
+            orgIdList = new ArrayList<>(idSet);
+        }
+        long total = 0;
+        query.setPageNo((query.getPageNo() - 1) * query.getPageSize());
+
+        List<DigitalTwinEntityRelation> relationList = relationMapper.entityPageList(query, orgIdList);
+        if (!relationList.isEmpty()) {
+            total = relationMapper.entityCountPage(query, orgIdList);
+            log.info("relationList={}, total={}", relationList.size(), total);
+        }
+        long totalPage = BigDecimal.valueOf(total).divide(BigDecimal.valueOf(query.getPageSize()), RoundingMode.UP).longValue();
+        return PageInfo.page(relationList, total, totalPage, query.getPageNo(), query.getPageSize());
+    }
+
     /**
      * 查询实体列表
      * @param twinEntity

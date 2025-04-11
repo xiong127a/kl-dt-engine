@@ -60,6 +60,18 @@ public class TwinEntityController {
     }
 
     @ApiOperation(value = "查询孪生体实体列表", notes = "查询孪生体实体列表")
+    @GetMapping(value = "/getDigitalTwinEntity")
+    public Response<PageInfo<DigitalTwinEntityRelation>> getDigitalTwinEntity(TwinEntityQuery twinEntityQuery) throws JsonProcessingException {
+        log.info("Twin entity getDigitalTwinEntity twinEntityQuery : [{}]", objectMapper.writeValueAsString(twinEntityQuery));
+
+        PageInfo<DigitalTwinEntityRelation> result = entityService.getDigitalTwinEntity(twinEntityQuery);
+
+        log.info("Twin entity findPage result [{}]", objectMapper.writeValueAsString(result));
+
+        return Response.success(result);
+    }
+
+    @ApiOperation(value = "查询孪生体实体列表", notes = "查询孪生体实体列表")
     @GetMapping(value = "/getDigitalTwinEntityList")
     public Response<List<DigitalTwinEntity>> getDigitalTwinEntityList(TwinEntityQuery twinEntityQuery) throws JsonProcessingException {
         log.info("getDigitalTwinEntityList : [{}]", objectMapper.writeValueAsString(twinEntityQuery));

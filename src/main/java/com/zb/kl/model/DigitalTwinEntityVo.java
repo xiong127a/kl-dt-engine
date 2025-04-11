@@ -11,7 +11,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public class DigitalTwinEntityVo extends TwinEntityVo{
-    private String twinId;
-    private String twinCode;
     private String twinName;
 }

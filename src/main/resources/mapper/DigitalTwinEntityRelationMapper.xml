@@ -135,6 +135,47 @@
             and ORGANIZATION_ID = #{organizationId}
         </if>
     </delete>
+
+    <select id="entityPageList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
+        select * from DIGITAL_TWIN_ENTITY_RELATION
+         where ABILITY_CODE = #{twinEntity.abilityCode} and (DELETE_FLAG is null or DELETE_FLAG != 1)
+        <if test="null != orgIdList and orgIdList.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="orgIdList" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
+        <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+            AND ENTITY_TYPE = #{twinEntity.entityType}
+        </if>
+        <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
+            AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.name and '' != twinEntity.name">
+            AND (ENTITY_CODE like concat('%',#{twinEntity.name},'%') or ENTITY_NAME like concat('%',#{twinEntity.name},'%'))
+        </if>
+        ORDER BY UPDATE_TIME DESC  limit #{twinEntity.pageNo}, #{twinEntity.pageSize}
+    </select>
+
+    <select id="entityCountPage" resultType="java.lang.Long">
+        select count(1) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode} and (DELETE_FLAG is null or DELETE_FLAG != 1)
+        <if test="null != orgIdList and orgIdList.size() > 0">
+            AND ORGANIZATION_ID in
+            <foreach collection="orgIdList" separator="," item="organizationId" open="(" close=")">
+                #{organizationId}
+            </foreach>
+        </if>
+        <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+            AND ENTITY_TYPE = #{twinEntity.entityType}
+        </if>
+        <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
+            AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.name and '' != twinEntity.name">
+            AND (ENTITY_CODE like concat('%',#{twinEntity.name},'%') or ENTITY_NAME like concat('%',#{twinEntity.name},'%'))
+        </if>
+    </select>
+
     
     <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
         select DISTINCT(ENTITY_ID), UPDATE_TIME from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode} and (DELETE_FLAG is null or DELETE_FLAG != 1)
@@ -163,7 +204,7 @@
     </select>
 
     <select id="countPage" resultType="java.lang.Long">
-        select count(DISTINCT(ENTITY_ID)) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode}
+        select count(DISTINCT(ENTITY_ID)) from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode} and (DELETE_FLAG is null or DELETE_FLAG != 1)
         <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
             and ENTITY_ID in
             <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
