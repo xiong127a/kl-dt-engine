@@ -335,11 +335,12 @@ public class TwinEntityController {
 
     @ApiOperation(value = "查询实体重名", notes = "查询实体重名")
     @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "entityName", value = "实体名称", dataType = "String", required = true)
+            @ApiImplicitParam(paramType = "query", name = "entityName", value = "实体名称", dataType = "String", required = true),
+            @ApiImplicitParam(paramType = "query", name = "userId", value = "用户id", dataType = "String", required = true)
     })
     @GetMapping(value = "/doubleNameCheck")
-    public Response<Void> doubleNameCheck(String entityName) {
-        if(entityService.doubleNameCheck(entityName)){
+    public Response<Void> doubleNameCheck(String entityName, String userId) {
+        if(entityService.doubleNameCheck(entityName, userId)){
             return Response.failure("实体名称重复");
         }
         return Response.success();

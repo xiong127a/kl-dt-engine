@@ -261,6 +261,10 @@
         select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_NAME = #{entityName}
     </select>
 
+    <select id="countByNameUserId" resultType="java.lang.Long">
+        select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_NAME = #{entityName} and USER_ID = #{userId}
+    </select>
+
     <select id="listTwinEntitiesByTwinCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select * from DIGITAL_TWIN_ENTITY where TWIN_CODE = #{twinCode}
     </select>

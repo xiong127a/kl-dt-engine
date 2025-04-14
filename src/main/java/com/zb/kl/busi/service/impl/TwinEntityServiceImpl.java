@@ -743,8 +743,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     @Override
-    public Boolean doubleNameCheck(String entityName) {
-        return digitalTwinEntityMapper.countByName(entityName) > 0;
+    public Boolean doubleNameCheck(String entityName, String userId) {
+        return digitalTwinEntityMapper.countByNameUserId(entityName, userId) > 0;
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity){
