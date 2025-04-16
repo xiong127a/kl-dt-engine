@@ -258,3 +258,6 @@ zb:
       url: jdbc:ignite:thin://192.168.6.104,192.168.6.87,192.168.6.86/BUILDER
       username:
       password:
+
+job-admin:
+  enable: false

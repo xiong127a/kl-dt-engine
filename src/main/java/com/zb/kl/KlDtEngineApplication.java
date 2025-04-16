@@ -15,9 +15,8 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
  */
 @ComponentScan(basePackages = {
         "com.zb",   // 默认扫描路径
-        "com.xxl"   // 添加需要扫描的包
 })
-@MapperScan(basePackages = {"com.xxl.job.schedule.mapper","com.xxl.job.admin.dao","com.zb.kl.mapper","com.zb.kl.kldtskeleton.mapper"})
+@MapperScan(basePackages = {"com.zb.kl.mapper","com.zb.kl.kldtskeleton.mapper"})
 @SpringBootApplication
 @EnableSwagger2
 @EnableScheduling

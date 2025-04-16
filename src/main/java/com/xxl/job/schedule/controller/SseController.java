@@ -54,7 +54,7 @@ public class SseController {
     });
 
     @GetMapping(value = "/connect3")
-    public SseEmitter connect() {
+    public SseEmitter connect3() {
         SseEmitter emitter = new SseEmitter(300000L); // 30秒超时
         String clientId = UUID.randomUUID().toString();
         System.out.println(" 客户端连接clientId: " + clientId);

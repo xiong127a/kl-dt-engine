@@ -27,6 +27,11 @@
 
 
     <dependencies>
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-job-admin-spring-boot-starter</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
         <!-- 工具类 -->
         <dependency>
             <groupId>com.zb.kl</groupId>
