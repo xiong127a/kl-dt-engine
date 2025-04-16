@@ -151,10 +151,16 @@
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
             AND TWIN_ID = #{twinEntity.twinId}
         </if>
+        <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
+            AND TWIN_CODE = #{twinEntity.twinCode}
+        </if>
         <if test="null != twinEntity.name and '' != twinEntity.name">
             AND (ENTITY_CODE like concat('%',#{twinEntity.name},'%') or ENTITY_NAME like concat('%',#{twinEntity.name},'%'))
         </if>
-        ORDER BY UPDATE_TIME DESC  limit #{twinEntity.pageNo}, #{twinEntity.pageSize}
+        ORDER BY UPDATE_TIME DESC
+        <if test="null != twinEntity.pageNo and null != twinEntity.pageSize and twinEntity.pageSize > 0">
+            limit #{twinEntity.pageNo}, #{twinEntity.pageSize}
+        </if>
     </select>
 
     <select id="entityCountPage" resultType="java.lang.Long">
@@ -170,6 +176,9 @@
         </if>
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
             AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
+            AND TWIN_CODE = #{twinEntity.twinCode}
         </if>
         <if test="null != twinEntity.name and '' != twinEntity.name">
             AND (ENTITY_CODE like concat('%',#{twinEntity.name},'%') or ENTITY_NAME like concat('%',#{twinEntity.name},'%'))
