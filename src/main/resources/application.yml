@@ -50,7 +50,7 @@ mybatis-plus:
     #mybatis resultType equal map void null value
     call-setters-on-nulls: true
     # mapper路径
-    mapper-locations: classpath:**/*.xml
+  mapper-locations: classpath*:/mapper/**/*.xml,classpath*:/mybatis-mapper/**/*.xml
   global-config:
     # 开启/关闭 banner 打印
     banner: false
@@ -83,7 +83,7 @@ common-log:
 server:
   servlet:
     context-path: /kunlun
-  port: 7667
+  port: 7666
 
 
 nebula:

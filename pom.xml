@@ -16,6 +16,7 @@
         <mybatis-plus.version>3.4.2</mybatis-plus.version>
         <ignite.version>2.16.0</ignite.version>
         <h2.version>1.4.197</h2.version>
+        <xxl.version>3.0.0</xxl.version>
     </properties>
 
     <parent>
@@ -26,6 +27,41 @@
 
 
     <dependencies>
+        <!-- 工具类 -->
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>twin-body-common</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- freemarker-starter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-freemarker</artifactId>
+        </dependency>
+
+        <!-- mail-starter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- starter-actuator -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.xuxueli</groupId>
+            <artifactId>xxl-job-core</artifactId>
+            <version>${xxl.version}</version>
+        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>com.xuxueli</groupId>-->
+<!--            <artifactId>xxl-job-admin</artifactId>-->
+<!--            <version>3.0.0</version>-->
+<!--        </dependency>-->
         <!--   达梦     -->
         <dependency>
             <groupId>com.dameng</groupId>
