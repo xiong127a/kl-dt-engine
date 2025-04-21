@@ -14,7 +14,7 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
  * @author lenovo
  */
 @ComponentScan(basePackages = {
-        "com.zb",   // 默认扫描路径
+        "com.zb"   // 默认扫描路径
 })
 @MapperScan(basePackages = {"com.zb.kl.mapper","com.zb.kl.kldtskeleton.mapper"})
 @SpringBootApplication

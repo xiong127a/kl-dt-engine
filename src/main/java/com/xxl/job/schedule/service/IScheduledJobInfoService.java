@@ -81,7 +81,7 @@ public interface IScheduledJobInfoService extends IService<ScheduledJobInfo> {
      * @param id
      * @return
      */
-    public APIResponse<Object> start(int id);
+    public APIResponse<Object> start(String id);
 
     /**
      * stop job
@@ -89,7 +89,7 @@ public interface IScheduledJobInfoService extends IService<ScheduledJobInfo> {
      * @param id
      * @return
      */
-    public APIResponse<Object> stop(int id);
+    public APIResponse<Object> stop(String id);
 
     /**
      * trigger
@@ -100,6 +100,13 @@ public interface IScheduledJobInfoService extends IService<ScheduledJobInfo> {
      * @return
      */
     public APIResponse<Object> trigger(int jobId, String executorParam, String addressList);
+
+    /**
+     * 执行任务
+     * @param id 任务id
+     * @return 响应
+     */
+    APIResponse<Object> executeTask(String id);
 
     /**
      * dashboard info

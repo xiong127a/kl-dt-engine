@@ -5,11 +5,11 @@ import com.alibaba.fastjson.JSONObject;
 import com.xxl.job.admin.core.model.XxlJobInfo;
 import com.xxl.job.core.context.XxlJobHelper;
 import com.xxl.job.core.handler.annotation.XxlJob;
-import com.xxl.job.schedule.controller.SseController;
 import com.xxl.job.schedule.entity.ScheduledJobInfo;
 import com.xxl.job.schedule.service.IScheduledJobInfoService;
 import com.xxl.job.schedule.service.impl.SSEManager;
 import com.xxl.job.schedule.service.impl.XxlJobAgencyService;
+import com.zb.kl.common.APIResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,6 @@ import javax.annotation.Resource;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * XxlJob开发示例（Bean模式）
@@ -59,27 +58,30 @@ public class AgentJob {
         if (scheduledJobInfo == null) {
             return;
         }
+        System.out.println("--- 执行大模型 --- ：" + scheduledJobInfo.getId());
+        APIResponse<Object> response = scheduledJobInfoService.executeTask(scheduledJobInfo.getId());
+        System.out.println("--- 执行大模型完成 --- ：" + JSONObject.toJSONString(response));
 
-        XxlJobInfo jobInfo = xxlJobAgencyService.loadById((int) jobId);
-        if (jobInfo != null) {
-            if (StrUtil.isNotEmpty(jobInfo.getAuthor())) {
-                SseEmitter emitter = sseManager.get(jobInfo.getAuthor());
-                if (emitter != null) {
-                    try {
-                        JSONObject mess = new JSONObject();
-                        mess.put("promt", scheduledJobInfo.getPromt());
-                        mess.put("agentName", scheduledJobInfo.getAgentName());
-                        mess.put("agentId", scheduledJobInfo.getAgentId());
-                        mess.put("time", dateFormat.format(new Date()));
-                        emitter.send(SseEmitter.event()
-                                .name("Message")
-                                .data(mess.toJSONString()));
-                    } catch (IOException e) {
-                        emitter.complete();
-                    }
-                }
-            }
-        }
+//        XxlJobInfo jobInfo = xxlJobAgencyService.loadById((int) jobId);
+//        if (jobInfo != null) {
+//            if (StrUtil.isNotEmpty(jobInfo.getAuthor())) {
+//                SseEmitter emitter = sseManager.get(jobInfo.getAuthor());
+//                if (emitter != null) {
+//                    try {
+//                        JSONObject mess = new JSONObject();
+//                        mess.put("promt", scheduledJobInfo.getPromt());
+//                        mess.put("agentName", scheduledJobInfo.getAgentName());
+//                        mess.put("agentCode", scheduledJobInfo.getAgentCode());
+//                        mess.put("time", dateFormat.format(new Date()));
+//                        emitter.send(SseEmitter.event()
+//                                .name("Message")
+//                                .data(mess.toJSONString()));
+//                    } catch (IOException e) {
+//                        emitter.complete();
+//                    }
+//                }
+//            }
+//        }
 
 //        ConcurrentHashMap<String, SseEmitter> emitters = SseController.emitters;
 //        emitters.forEach((key,  emitter) -> {

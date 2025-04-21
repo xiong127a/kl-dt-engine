@@ -1,6 +1,7 @@
 package com.xxl.job.schedule.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xxl.job.admin.core.model.XxlJobInfo;
 import com.xxl.job.schedule.entity.ScheduledJobInfo;
@@ -13,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import javax.annotation.Resource;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -36,8 +39,8 @@ public class JobInfoServiceImpl implements IJobInfoService {
     @Resource
     private IScheduledJobInfoService scheduledJobInfoService;
 
-    public void connect(String clientId, SseEmitter sseEmitter) {
-        this.disconnect(clientId, sseEmitter);
+    public void connect(String clientId, String sessionId, SseEmitter sseEmitter) {
+        this.disconnect(clientId, sessionId, sseEmitter);
 
         sseManager.add(clientId, sseEmitter);
 
@@ -49,7 +52,7 @@ public class JobInfoServiceImpl implements IJobInfoService {
         }
     }
 
-    public void disconnect(String clientId, SseEmitter sseEmitter) {
+    public void disconnect(String clientId, String sessionId, SseEmitter sseEmitter) {
         sseManager.remove(clientId, sseEmitter);
 
         LambdaQueryWrapper<ScheduledJobInfo> wrapper = new LambdaQueryWrapper<>();

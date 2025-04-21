@@ -1,15 +1,13 @@
 package com.xxl.job.schedule.entity;
 
-import cn.afterturn.easypoi.excel.annotation.Excel;
-import cn.afterturn.easypoi.excel.annotation.ExcelIgnore;
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.xxl.job.schedule.model.TriggerConf;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
-import java.util.*;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -22,7 +20,7 @@ import java.time.LocalDateTime;
  * @since 2025-04-14 11:38:36
  */
 @Data
-@TableName("scheduled_job_info")
+@TableName(value = "scheduled_job_info", autoResultMap = true)
 @ApiModel(value = "定时任务信息对象", description = "定时任务信息对象")
 public class ScheduledJobInfo implements Serializable {
 
@@ -56,57 +54,25 @@ public class ScheduledJobInfo implements Serializable {
      * 智能体id
     */
     
-    @ApiModelProperty("智能体id")
-    @TableField("agent_id")
-    private String agentId;
+    @ApiModelProperty("智能体code")
+    @TableField("agent_code")
+    private String agentCode;
 
     /**
      * 智能体名称
     */
-    
+
     @ApiModelProperty("智能体名称")
     @TableField("agent_name")
     private String agentName;
 
     /**
-     * 触发开始时间
-    */
-    
-    @ApiModelProperty("触发开始时间")
-    @TableField("trigger_begin_time")
-    private LocalDateTime triggerBeginTime;
-
-    /**
-     * 触发结束时间
-    */
-    
-    @ApiModelProperty("触发结束时间")
-    @TableField("trigger_end_time")
-    private LocalDateTime triggerEndTime;
-
-    /**
-     * CRON表达式
-     */
-
-    @ApiModelProperty("Cron 表达式")
-    @TableField("cron")
-    private String cron;
-
-    /**
      * 触发类型（day:日, week:周, month:月, year:年）
     */
     
-    @ApiModelProperty("触发类型（day:日, week:周, month:月, year:年）")
-    @TableField("trigger_type")
-    private String triggerType;
-
-    /**
-     * 触发时间JSON
-    */
-    
-    @ApiModelProperty("触发时间JSON")
-    @TableField("trigger_time_json")
-    private String triggerTimeJson;
+    @ApiModelProperty("触发配置（JSON）")
+    @TableField(value = "trigger_conf", typeHandler = JacksonTypeHandler.class)
+    private TriggerConf triggerConf;
 
     /**
      * 执行状态（1：启动，0：停止）
@@ -114,7 +80,7 @@ public class ScheduledJobInfo implements Serializable {
     
     @ApiModelProperty("执行状态（1：启动，0：停止）")
     @TableField("status")
-    private Boolean status;
+    private Boolean status = false;
 
     /**
      * 创建者id
@@ -148,5 +114,7 @@ public class ScheduledJobInfo implements Serializable {
     @TableField("update_time")
     private LocalDateTime updateTime;
 
-
+    @TableField(exist = false)
+    @ApiModelProperty("执行期限")
+    private String deadlineStatus;
 }

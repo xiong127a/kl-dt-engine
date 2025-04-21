@@ -18,6 +18,9 @@ import com.xxl.job.schedule.vo.ScheduledJobInfoVo;
 import com.xxl.job.schedule.service.IScheduledJobInfoService;
 import com.zb.kl.common.APIResponse;
 import com.zb.kl.common.ResponseCode;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -114,19 +117,30 @@ public class ScheduledJobInfoController {
         return response;
     }
 
-    @RequestMapping("/stop")
+    @ApiOperation(value = "停用",notes = "停用")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query",name = "id",value = "定时任务id",dataType = "String",required = true,example = "10")
+    })
+    @PostMapping("/stop")
     @ResponseBody
-    public APIResponse<Object> pause(@RequestParam("id") int id) {
+    public APIResponse<Object> pause(@RequestParam("id") String id) {
         return scheduledJobInfoService.stop(id);
     }
 
-    @RequestMapping("/start")
+    @ApiOperation(value = "启用",notes = "启用")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query",name = "id",value = "定时任务id",dataType = "String",required = true,example = "10")
+    })
+    @PostMapping("/start")
     @ResponseBody
-    public APIResponse<Object> start(@RequestParam("id") int id) {
+    public APIResponse<Object> start(@RequestParam("id") String id) {
         return scheduledJobInfoService.start(id);
     }
 
-    @RequestMapping("/trigger")
+    @PostMapping("/trigger")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query",name = "id",value = "定时任务id",dataType = "String",required = true,example = "10")
+    })
     @ResponseBody
     public APIResponse<Object> triggerJob(@RequestParam("id") int id,
                                       @RequestParam("executorParam") String executorParam,
@@ -136,7 +150,22 @@ public class ScheduledJobInfoController {
         return scheduledJobInfoService.trigger(id, executorParam, addressList);
     }
 
-    @RequestMapping("/nextTriggerTime")
+//    @Resource
+//    private DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+
+    @ApiOperation(value = "执行一次",notes = "执行一次当前工作任务")
+    @ApiImplicitParams({
+            @ApiImplicitParam(paramType = "query",name = "id",value = "定时任务id",dataType = "String",required = true,example = "909d414d0ed54397801aebb7992f0c90")
+    })
+    @PostMapping("/executeTask")
+    @ResponseBody
+    public APIResponse<Object> executeTask(@RequestParam("id") String id) {
+//        DigitalTwinEntity s = digitalTwinEntityMapper.queryEntityByCode("s");
+        return scheduledJobInfoService.executeTask(id);
+//        return APIResponse.success( digitalTwinEntityMapper.queryEntityByCode(id));
+    }
+
+    @GetMapping("/nextTriggerTime")
     @ResponseBody
     public APIResponse<List<String>> nextTriggerTime(@RequestParam("scheduleType") String scheduleType,
                                                  @RequestParam("scheduleConf") String scheduleConf) {
@@ -164,26 +193,26 @@ public class ScheduledJobInfoController {
 
     }
 
-    @GetMapping(value = "/connect", produces = "text/event-stream")
-    public Flux<String> getRealtimeStockPrices() {
-        Sinks.Many<String> stockPriceSink = Sinks.many().unicast().onBackpressureBuffer();
-//        Sinks.Many<String> stockPriceSink = Sinks.many().replay().latest();
-
-        threadPoolExecutor.submit(() -> {
-            for (int i = 0; i < 5; i++) {
-                stockPriceSink.tryEmitNext("哈哈\\n");
-                try {
-                    Thread.sleep(3000);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-                if (i == 4) {
-                    stockPriceSink.tryEmitComplete();
-                }
-            }
-        });
-
-        return stockPriceSink.asFlux();
-        // 订阅Sink，获取实时数据流
-    }
+//    @GetMapping(value = "/connect", produces = "text/event-stream")
+//    public Flux<String> getRealtimeStockPrices() {
+//        Sinks.Many<String> stockPriceSink = Sinks.many().unicast().onBackpressureBuffer();
+////        Sinks.Many<String> stockPriceSink = Sinks.many().replay().latest();
+//
+//        threadPoolExecutor.submit(() -> {
+//            for (int i = 0; i < 5; i++) {
+//                stockPriceSink.tryEmitNext("哈哈\\n");
+//                try {
+//                    Thread.sleep(3000);
+//                } catch (InterruptedException e) {
+//                    e.printStackTrace();
+//                }
+//                if (i == 4) {
+//                    stockPriceSink.tryEmitComplete();
+//                }
+//            }
+//        });
+//
+//        return stockPriceSink.asFlux();
+//        // 订阅Sink，获取实时数据流
+//    }
 }

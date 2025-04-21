@@ -10,7 +10,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  */
 public interface IJobInfoService {
 
-    void connect(String clientId, SseEmitter sseEmitter);
+    void connect(String clientId, String sessionId, SseEmitter sseEmitter);
 
-    void disconnect(String clientId, SseEmitter sseEmitter);
+    void disconnect(String clientId, String sessionId, SseEmitter sseEmitter);
 }

@@ -28,6 +28,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>com.cronutils</groupId>
+            <artifactId>cron-utils</artifactId>
+            <version>9.2.1</version>
+        </dependency>
+        <dependency>
             <groupId>com.zb.kl</groupId>
             <artifactId>kl-dt-job-admin-spring-boot-starter</artifactId>
             <version>0.0.1-SNAPSHOT</version>

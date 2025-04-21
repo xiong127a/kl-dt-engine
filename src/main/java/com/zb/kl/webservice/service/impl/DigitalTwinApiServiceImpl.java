@@ -1,6 +1,7 @@
 package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import com.baomidou.dynamic.datasource.annotation.DS;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -62,6 +63,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     @Resource
     private IgniteCacheAble igniteCacheAble;
 
+    @DS("igniteBuilder")
     @Override
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
