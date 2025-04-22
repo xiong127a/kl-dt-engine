@@ -104,7 +104,7 @@ xxl:
   job:
     accessToken: default_token
     ### xxl-job, access token
-    timeout: 3
+    timeout: 600
     ### xxl-job, i18n (default is zh_CN, and you can choose "zh_CN", "zh_TC" and "en")
     i18n: zh_CN
     ## xxl-job, triggerpool max size
@@ -118,7 +118,7 @@ xxl:
     admin:
       addresses: http://127.0.0.1:${server.port}${server.servlet.context-path}
       accessToken: default_token
-      timeout: 3
+      timeout: 600
     executor:
       appname: executor-local
       address:
@@ -141,7 +141,7 @@ management:
       enabled: false
 
 logging:
-  config: classpath:logback.xml
+  config: classpath:logback-spring.xml
 
 
 
