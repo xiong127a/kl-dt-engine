@@ -220,6 +220,9 @@
         select * from DIGITAL_TWIN_ENTITY
         <if test="null != twinEntity">
             where 1 = 1
+            <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+                and ENTITY_TYPE = #{twinEntity.entityType}
+            </if>
             <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
                 and ABILITY_CODE = #{twinEntity.abilityCode}
             </if>
@@ -234,6 +237,25 @@
             </if>
             <if test="null != twinEntity.sortField and '' != twinEntity.sortField">
                 order by #{twinEntity.sortField}
+            </if>
+        </if>
+    </select>
+
+    <select id="getEntityTwinCode" resultType="java.lang.String">
+        select DISTINCT TWIN_CODE from DIGITAL_TWIN_ENTITY
+        <if test="null != twinEntity">
+            where 1 = 1
+            <if test="null != twinEntity.abilityCode and '' != twinEntity.abilityCode">
+                and ABILITY_CODE = #{twinEntity.abilityCode}
+            </if>
+            <if test="null != twinEntity.entityType and '' != twinEntity.entityType">
+                and ENTITY_TYPE = #{twinEntity.entityType}
+            </if>
+            <if test="null != twinEntity.organizationCode and '' != twinEntity.organizationCode">
+                and ORGANIZATION_CODE = #{twinEntity.organizationCode}
+            </if>
+            <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
+                and TWIN_CODE = #{twinEntity.twinCode}
             </if>
         </if>
     </select>
