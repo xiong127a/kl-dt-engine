@@ -4,6 +4,7 @@ import com.zb.kl.busi.service.LLMChatService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.model.LLMConfigurationVo;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
@@ -67,5 +68,14 @@ public class LLMChatController {
         log.info("通过sessionid查询大模型会话历史数据结果{}", result);
 
         return Response.success(result);
+    }
+
+    @ApiOperation(value = "更新LLM配置", notes = "更新LLM配置")
+    @PostMapping(value = "/updateLLMConfiguration")
+    public Response<Object> updateLLMConfiguration(@RequestBody LLMConfigurationVo vo){
+        if(llmChatService.updateLLMConfiguration(vo)){
+            return Response.success();
+        }
+        return Response.failure();
     }
 }
