@@ -97,7 +97,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
+        if(pageSize > 500){
+            throw new CommonException("查询条数不能大于500");
+        }
         long total = 0;
+        List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
         List<DigitalTwinEntity> twinEntities = new ArrayList<>();
 
         List<String> idList = null;
@@ -122,16 +126,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 idSet.add(twinEntityQuery.getOrganizationId());
                 twinEntity.setOrgIds(new ArrayList<>(idSet));
             }
-            List<DigitalTwinEntityRelation> relationList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
-            if(!relationList.isEmpty()){
+            relationEntityList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
+            if(!relationEntityList.isEmpty()){
                 total = relationMapper.countPage(twinEntity);
-                List<String> entityIdList = relationList.stream().map(DigitalTwinEntityRelation::getEntityId).toList();
-                twinEntities = digitalTwinEntityMapper.entityByIdList(entityIdList, twinEntityQuery.getUserId());
             }
         }
-        for (DigitalTwinEntity entity : twinEntities) {
+        for (DigitalTwinEntityRelation relation : relationEntityList) {
+            DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.selectById(relation.getEntityId());
+            digitalTwinEntity.setId(relation.getEntityId());
             // 获取组织名称
-            List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByAbilityCodeAndEntityId(twinEntityQuery.getAbilityCode(), 2, entity.getId());
+            List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByAbilityCodeAndEntityId(twinEntityQuery.getAbilityCode(), 2, digitalTwinEntity.getId());
             if(CollUtil.isNotEmpty(relationList)){
                 Set<String> orgIds = relationList.stream().map(DigitalTwinEntityRelation::getOrganizationId).collect(Collectors.toSet());
                 List<String> orgNames = new ArrayList<>(orgIds.size());
@@ -141,21 +145,21 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                         orgNames.add(organization.getEntityName());
                     }
                 }
-                entity.setOrgNames(orgNames);
+                digitalTwinEntity.setOrgNames(orgNames);
             }
             // 是否为管理中心添加
-            entity.setManageCenterFlag(entity.getEntityType() == 3 ? 1 : 0);
+            digitalTwinEntity.setManageCenterFlag(digitalTwinEntity.getEntityType());
             // 获取别名
-            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(entity.getId());
+            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(digitalTwinEntity.getId());
             if(CollUtil.isNotEmpty(list)){
                 List<Alias> aliasList = new ArrayList<>();
                 for(DigitalTwinEntityAlias alias: list){
                     aliasList.add(new Alias(alias.getId(), alias.getAlias()));
                 }
-                entity.setAliasList(aliasList);
+                digitalTwinEntity.setAliasList(aliasList);
             }
             // 设置图片地址
-            setImageUrl(entity);
+            setImageUrl(digitalTwinEntity);
         }
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
