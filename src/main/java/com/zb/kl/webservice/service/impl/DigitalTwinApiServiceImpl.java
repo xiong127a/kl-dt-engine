@@ -1,6 +1,7 @@
 package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import com.baomidou.dynamic.datasource.annotation.DS;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -32,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 
 import javax.annotation.Resource;
@@ -49,6 +51,8 @@ import java.util.Map;
 
 @Slf4j
 @Service
+@Transactional
+@DS("igniteBuilder")
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final List<String> ADD_TWIN_ENTITY_SERVICES = List.of("addTwinEntity", "addOrganizationEntity");
     private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";
@@ -62,6 +66,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     @Resource
     private IgniteCacheAble igniteCacheAble;
 
+    @DS("igniteBuilder")
     @Override
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
