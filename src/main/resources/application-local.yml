@@ -1,27 +1,42 @@
 spring:
   datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      auto-commit: true
+      idle-timeout: 30000
+      pool-name: HikariCP
+      max-lifetime: 900000
+      connection-timeout: 10000
+      connection-test-query: SELECT 1
+      validation-timeout: 1000
     dynamic: # 多数据源配置
+      primary: xxl
       datasource:
+        # SQLite配置
+        xxl:
+          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
+          driver-class-name: org.sqlite.JDBC
+          username:
+          password:
         master:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: kunlun
           password: Jd2019
-        xxl:
+        schedule:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_scheduler?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: kunlun
           password: Jd2019
         igniteBuilder:
-          #url: jdbc:ignite:thin://127.0.0.1/BUILDER
           url: jdbc:ignite:thin://192.168.6.104/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
           #懒加载,ignite需要先启动
           lazy: true
-
-      primary: xxl
 
   kafka:
     bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
@@ -40,29 +55,6 @@ spring:
       max-poll-records: 500
     listener:
       type: batch
-
-
-  #        master:
-  #          url: jdbc:mysql://10.10.97.67:4000/runmonitor_data?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
-  #          driver-class-name: com.mysql.cj.jdbc.Driver
-  #          username: root
-  #          password: Jd2022@597
-  #        dcdgdatainstance: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
-  #          url: jdbc:mysql://10.10.97.67:4000/dcdgdatainstance?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
-  #          driver-class-name: com.mysql.cj.jdbc.Driver
-  #          username: root
-  #          password: Jd2022@597
-  #  redis:
-  #    cluster:
-  #      nodes: 10.10.97.66:6379,10.10.97.66:6380,10.10.97.66:6381
-  #    jedis:
-  #      pool:
-  #        enabled: true
-  #        max-active: 100
-  #        max-idle: 20
-  #        min-idle: 5
-  #    password: Gh@5792022
-  #    timeout: 1000
 
   redis:
     cluster:
@@ -162,8 +154,7 @@ management:
       enabled: false
 
 logging:
-  config: classpath:logback.xml
-
+  config: classpath:logback-spring.xml
 
 #swagger 开关（生产系统请关闭）
 swagger-show: true
@@ -238,7 +229,6 @@ persistence:
 nebula:
   userName: root
   password: nebula
-  #hostAddresses[0]: 192.168.1.88:9669
   hostAddresses: 192.168.1.88:9669,192.168.1.89:9669,192.168.1.90:9669
   minConnsSize: 5
   maxConnSize: 10
