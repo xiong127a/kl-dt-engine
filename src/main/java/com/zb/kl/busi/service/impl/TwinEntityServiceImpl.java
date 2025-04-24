@@ -97,6 +97,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
+        if(pageSize > 500){
+            throw new CommonException("查询条数不能大于500");
+        }
         long total = 0;
         List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
         List<DigitalTwinEntity> twinEntities = new ArrayList<>();
