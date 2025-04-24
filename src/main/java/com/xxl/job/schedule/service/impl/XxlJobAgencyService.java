@@ -1,5 +1,6 @@
 package com.xxl.job.schedule.service.impl;
 
+import com.baomidou.dynamic.datasource.annotation.DS;
 import com.xxl.job.admin.core.model.XxlJobInfo;
 import com.xxl.job.admin.core.model.XxlJobUser;
 import com.xxl.job.admin.dao.XxlJobUserDao;
@@ -11,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
@@ -26,7 +28,8 @@ import java.util.Map;
  */
 @Slf4j
 @Service
-@Transactional
+@DS("xxl")
+@Transactional(propagation = Propagation.REQUIRES_NEW)
 public class XxlJobAgencyService {
 
     @Value("${xxl.scheduled.used.account}")

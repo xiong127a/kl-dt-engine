@@ -13,7 +13,7 @@ import com.xxl.job.schedule.entity.ScheduledJobInfo;
  * @author qianyue
  * @since 2025-04-14 11:38:36
  */
-@DS("xxl")
+@DS("schedule")
 public interface ScheduledJobInfoMapper extends BaseMapper<ScheduledJobInfo>{
 
 }

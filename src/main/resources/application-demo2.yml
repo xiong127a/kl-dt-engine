@@ -1,13 +1,31 @@
 spring:
   datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      auto-commit: true
+      idle-timeout: 30000
+      pool-name: HikariCP
+      max-lifetime: 900000
+      connection-timeout: 10000
+      connection-test-query: SELECT 1
+      validation-timeout: 1000
     dynamic: # 多数据源配置
+      primary: xxl
       datasource:
-        master:
+        # SQLite配置
+        xxl:
+          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
+          driver-class-name: org.sqlite.JDBC
+          username:
+          password:
+        master2:
           url: jdbc:mysql://192.168.7.69:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: root
           password: Jd2019@123
-        xxl:
+        schedule:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_scheduler?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: kunlun
@@ -19,8 +37,6 @@ spring:
           password:
           #懒加载,ignite需要先启动
           lazy: true
-
-      primary: xxl
 
   kafka:
     bootstrap-servers: 192.168.7.71:9092
@@ -128,7 +144,7 @@ xxl:
       logretentiondays: 30
   scheduled:
     used:
-      group: 5
+      group: 2
       account: admin
       executorHandler: agentJobHandler
 

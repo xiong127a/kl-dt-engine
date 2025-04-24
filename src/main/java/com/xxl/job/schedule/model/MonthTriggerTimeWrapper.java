@@ -15,6 +15,7 @@ import java.util.List;
 @Getter
 public class MonthTriggerTimeWrapper {
 
+    private boolean isSpecial;
     private List<MonthTriggerTime> monthTimes;
     private boolean isFirstWorkDay;
     private BaseTriggerTime firstWorkDayTime;

@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 
 import javax.annotation.Resource;
@@ -50,6 +51,8 @@ import java.util.Map;
 
 @Slf4j
 @Service
+@Transactional
+@DS("igniteBuilder")
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final List<String> ADD_TWIN_ENTITY_SERVICES = List.of("addTwinEntity", "addOrganizationEntity");
     private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";

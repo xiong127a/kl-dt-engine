@@ -1,15 +1,20 @@
 package com.xxl.job.executor.service.jobhandler;
 
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.xxl.job.admin.core.model.XxlJobInfo;
 import com.xxl.job.core.context.XxlJobHelper;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import com.xxl.job.schedule.entity.ScheduledJobInfo;
+import com.xxl.job.schedule.model.TriggerConf;
 import com.xxl.job.schedule.service.IScheduledJobInfoService;
 import com.xxl.job.schedule.service.impl.SSEManager;
 import com.xxl.job.schedule.service.impl.XxlJobAgencyService;
 import com.zb.kl.common.APIResponse;
+import com.zb.kl.common.ResponseCode;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -31,6 +36,7 @@ import java.util.Date;
  *
  * @author xuxueli 2019-12-11 21:52:51
  */
+@Slf4j
 @Component
 public class AgentJob {
 
@@ -49,6 +55,8 @@ public class AgentJob {
     @XxlJob("agentJobHandler")
     public void agentJobHandler() throws Exception {
         XxlJobHelper.log("执行器 [agentJobHandler] 开始执行...");
+        log.info("---------------执行器 [agentJobHandler] 开始执行...");
+        log.info("-------------------------------------------------");
         String jobParam = XxlJobHelper.getJobParam();
         long jobId = XxlJobHelper.getJobId();
         System.out.println("~~~任务被执行~~~ " + dateFormat.format(new Date()));
@@ -58,9 +66,34 @@ public class AgentJob {
         if (scheduledJobInfo == null) {
             return;
         }
+
+        TriggerConf triggerConf = scheduledJobInfo.getTriggerConf();
+        if (triggerConf == null) {
+            log.info("触发配置错误！");
+            return;
+        }
+        String beginTime = triggerConf.getBeginTime();
+        String endTime = triggerConf.getEndTime();
+        if (StrUtil.isEmpty(beginTime) || StrUtil.isEmpty(endTime)) {
+            log.info("触发配置时间错误！");
+            String s = """
+                    {
+                        week: 'Sat',
+                        time: '23:23:24'
+                    }
+                    """;
+            return;
+        }
+        if (DateUtil.parse(beginTime).isAfter(new Date()) || DateUtil.parse(endTime).isBefore(new Date())) {
+            log.info("不予执行，未达到执行期限！");
+            return;
+        }
+
         System.out.println("--- 执行大模型 --- ：" + scheduledJobInfo.getId());
-        APIResponse<Object> response = scheduledJobInfoService.executeTask(scheduledJobInfo.getId());
-        System.out.println("--- 执行大模型完成 --- ：" + JSONObject.toJSONString(response));
+        ThreadUtil.execute(() -> {
+            APIResponse<Object> response = scheduledJobInfoService.executeTask(scheduledJobInfo.getId());
+            System.out.println("--- 执行大模型完成 --- ：" + JSONObject.toJSONString(response));
+        });
 
 //        XxlJobInfo jobInfo = xxlJobAgencyService.loadById((int) jobId);
 //        if (jobInfo != null) {
