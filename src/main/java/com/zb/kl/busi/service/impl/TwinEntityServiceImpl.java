@@ -133,6 +133,10 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         for (DigitalTwinEntityRelation relation : relationEntityList) {
             DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.selectById(relation.getEntityId());
+            if(digitalTwinEntity == null){
+                log.error("实体id:{}不存在", relation.getEntityId());
+                continue;
+            }
             digitalTwinEntity.setId(relation.getEntityId());
             // 获取组织名称
             List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByAbilityCodeAndEntityId(twinEntityQuery.getAbilityCode(), 2, digitalTwinEntity.getId());
@@ -222,6 +226,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             String twinCode = twinEntity.getTwinCode();
             String entityCode = twinEntity.getEntityCode();
 
+            if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
+                relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
+            }
+            aliasMapper.deleteByEntityId(twinEntity.getId());
+
             digitalTwinEntityMapper.deleteById(id);
 
             deleteOther(twinCode, entityCode, twinEntity, abilityCode, organizationId);
@@ -248,11 +257,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 .twinCode(twinEntity.getEntityCode())
                 .build());
 
-        if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
-            relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
-        }
-        aliasMapper.deleteByEntityId(twinEntity.getId());
-
         DigitalEntitiesManager.getInstance().remove(entityCode);
     }
 
@@ -272,6 +276,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         String entityCode = twinEntity.getEntityCode();
         twinEntity.setDeleteFlag(1);
         digitalTwinEntityMapper.update(twinEntity);
+
+        if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
+            relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
+        }
+        aliasMapper.deleteByEntityId(twinEntity.getId());
 
         deleteOther(twinCode, entityCode, twinEntity, abilityCode, organizationId);
     }
