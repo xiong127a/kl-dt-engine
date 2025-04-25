@@ -6,6 +6,7 @@ import com.zb.kl.exception.CommonException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.datasource.init.ScriptException;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ import java.sql.SQLException;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(prefix = "job-admin", name = "enable", matchIfMissing = false)
 @AutoConfigureAfter(DataSource.class)
 public class SQLiteInitConfig {
 
