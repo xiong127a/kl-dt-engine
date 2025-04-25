@@ -160,6 +160,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
             // 设置图片地址
             setImageUrl(digitalTwinEntity);
+            twinEntities.add(digitalTwinEntity);
         }
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
