@@ -250,9 +250,6 @@ public class TwinEntityController {
         if (entityAlias == null) {
             return Response.failure(COMMON_FAILED, "saveEntityAlias 参数为null");
         }
-        if (CollUtil.isEmpty(entityAlias.getAlias())) {
-            return Response.failure(COMMON_FAILED, "saveEntityAlias 别名 参数为null");
-        }
         Set<String> aliasSet = entityService.saveEntityAlias(entityAlias);
         String aliasStr = "";
         if (!aliasSet.isEmpty()) {
