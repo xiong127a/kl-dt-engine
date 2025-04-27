@@ -134,6 +134,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         for (DigitalTwinEntityRelation relation : relationEntityList) {
             DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.selectById(relation.getEntityId());
             if(digitalTwinEntity == null){
+                // 删除垃圾数据
+                relationMapper.deleteEntityRelation(relation.getEntityCode(), relation.getAbilityCode(), null);
+                aliasMapper.deleteByEntityId(twinEntity.getId());
                 log.error("实体id:{}不存在", relation.getEntityId());
                 continue;
             }
@@ -222,18 +225,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
 
             String abilityCode = twinEntity.getAbilityCode();
-            String organizationId = twinEntity.getOrganizationId();
             String twinCode = twinEntity.getTwinCode();
             String entityCode = twinEntity.getEntityCode();
 
-            if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
-                relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
-            }
+            relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
             aliasMapper.deleteByEntityId(twinEntity.getId());
 
             digitalTwinEntityMapper.deleteById(id);
 
-            deleteOther(twinCode, entityCode, twinEntity, abilityCode, organizationId);
+            deleteOther(twinCode, entityCode, twinEntity, abilityCode);
         } catch (Exception e) {
             log.error("Delete twin entity error.", e);
 
@@ -241,7 +241,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
     }
 
-    private void deleteOther(String twinCode, String entityCode, DigitalTwinEntity twinEntity, String abilityCode, String organizationId) {
+    private void deleteOther(String twinCode, String entityCode, DigitalTwinEntity twinEntity, String abilityCode) {
         // 删除实体事件
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (digitalTwin != null) {
@@ -271,18 +271,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
 
         String abilityCode = twinEntity.getAbilityCode();
-        String organizationId = twinEntity.getOrganizationId();
         String twinCode = twinEntity.getTwinCode();
         String entityCode = twinEntity.getEntityCode();
         twinEntity.setDeleteFlag(1);
         digitalTwinEntityMapper.update(twinEntity);
 
-        if (StrUtil.isNotEmpty(abilityCode) && StrUtil.isNotEmpty(organizationId)) {
-            relationMapper.deleteEntityRelation(entityCode, abilityCode, organizationId);
-        }
+        relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
         aliasMapper.deleteByEntityId(twinEntity.getId());
 
-        deleteOther(twinCode, entityCode, twinEntity, abilityCode, organizationId);
+        deleteOther(twinCode, entityCode, twinEntity, abilityCode);
     }
 
     public void deleteEntityCache(DigitalTwinEntity twinEntity) {
