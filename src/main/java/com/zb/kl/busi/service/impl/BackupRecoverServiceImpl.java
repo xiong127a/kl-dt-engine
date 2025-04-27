@@ -315,7 +315,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
         ignite.destroyCache("redisCache");
-
         //销毁表
         if (null != cacheNames && !cacheNames.isEmpty()) {
 
@@ -331,7 +330,14 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
                 ignite.destroyCache("SQL_BUILDER_" + tableName.toUpperCase(Locale.ROOT));
             }
         }
-        List<DynamicCreationTableInfo> dynamicCreationTableInfos = dynamicCreationTableInfoMapper.selectList(Wrappers.lambdaQuery(DynamicCreationTableInfo.class));
+        List<DynamicCreationTableInfo> dynamicCreationTableInfos;
+        try {
+            dynamicCreationTableInfos = dynamicCreationTableInfoMapper.selectList(Wrappers.lambdaQuery(DynamicCreationTableInfo.class));
+        }catch (Exception e){
+            log.error("找不到数据表，ignite db目录是新建的，不用再销毁动态创建的表",e);
+            return;
+        }
+
         if (!dynamicCreationTableInfos.isEmpty()) {
 
             for (DynamicCreationTableInfo dynamicCreationTableInfo : dynamicCreationTableInfos) {
