@@ -187,7 +187,7 @@
 
     
     <select id="page" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
-        select DISTINCT(ENTITY_ID), UPDATE_TIME from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode} and (DELETE_FLAG is null or DELETE_FLAG != 1)
+        select * from DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{twinEntity.abilityCode} and (DELETE_FLAG is null or DELETE_FLAG != 1)
         <if test="null != twinEntity.idList and twinEntity.idList.size() > 0">
             and ENTITY_ID in
             <foreach collection="twinEntity.idList" separator="," item="entityId" open="(" close=")">
