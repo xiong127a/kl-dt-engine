@@ -4,7 +4,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.NetUtil;
@@ -52,7 +51,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
     protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         RemoteDigitalTwin remoteDigitalTwin = (RemoteDigitalTwin) serviceProvider;
 
-        Map<String, Object> requestParams = Maps.newHashMap();
+        JSONObject requestParams = new JSONObject();
 
         for (Map.Entry<String, IBasicType> entry : params.entrySet()) {
             requestParams.put(entry.getKey(), entry.getValue() != null ? entry.getValue().getValue() : null);
@@ -71,7 +70,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         }
 
         String url = hostAddress + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
-        String content = objectMapper.writeValueAsString(requestParams);
+        String content = requestParams.toString();
 
         log.warn("Prepared remote invoke service, data url [{}] content [{}]", url, content);
 
