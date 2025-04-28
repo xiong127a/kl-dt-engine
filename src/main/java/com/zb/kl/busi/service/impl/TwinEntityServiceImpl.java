@@ -155,6 +155,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 }
                 digitalTwinEntity.setAliasList(aliasList);
             }
+            twinEntities.add(digitalTwinEntity);
         }
         long totalPage = BigDecimal.valueOf(total).divide(BigDecimal.valueOf(pageSize), RoundingMode.UP).longValue();
 
