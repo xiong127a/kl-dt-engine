@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.cron.CronUtil;
 import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
@@ -305,6 +306,7 @@ public class ScheduledJobInfoServiceImpl extends ServiceImpl<ScheduledJobInfoMap
                     Cron cron = CronBuilder.cron(cronDef)
                             .withYear(always())   // 每年
                             .withMonth(always())  // 每月
+                            .withDoM(questionMark())
                             .withDoW(on(week.getValue()))
                             .withHour(on(hour))
                             .withMinute(on(minute))
@@ -435,10 +437,55 @@ public class ScheduledJobInfoServiceImpl extends ServiceImpl<ScheduledJobInfoMap
 //        System.out.println(beginTime.getMinute());
 //        System.out.println(beginTime.getSecond());
 
-        String json = "{beginTime:'2025-04-24 15:12:13',endTime:'2025-04-29 15:12:13',triggerType:'SPECIAL',dayTimes:[{time:'00:00:00'}],weekTimes:[{week:'Fri',time:'22:23:24'},{week:'Sat',time:'23:23:24'}],monthTimeWrapper:{firstWorkDay:true,firstWorkDayTime:{'time':'10:11:10'},lastDay:true,lastDayTime:{time:'11:00:00'},lastWorkDay:true,lastWorkDayTime:{time:'12:00:00'},special:true,monthTimes:[{day:5,time:'13:13:00'},{day:6,time:'14:14:00'}]},specialTimes:[{datetime:'2025-04-29 15:12:13'},{datetime:'2025-04-29 17:17:17'}]}";
+        String json = """
+                 {
+                    "triggerType": "WEEK",
+                    "dayTimes": [
+                      {
+                        "time": "10:35:00"
+                      }
+                    ],
+                    "weekTimes": [
+                      {
+                        "time": "16:03:00",
+                        "week": "Mon"
+                      }
+                    ],
+                    "monthTimeWrapper": {
+                      "monthTimes": [
+                        {
+                          "time": "00:00:00",
+                          "day": 1
+                        }
+                      ],
+                      "firstWorkDayTime": {
+                        "time": "00:00:00"
+                      },
+                      "lastWorkDayTime": {
+                        "time": "00:00:00"
+                      },
+                      "lastDayTime": {
+                        "time": "00:00:00"
+                      },
+                      "special": false,
+                      "lastWorkDay": false,
+                      "lastDay": false,
+                      "firstWorkDay": false
+                    },
+                    "specialTimes": [
+                      {}
+                    ],
+                    "beginTime": "2025-04-28",
+                    "endTime": "2025-05-31"
+                  }
+                """;
         TriggerConf triggerConf = JSON.parseObject(json, TriggerConf.class);
-        List<String> cron = new ScheduledJobInfoServiceImpl().toCron(triggerConf);
-        System.out.println(cron);
+        List<String> crons = new ScheduledJobInfoServiceImpl().toCron(triggerConf);
+        for (String cron : crons) {
+            System.out.println(cron);
+
+        }
+        System.out.println(crons);
     }
 
     public boolean check(ScheduledJobInfo scheduledJobInfo) {
