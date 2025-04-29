@@ -33,7 +33,7 @@
     </select>
     
     <select id="getListByAliasName" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias">
-        select * from DIGITAL_TWIN_ENTITY_ALIAS where ALIAS like concat('%',#{queryParam},'%')
+        select * from DIGITAL_TWIN_ENTITY_ALIAS where UPPER (ALIAS) like UPPER(concat('%',#{queryParam},'%'))
     </select>
 
     <select id="listByCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias">
