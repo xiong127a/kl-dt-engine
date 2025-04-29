@@ -1,5 +1,6 @@
 package com.zb.kl;
 
+import com.zb.kl.busi.controller.ExplorationWorkController;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import org.mybatis.spring.annotation.MapperScan;
@@ -28,6 +29,8 @@ public class KlDtEngineApplication {
         EventRouter.getInstance().initialize();
         /*TODO：Need revmove when refactor*/
         ResourceManager.getInstance().initializeAllEntities();
+
+        ExplorationWorkController.workState = true;
         System.out.println("KlDtEngineApplication启动成功！");
     }
 
