@@ -155,7 +155,7 @@
             AND TWIN_CODE = #{twinEntity.twinCode}
         </if>
         <if test="null != twinEntity.name and '' != twinEntity.name">
-            AND (ENTITY_CODE like concat('%',#{twinEntity.name},'%') or ENTITY_NAME like concat('%',#{twinEntity.name},'%'))
+            AND (ENTITY_CODE like UPPER(concat('%',#{twinEntity.name},'%')) or ENTITY_NAME like UPPER(concat('%',#{twinEntity.name},'%')))
         </if>
         ORDER BY UPDATE_TIME DESC
         <if test="null != twinEntity.pageNo and null != twinEntity.pageSize and twinEntity.pageSize > 0">
@@ -181,7 +181,7 @@
             AND TWIN_CODE = #{twinEntity.twinCode}
         </if>
         <if test="null != twinEntity.name and '' != twinEntity.name">
-            AND (ENTITY_CODE like concat('%',#{twinEntity.name},'%') or ENTITY_NAME like concat('%',#{twinEntity.name},'%'))
+            AND (ENTITY_CODE like UPPER(concat('%',#{twinEntity.name},'%')) or ENTITY_NAME like UPPER(concat('%',#{twinEntity.name},'%')))
         </if>
     </select>
 
