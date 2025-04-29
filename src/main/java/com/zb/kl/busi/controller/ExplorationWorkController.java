@@ -1,5 +1,6 @@
 package com.zb.kl.busi.controller;
 
+import com.zb.kl.kldtcommons.utils.response.Response;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -15,7 +16,7 @@ public class ExplorationWorkController {
     public static boolean workState = false;
 
     @RequestMapping("/getExplorationWork")
-    public boolean getExplorationWork(){
-        return workState;
+    public Response<Boolean> getExplorationWork() {
+        return Response.success(workState);
     }
 }
