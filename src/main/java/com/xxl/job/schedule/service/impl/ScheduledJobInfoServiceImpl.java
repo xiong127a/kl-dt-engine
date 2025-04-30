@@ -307,7 +307,7 @@ public class ScheduledJobInfoServiceImpl extends ServiceImpl<ScheduledJobInfoMap
                             .withYear(always())   // 每年
                             .withMonth(always())  // 每月
                             .withDoM(questionMark())
-                            .withDoW(on(week.getValue()))
+                            .withDoW(on(week.getValue() + 1))
                             .withHour(on(hour))
                             .withMinute(on(minute))
                             .withSecond(on(second))
