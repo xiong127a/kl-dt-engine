@@ -1,8 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema; // 确保导入正确的包
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,17 +10,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("根据tag标签查询点入参实体")
+@Schema(title = "根据tag标签查询点入参实体") // 替换 @ApiModel 为 @Schema
 public class GraphVertexTatsQuery extends PageBeanDto {
 
-    @ApiModelProperty(value = "空间名称", example = "flceshi", required = true)
+    @Schema(description = "空间名称", example = "flceshi", required = true)
     private String space;
 
-    //@ApiModelProperty(value = "标签集合", required = false)
-    //private List<String> tagList;
-    @ApiModelProperty(value = "标签", required = false)
+    @Schema(description = "标签", required = false)
     private String tag;
 
-    @ApiModelProperty(value = "点id", required = false)
+    @Schema(description = "点id", required = false)
     private Object pointKey;
 }

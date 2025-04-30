@@ -2,42 +2,30 @@ package com.zb.kl.common;
 
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-@ApiModel(value = "分页参数统一定义", description = "分页参数统一定义")
+@Schema(title = "分页参数统一定义", description = "分页参数统一定义")
 public class RequestPage<T> {
 
-
-    @ApiModelProperty(
-            value = "每页多少条",
-            example = "20",
-            dataType = "java.lang.Integer"
-    )
+    @Schema(description = "每页多少条", example = "20")
     protected Integer pageSize = 20;
-    @ApiModelProperty(
-            value = "当前页",
-            example = "1",
-            dataType = "java.lang.Integer"
-    )
+
+    @Schema(description = "当前页", example = "1")
     protected Integer pageNum = 1;
-    @ApiModelProperty("查询参数")
+
+    @Schema(description = "查询参数")
     private T param;
-    @ApiModelProperty("模糊查询")
+
+    @Schema(description = "模糊查询")
     private String keyword = "";
 
-    @ApiModelProperty(
-            value = "是否分页",
-            example = "true"
-    )
-
+    @Schema(description = "是否分页", example = "true")
     public Integer getPageSize() {
         if (this.pageSize == null) {
             this.pageSize = 20;
         }
-
         return this.pageSize;
     }
 
@@ -45,10 +33,8 @@ public class RequestPage<T> {
         if (this.pageNum == null || this.pageNum < 1) {
             this.pageNum = 1;
         }
-
         return this.pageNum;
     }
-
 
     public void setKeyword(String keyword) {
         if (null == keyword || "".equals(keyword)) {
@@ -58,7 +44,6 @@ public class RequestPage<T> {
         }
     }
 
-
     public Page<Object> startPage() {
         return PageHelper.startPage(this.getPageNum(), this.getPageSize());
     }
@@ -67,4 +52,3 @@ public class RequestPage<T> {
         return PageHelper.startPage(pageNum, pageSize);
     }
 }
-

@@ -4,8 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.xxl.job.schedule.model.TriggerConf;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -21,7 +20,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "scheduled_job_info", autoResultMap = true)
-@ApiModel(value = "定时任务信息对象", description = "定时任务信息对象")
+@Schema(title = "定时任务信息对象", description = "定时任务信息对象")
 public class ScheduledJobInfo implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -30,7 +29,7 @@ public class ScheduledJobInfo implements Serializable {
      * 主键id
     */
     
-    @ApiModelProperty("主键id")
+    @Schema(description = "主键id")
     @TableField("id")
     private String id;
 
@@ -38,7 +37,7 @@ public class ScheduledJobInfo implements Serializable {
      * 工作名称
     */
     
-    @ApiModelProperty("工作名称")
+    @Schema(description = "工作名称")
     @TableField("name")
     private String name;
 
@@ -46,7 +45,7 @@ public class ScheduledJobInfo implements Serializable {
      * 提示词
     */
     
-    @ApiModelProperty("提示词")
+    @Schema(description = "提示词")
     @TableField("promt")
     private String promt;
 
@@ -54,7 +53,7 @@ public class ScheduledJobInfo implements Serializable {
      * 智能体id
     */
     
-    @ApiModelProperty("智能体code")
+    @Schema(description = "智能体code")
     @TableField("agent_code")
     private String agentCode;
 
@@ -62,7 +61,7 @@ public class ScheduledJobInfo implements Serializable {
      * 智能体名称
     */
 
-    @ApiModelProperty("智能体名称")
+    @Schema(description = "智能体名称")
     @TableField("agent_name")
     private String agentName;
 
@@ -70,7 +69,7 @@ public class ScheduledJobInfo implements Serializable {
      * 触发类型（day:日, week:周, month:月, year:年）
     */
     
-    @ApiModelProperty("触发配置（JSON）")
+    @Schema(description = "触发配置（JSON）")
     @TableField(value = "trigger_conf", typeHandler = JacksonTypeHandler.class)
     private TriggerConf triggerConf;
 
@@ -78,7 +77,7 @@ public class ScheduledJobInfo implements Serializable {
      * 执行状态（1：启动，0：停止）
     */
     
-    @ApiModelProperty("执行状态（1：启动，0：停止）")
+    @Schema(description = "执行状态（1：启动，0：停止）")
     @TableField("status")
     private Boolean status = false;
 
@@ -86,7 +85,7 @@ public class ScheduledJobInfo implements Serializable {
      * 创建者id
     */
     
-    @ApiModelProperty("创建者id")
+    @Schema(description = "创建者id")
     @TableField("creator_id")
     private String creatorId;
 
@@ -94,7 +93,7 @@ public class ScheduledJobInfo implements Serializable {
      * 更新者id
     */
     
-    @ApiModelProperty("更新者id")
+    @Schema(description = "更新者id")
     @TableField("updater_id")
     private String updaterId;
 
@@ -102,7 +101,7 @@ public class ScheduledJobInfo implements Serializable {
      * 创建时间
     */
     
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField("create_time")
     private LocalDateTime createTime;
 
@@ -110,11 +109,11 @@ public class ScheduledJobInfo implements Serializable {
      * 更新时间
     */
     
-    @ApiModelProperty("更新时间")
+    @Schema(description = "更新时间")
     @TableField("update_time")
     private LocalDateTime updateTime;
 
     @TableField(exist = false)
-    @ApiModelProperty("执行期限")
+    @Schema(description = "执行期限")
     private String deadlineStatus;
 }

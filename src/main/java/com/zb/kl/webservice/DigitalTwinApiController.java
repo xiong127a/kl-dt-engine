@@ -7,10 +7,9 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -26,7 +25,7 @@ import java.util.Map;
  * @description 孪生体API服务
  **/
 
-@Api(tags = "孪生体服务、资源服务、数据源执行控制器")
+@Tag(name = "孪生体服务、资源服务、数据源执行控制器")
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -49,15 +48,15 @@ public class DigitalTwinApiController {
      * @param serviceCode
      * @return
      */
-    @ApiOperation(value = "孪生体服务接口")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
-            @ApiImplicitParam(name = "twinCode", value = "孪生体编码", paramType = "path"),
-            @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
-            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-            @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
-            @ApiImplicitParam(name = "Accept", value = "接收消息头类型", paramType = "header", example = "text/event-stream"),
-    })
+    @Operation(summary = "孪生体服务接口", description = "执行孪生体实体服务接口",
+            parameters = {
+                    @Parameter(name = "params", description = "服务执行参数", required = true),
+                    @Parameter(name = "twinCode", description = "孪生体编码", required = true),
+                    @Parameter(name = "serviceCode", description = "服务编码", required = true),
+                    @Parameter(name = "traceId", description = "追踪id"),
+                    @Parameter(name = "Debug", description = "是否调试模式"),
+                    @Parameter(name = "Accept", description = "接收消息头类型", example = "text/event-stream")
+            })
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params,
                                            @PathVariable("DigitalTwin") String twinCode,
@@ -82,18 +81,18 @@ public class DigitalTwinApiController {
         }
     }
 
-    @ApiOperation(value = "模型服务接口")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
-            @ApiImplicitParam(name = "abilitycode", value = "能力中心编码", paramType = "path"),
-            @ApiImplicitParam(name = "twincode", value = "孪生体编码", paramType = "path"),
-            @ApiImplicitParam(name = "entitycode", value = "实体编码", paramType = "path"),
-            @ApiImplicitParam(name = "propcode", value = "孪生体属性编码", paramType = "path"),
-            @ApiImplicitParam(name = "function", value = "服务编码", paramType = "path"),
-            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-            @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
-            @ApiImplicitParam(name = "Accept", value = "请求头", paramType = "header", example = "text/event-stream"),
-    })
+    @Operation(summary = "模型服务接口", description = "执行模型服务接口",
+            parameters = {
+                    @Parameter(name = "params", description = "服务执行参数", required = true),
+                    @Parameter(name = "abilitycode", description = "能力中心编码", required = true),
+                    @Parameter(name = "twincode", description = "孪生体编码", required = true),
+                    @Parameter(name = "entitycode", description = "实体编码", required = true),
+                    @Parameter(name = "propcode", description = "孪生体属性编码", required = true),
+                    @Parameter(name = "function", description = "服务编码", required = true),
+                    @Parameter(name = "traceId", description = "追踪id"),
+                    @Parameter(name = "Debug", description = "是否调试模式"),
+                    @Parameter(name = "Accept", description = "请求头", example = "text/event-stream")
+            })
     @PostMapping(value = "/{abilitycode}/twin/{twincode}/entity/{entitycode}/prop/{propcode}/function/{function}")
     public Object invokeModelService(@RequestBody Map<String, Object> params,
                                      @PathVariable("abilitycode") String abilityCode,
@@ -122,8 +121,7 @@ public class DigitalTwinApiController {
     private static Object addTraceId(String debug, Object result) {
         // 若是调试模式，将traceId返回
         if (null != debug && !debug.isEmpty()) {
-            Map<String, Object> resultMap = objectMapper.convertValue(result, new TypeReference<>() {
-            });
+            Map<String, Object> resultMap = objectMapper.convertValue(result, new TypeReference<>() {});
             resultMap.put("traceId", MDC.get("traceId"));
             MDC.clear();
             return resultMap;
@@ -145,13 +143,13 @@ public class DigitalTwinApiController {
      * @param serviceCode
      * @return
      */
-    @ApiOperation(value = "资源服务接口")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
-            @ApiImplicitParam(name = "Resource", value = "资源名称", paramType = "path"),
-            @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
-            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-    })
+    @Operation(summary = "资源服务接口", description = "执行资源服务接口",
+            parameters = {
+                    @Parameter(name = "params", description = "服务执行参数", required = true),
+                    @Parameter(name = "Resource", description = "资源名称", required = true),
+                    @Parameter(name = "serviceCode", description = "服务编码", required = true),
+                    @Parameter(name = "traceId", description = "追踪id")
+            })
     @PostMapping("/dt/api/resource/{Resource}/Services/{serviceCode}")
     public Object invokeResourceService(@RequestBody Map<String, Object> params,
                                         @PathVariable("Resource") String resourceName,
@@ -182,13 +180,13 @@ public class DigitalTwinApiController {
      * @param serviceCode
      * @return
      */
-    @ApiOperation(value = "数据源服务接口")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
-            @ApiImplicitParam(name = "DataSourceInstanceId", value = "数据源实例id", paramType = "path"),
-            @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
-            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-    })
+    @Operation(summary = "数据源服务接口", description = "执行数据源服务接口",
+            parameters = {
+                    @Parameter(name = "params", description = "服务执行参数", required = true),
+                    @Parameter(name = "DataSourceInstanceId", description = "数据源实例id", required = true),
+                    @Parameter(name = "serviceCode", description = "服务编码", required = true),
+                    @Parameter(name = "traceId", description = "追踪id")
+            })
     @PostMapping("/dt/api/datasource/{DataSourceInstanceId}/Services/{serviceCode}")
     public Object invokeDataSourceService(@RequestBody Map<String, Object> params,
                                           @PathVariable("DataSourceInstanceId") String datasourceInstanceId,

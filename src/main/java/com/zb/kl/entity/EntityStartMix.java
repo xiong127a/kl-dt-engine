@@ -2,8 +2,7 @@ package com.zb.kl.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.zb.kl.kldtcommons.entity.dto.Alias;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,20 +18,19 @@ import java.util.Map;
  * @description 实体融合-根据主实体、副实体编码查询并组织返回给前端的对象
  **/
 
-
 @NoArgsConstructor
 @Data
-@ApiModel(value = "实体融合-根据主实体、副实体编码查询并组织返回给前端的对象")
+@Schema(title = "实体融合-根据主实体、副实体编码查询并组织返回给前端的对象", description = "实体融合-根据主实体、副实体编码查询并组织返回给前端的对象")
 public class EntityStartMix {
 
     @JsonProperty("baseInfo")
-    @ApiModelProperty(value = "基本信息")
+    @Schema(description = "基本信息")
     private BaseInfoDTO baseInfo;
     @JsonProperty("relation")
-    @ApiModelProperty(value = "关系信息")
+    @Schema(description = "关系信息")
     private RelationDTO relation;
     @JsonProperty("propInfo")
-    @ApiModelProperty(value = "属性信息")
+    @Schema(description = "属性信息")
     private Map<String,Object> propInfo;
 
     @AllArgsConstructor
@@ -40,38 +38,38 @@ public class EntityStartMix {
     @NoArgsConstructor
     @Data
     public static class BaseInfoDTO {
-        @ApiModelProperty(value = "icon")
+        @Schema(description = "icon")
         @JsonProperty("icon")
         private IconDTO icon;
-        @ApiModelProperty(value = "entityName")
+        @Schema(description = "entityName")
         @JsonProperty("entityName")
         private EntityNameDTO entityName;
-        @ApiModelProperty(value = "entityCode")
+        @Schema(description = "entityCode")
         @JsonProperty("entityCode")
         private EntityCodeDTO entityCode;
-        @ApiModelProperty(value = "能力中心")
+        @Schema(description = "能力中心")
         @JsonProperty("abilityCode")
         private String abilityCode;
-        @ApiModelProperty(value = "孪生体编码")
+        @Schema(description = "孪生体编码")
         @JsonProperty("twinCode")
         private String twinCode;
-        @ApiModelProperty(value = "孪生体名称")
+        @Schema(description = "孪生体名称")
         @JsonProperty("twinName")
         private String twinName;
-        @ApiModelProperty(value = "组织id")
+        @Schema(description = "组织id")
         @JsonProperty("organizationId")
         private OrganizationIdDTO organizationId;
         @JsonProperty("organizationCode")
-        @ApiModelProperty(value = "组织编码")
+        @Schema(description = "组织编码")
         private OrganizationCodeDTO organizationCode;
         @JsonProperty("organizationName")
-        @ApiModelProperty(value = "组织名称")
+        @Schema(description = "组织名称")
         private OrganizationNameDTO organizationName;
         @JsonProperty("aliasList")
-        @ApiModelProperty(value = "别名集合")
+        @Schema(description = "别名集合")
         private AliasListDTO aliasList;
         @JsonProperty("description")
-        @ApiModelProperty(value = "描述")
+        @Schema(description = "描述")
         private DescriptionDTO description;
 
         @Builder
@@ -79,11 +77,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class IconDTO {
+            @Schema(description = "主实体icon url")
             @JsonProperty("master")
-            @ApiModelProperty("主实体icon url")
             private String master;
+            @Schema(description = "副实体icon url")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体icon url")
             private String deputy;
         }
 
@@ -92,11 +90,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class EntityNameDTO {
+            @Schema(description = "主实体实体名称")
             @JsonProperty("master")
-            @ApiModelProperty("主实体实体名称")
             private String master;
+            @Schema(description = "副实体实体名称")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体实体名称")
             private String deputy;
         }
 
@@ -105,11 +103,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class EntityCodeDTO {
+            @Schema(description = "主实体实体编码")
             @JsonProperty("master")
-            @ApiModelProperty("主实体实体编码")
             private String master;
+            @Schema(description = "副实体实体编码")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体实体编码")
             private String deputy;
         }
 
@@ -118,11 +116,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class OrganizationIdDTO {
+            @Schema(description = "主实体")
             @JsonProperty("master")
-            @ApiModelProperty("主实体")
             private String master;
+            @Schema(description = "副实体")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体")
             private String deputy;
         }
 
@@ -131,11 +129,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class OrganizationCodeDTO {
+            @Schema(description = "主实体")
             @JsonProperty("master")
-            @ApiModelProperty("主实体")
             private String master;
+            @Schema(description = "副实体")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体")
             private String deputy;
         }
 
@@ -144,11 +142,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class OrganizationNameDTO {
+            @Schema(description = "主实体")
             @JsonProperty("master")
-            @ApiModelProperty("主实体")
             private String master;
+            @Schema(description = "副实体")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体")
             private String deputy;
         }
 
@@ -157,11 +155,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class AliasListDTO {
+            @Schema(description = "主实体")
             @JsonProperty("master")
-            @ApiModelProperty("主实体")
             private List<Alias> master;
+            @Schema(description = "副实体")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体")
             private List<Alias> deputy;
         }
 
@@ -170,11 +168,11 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class DescriptionDTO {
+            @Schema(description = "主实体")
             @JsonProperty("master")
-            @ApiModelProperty("主实体")
             private String master;
+            @Schema(description = "副实体")
             @JsonProperty("deputy")
-            @ApiModelProperty("副实体")
             private String deputy;
         }
     }
@@ -182,11 +180,11 @@ public class EntityStartMix {
     @NoArgsConstructor
     @Data
     public static class RelationDTO {
+        @Schema(description = "实体编码")
         @JsonProperty("entityCode")
-        @ApiModelProperty("实体编码")
         private String entityCode;
+        @Schema(description = "关系子数据")
         @JsonProperty("children")
-        @ApiModelProperty("关系子数据")
         private List<ChildrenDTO> children;
 
         @AllArgsConstructor
@@ -194,39 +192,39 @@ public class EntityStartMix {
         @NoArgsConstructor
         @Data
         public static class ChildrenDTO {
+            @Schema(description = "实体id")
             @JsonProperty("entityId")
-            @ApiModelProperty("实体id")
             private String entityId;
+            @Schema(description = "实体编码")
             @JsonProperty("entityCode")
-            @ApiModelProperty("实体编码")
             private String entityCode;
+            @Schema(description = "实体名称")
             @JsonProperty("entityName")
-            @ApiModelProperty("实体名称")
             private String entityName;
+            @Schema(description = "关联孪生体id")
             @JsonProperty("relationTwinId")
-            @ApiModelProperty("关联孪生体id")
             private String relationTwinId;
-            @ApiModelProperty("关联孪生体编码")
+            @Schema(description = "关联孪生体编码")
             @JsonProperty("relationCode")
             private String relationCode;
-            @ApiModelProperty("关系类型")
+            @Schema(description = "关系类型")
             @JsonProperty("relationType")
             private String relationType;
+            @Schema(description = "关系名称")
             @JsonProperty("relationName")
-            @ApiModelProperty("关系名称")
             private String relationName;
+            @Schema(description = "来源")
             @JsonProperty("source")
-            @ApiModelProperty("来源")
             private SourceDTO source;
 
             @NoArgsConstructor
             @Data
             public static class SourceDTO {
+                @Schema(description = "实体编码")
                 @JsonProperty("entityCode")
-                @ApiModelProperty("实体编码")
                 private String entityCode;
+                @Schema(description = "实体名称")
                 @JsonProperty("entityName")
-                @ApiModelProperty("实体名称")
                 private String entityName;
             }
         }

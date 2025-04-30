@@ -4,7 +4,7 @@ import com.zb.kl.TestApplication;
 import org.junit.Test;
 import org.springframework.test.web.servlet.MockMvc;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;

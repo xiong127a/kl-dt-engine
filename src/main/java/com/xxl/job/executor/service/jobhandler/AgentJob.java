@@ -14,13 +14,13 @@ import com.xxl.job.schedule.service.impl.SSEManager;
 import com.xxl.job.schedule.service.impl.XxlJobAgencyService;
 import com.zb.kl.common.APIResponse;
 import com.zb.kl.common.ResponseCode;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import javax.annotation.Resource;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
