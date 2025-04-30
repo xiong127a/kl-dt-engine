@@ -178,7 +178,7 @@ public class LLMChatServiceImpl implements LLMChatService {
         }
         if(StrUtil.isNotEmpty(vo.getToolCodeArray())){
             JSONObject toolCodeArray = JSON.parseObject(vo.getToolCodeArray());
-            data0.put("toolCodeArray", toolCodeArray);
+            data0.put("toolCodeArray", toolCodeArray.toJSONString());
         }
     }
 
