@@ -57,14 +57,14 @@ public class DigitalTwinApiController {
             @ApiImplicitParam(name = "twinCode", value = "孪生体编码", paramType = "path"),
             @ApiImplicitParam(name = "serviceCode", value = "服务编码", paramType = "path"),
             @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-            @ApiImplicitParam(name = "debug", value = "是否调试模式", paramType = "header"),
+            @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
     })
     @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params,
                                            @PathVariable("DigitalTwin") String twinCode,
                                            @PathVariable("ServiceCode") String serviceCode,
                                            @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                                           @RequestHeader(name = "debug", required = false) String debug,
+                                           @RequestHeader(name = "Debug", required = false) String debug,
                                            HttpServletResponse response) {
         log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] invoke start", twinCode, serviceCode, traceId);
 
