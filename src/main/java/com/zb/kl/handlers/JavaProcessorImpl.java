@@ -12,6 +12,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Flux;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationTargetException;
@@ -147,7 +148,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
         int methodParamLen = parameterTypes.length;
         int serviceParametersCount = serviceDefinition.getParameters().size();
 
-        if (methodParamLen <= 0) {
+        if (methodParamLen == 0) {
             return 0 == serviceParametersCount;
         }
 
@@ -204,7 +205,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
     }
 
     @Override
-    public DataSet processService(Object serviceProvider, KVCollection params) throws Exception {
+    public Object processService(Object serviceProvider, KVCollection params) throws Exception {
         if (LOG.isDebugEnabled()) {
             LOG.debug("Execute method[{}] on Object[{}]--is instanceof [{}].", method, serviceProvider, clazz);
         }
@@ -288,6 +289,50 @@ public final class JavaProcessorImpl implements JavaProcessor {
         if (retObj instanceof DataSet) {
             return (DataSet) retObj;
         }
+        if (retObj instanceof Flux) {
+            return retObj;
+        }
+
+//        if (retObj instanceof Flux) {
+//            // Handle Flux<String>
+//            Flux<String> flux = (Flux<String>) retObj;
+//            ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+//
+//            flux.subscribe(
+//                    // OnNext: Write each string to the output stream
+//                    data -> {
+//                        try {
+//                            byteArrayOutputStream.write(data.getBytes(StandardCharsets.UTF_8));
+//                        } catch (Exception e) {
+//                            LOG.error("Error writing to output stream", e);
+//                        }
+//                    },
+//                    // onError: Handle errors
+//                    error -> {
+//                        LOG.error("Error in Flux subscription", error);
+//                    },
+//                    // onComplete: Close the output stream and create DataSet
+//                    () -> {
+//                        try {
+//                            byteArrayOutputStream.flush();
+//                            byte[] bytes = byteArrayOutputStream.toByteArray();
+//                            IBasicType returnObject = DataType.convertToPrimitive(bytes, DataType.BYTES);
+//
+//                            DataSet dataSet = createDataSetFromPrimitive(resultName, returnObject);
+//                            // Assuming you have a way to return this DataSet
+//                            // For demonstration, we'll just log it
+//                            LOG.info("DataSet created from Flux: {}", dataSet);
+//                        } catch (Exception e) {
+//                            LOG.error("Error handling Flux completion", e);
+//                        } finally {
+//                            try {
+//                                byteArrayOutputStream.close();
+//                            } catch (Exception e) {
+//                                LOG.error("Error closing output stream", e);
+//                            }
+//                        }
+//                    }
+//            );
 
         if (resultType != DataType.NOTHING) {
             IBasicType returnObject = DataType.convertToPrimitive(retObj, resultType);

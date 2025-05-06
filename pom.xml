@@ -137,6 +137,17 @@
             </exclusions>
         </dependency>
         <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-connector-llm</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.logging.log4j</groupId>
+                    <artifactId>log4j-slf4j-impl</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
             <groupId>org.mozilla</groupId>
             <artifactId>rhino</artifactId>
             <version>1.7.12</version>
@@ -268,12 +279,12 @@
             <artifactId>glassfish-corba-omgapi</artifactId>
             <version>3.2.0-b005</version>
         </dependency>
-        <!-- ignite核心
+         <!--ignite核心-->
         <dependency>
             <groupId>org.apache.ignite</groupId>
             <artifactId>ignite-core</artifactId>
             <version>${ignite.version}</version>
-        </dependency>-->
+        </dependency>
         <!-- ignite数据库 -->
         <dependency>
             <groupId>org.apache.ignite</groupId>
@@ -338,6 +349,12 @@
             <version>2.13.5</version>
         </dependency>
 
+        <!--Logback中配置日志输出为JSON格式-->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>6.6</version>
+        </dependency>
     </dependencies>
 
     <!-- 分离打包 -->

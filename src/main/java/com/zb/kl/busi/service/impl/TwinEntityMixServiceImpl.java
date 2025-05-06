@@ -92,8 +92,8 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
                     .entityDataId(primaryEntityCode)
                     .build());
 
-            primaryRelationDataSet = primaryTwin.executeService("getRelationEntityCode", new KVCollection());
-            primaryAllValuesDataSet = primaryTwin.executeService("getAllValues", new KVCollection());
+            primaryRelationDataSet = (DataSet) primaryTwin.executeService("getRelationEntityCode", new KVCollection());
+            primaryAllValuesDataSet = (DataSet) primaryTwin.executeService("getAllValues", new KVCollection());
         } catch (Exception e) {
             log.error("Execute the main entity to get the relationship, all values serve error.", e);
 
@@ -110,8 +110,8 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
                     .entityDataId(secondaryEntityCode)
                     .build());
 
-            secondaryRelationDataSet = secondaryTwin.executeService("getRelationEntityCode", new KVCollection());
-            secondarAllValuesDataSet = secondaryTwin.executeService("getAllValues", new KVCollection());
+            secondaryRelationDataSet = (DataSet) secondaryTwin.executeService("getRelationEntityCode", new KVCollection());
+            secondarAllValuesDataSet = (DataSet) secondaryTwin.executeService("getAllValues", new KVCollection());
         } catch (Exception e) {
             log.error("Execution sub-entity fetching relation, all values serve error.", e);
 

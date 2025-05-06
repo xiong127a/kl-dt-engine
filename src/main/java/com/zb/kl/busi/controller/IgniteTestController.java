@@ -13,6 +13,10 @@ import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import com.zb.kl.kldtskeleton.llm.Message;
+import com.zb.kl.kldtskeleton.llm.QAUnit;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -42,6 +46,8 @@ public class IgniteTestController {
 
     @Resource
     private TwinEntityService twinEntityService;
+    @Resource
+    private TSDBPersistence tsdbPersistence;
 
     @GetMapping(value = "/testDigitalTwinEntity")
     public Response testDigitalTwinEntity() {
@@ -233,6 +239,30 @@ public class IgniteTestController {
                         .setOrganizationId(entity.getOrganizationId()).setRelationCode(entity.getRelationCode()).setRelationName(entity.getRelationName())
                         .setManageCenterFlag(0).setCreateTime(new Date()).setUpdateTime(new Date());
                 relationMapper.save(relation);
+            }
+        }
+    }
+
+    @GetMapping(value = "/hBaseTest")
+    public void test(){
+        QAUnit qaUnit = new QAUnit().setQuestion(new Message().setRole("user").setContent("别学我说话")).setAnswer(new Message().setRole("assistant").setContent("就学就学！！"));
+        TSDBLlmSaveDto t = new TSDBLlmSaveDto();
+        t.setSessionId("111111111");
+        t.setContent(qaUnit.toJson(t.getSessionId()));
+        t.setAbilityCode("222222222");
+        tsdbPersistence.saveLlmChatHistory(t);
+
+        List<Map<String, Object>> list = tsdbPersistence.getLlmChatHistory("111111111");
+        if(list != null && !list.isEmpty()){
+            Object object = list.get(0).get("dps");
+            if(object != null){
+                LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) object;
+                for(Map.Entry<String, Object> entry : map.entrySet()){
+                    String json = entry.getValue().toString();
+                    QAUnit qa = new QAUnit();
+                    qa.fromJson(json);
+                    System.out.println(qa);
+                }
             }
         }
     }

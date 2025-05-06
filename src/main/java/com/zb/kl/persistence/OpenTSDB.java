@@ -21,6 +21,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicLong;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBMultiAspectQueryDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
@@ -35,6 +36,7 @@ import org.springframework.stereotype.Repository;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -632,4 +634,120 @@ public class OpenTSDB implements TSDBPersistence {
          */
         private Boolean groupBy;
     }
+
+    /**
+     * 保存LLM会话历史
+     * {
+     * "metric": "llmChatHistory_12", // 会话唯一标志:llmChatHistory_【sessionid】
+     * "timestamp": 1346846405,
+     * "value": "你好，算一下今天的运势"
+     * }
+     *
+     * @param tsdbLlmSaveDto
+     * @return
+     */
+    @Override
+    public boolean saveLlmChatHistory(TSDBLlmSaveDto tsdbLlmSaveDto) {
+        // 实现保存逻辑
+        String metric = "llmChatHistory_" + tsdbLlmSaveDto.getSessionId();
+        long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
+        String value = tsdbLlmSaveDto.getContent();
+
+        List<QueryCondition> conditions = Lists.newArrayList();
+        QueryCondition queryCondition = QueryCondition.builder()
+                .metric(metric)
+                .build();
+        conditions.add(queryCondition);
+
+        PutBody putBody = PutBody.builder()
+                .metric(metric)
+                .timestamp(timestamp)
+                .value(value)
+                .tags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build())
+                .build();
+
+        String putBodyStr;
+        try {
+            putBodyStr = objectMapper.writeValueAsString(putBody);
+        } catch (JsonProcessingException e) {
+            throw CommonException.error("saveLlmChatHistory error,e={}", e);
+        }
+
+        log.info("The url to request opentsdb is[url={}] the content is[content={}].", putUrl, putBodyStr);
+
+        String response = HttpUtil.post(putUrl, putBodyStr);
+        if (StrUtil.isNotBlank(response)) {
+            Map<String, Object> responseMap;
+            try {
+                responseMap = objectMapper.readValue(response, new TypeReference<>() {
+                });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
+            if (1 != Convert.toInt(responseMap.get("success"))) {
+                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get("error");
+                log.error("Request openTSDB error[detailsMsg={}].", errorList);
+                if (errorList != null && !errorList.isEmpty()) {
+                    for (LinkedHashMap<String, Object> errorMap : errorList) {
+                        log.error("Request openTSDB datapoint={}, error={}", errorMap.get("datapoint"), errorMap.get("error"));
+                        throw CommonException.error("Request openTSDB error");
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 通过sessionid查询大模型会话历史数据
+     *
+     * @param sessionid
+     * @return
+     */
+    @Override
+    public List<Map<String, Object>> getLlmChatHistory(String sessionid) {
+        // 实现查询逻辑
+        String metric = "llmChatHistory_" + sessionid;
+
+        List<QueryCondition> conditions = Lists.newArrayList();
+        QueryCondition queryCondition = QueryCondition.builder()
+                .metric(metric)
+                .build();
+        conditions.add(queryCondition);
+
+        // 获取当前时间的秒
+        long end = System.currentTimeMillis() / 1000L;
+        // 计算三天前的时间的秒
+        long start = end - 3 * 24 * 60 * 60;
+        QueryBody queryBody = QueryBody.builder()
+                .start(start)
+                .end(end)
+                .showTSUIDs(true)
+                .msResolution(false)
+                .queries(conditions).build();
+
+        //发送请求
+        String responseStr = "";
+        try {
+            String requestBodyStr = objectMapper.writeValueAsString(queryBody);
+
+            log.info("The url to request opentsdb is[url={}] the content is[content={}].", queryUrl, requestBodyStr);
+            responseStr = HttpUtil.post(queryUrl, requestBodyStr);
+        } catch (JsonProcessingException e) {
+
+        }
+
+        //处理请求结果
+        List<Map<String, Object>> responseList = new ArrayList<>();
+        if (StrUtil.isNotBlank(responseStr)) {
+            try {
+                responseList = objectMapper.readValue(responseStr, new TypeReference<>() {
+                });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return responseList;
+    }
+
 }

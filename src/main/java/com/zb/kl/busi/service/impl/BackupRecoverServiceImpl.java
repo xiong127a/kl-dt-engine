@@ -315,6 +315,7 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
         ignite.destroyCache("redisCache");
+
         //销毁表
         if (null != cacheNames && !cacheNames.isEmpty()) {
 

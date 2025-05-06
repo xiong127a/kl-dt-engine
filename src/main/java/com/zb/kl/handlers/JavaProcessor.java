@@ -13,5 +13,5 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 public interface JavaProcessor {
     JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception;
 
-    DataSet processService(Object serviceProvider, KVCollection params) throws Exception;
+    Object processService(Object serviceProvider, KVCollection params) throws Exception;
 }

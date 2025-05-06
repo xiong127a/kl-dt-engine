@@ -32,4 +32,6 @@ public interface DigitalTwinApiService {
     Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode);
 
     Object invokeDatasourceService(Map<String, Object> params, String datasourceInstanceId, String serviceCode);
+
+    Object invokeModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode, String serviceCode) throws Exception;
 }

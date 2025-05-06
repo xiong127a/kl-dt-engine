@@ -49,7 +49,7 @@ public class JavaServiceHandler extends AbstractServiceHandler {
     }
 
     @Override
-    protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
+    protected Object internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         return processor.processService(serviceProvider, params);
     }
 

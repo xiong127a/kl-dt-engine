@@ -22,6 +22,7 @@ import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.util.List;
 
@@ -224,6 +225,8 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
             String errorMsg = null;
             String scriptMsg = null;
             if (e instanceof RhinoException) {
+                // 记录js代码中具体报错行数
+                MDC.put("jsLine",String.valueOf(((RhinoException) e).lineNumber()));
 
                 if (e instanceof WrappedException we) {
                     Throwable unwrappedException = we.getWrappedException();

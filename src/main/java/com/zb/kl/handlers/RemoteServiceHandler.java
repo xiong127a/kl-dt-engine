@@ -1,7 +1,6 @@
 package com.zb.kl.handlers;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -13,6 +12,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.NoArgsConstructor;
@@ -72,12 +72,12 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         String url = hostAddress + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
         String content = requestParams.toString();
 
-        log.warn("Prepared remote invoke service, data url [{}] content [{}]", url, content);
+        log.info("Prepared remote invoke service, data url [{}] content [{}]", url, content);
 
         /*2. execute service*/
-        String responseStr = HttpUtil.post(url, content);
+        String responseStr = HttpUtilities.postWithTrace(url, content);
 
-        log.warn("Remote invoke completed ! response [{}]", responseStr);
+        log.info("Remote invoke completed ! response [{}]", responseStr);
 
         Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
