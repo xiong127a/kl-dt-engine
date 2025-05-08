@@ -168,7 +168,7 @@
                         "ip": "%X{ip}",
                         "ability": "%X{abilityCode}",
                         "twin": "%X{twinCode}",
-                        "entity": "%X{entityCode}",
+                        "entity": "%X{serviceCode}",
                         "service": "%X{entityCode}",
                         "thread": "%thread",
                         "level": "%-5level",
