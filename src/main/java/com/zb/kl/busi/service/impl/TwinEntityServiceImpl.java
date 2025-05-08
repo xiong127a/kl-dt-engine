@@ -192,8 +192,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
      */
     @Override
     public List<DigitalTwinEntity> getDigitalTwinEntityList(TwinEntityQuery twinEntity) {
-        List<DigitalTwinEntity> twinEntityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntity);
-        return twinEntityList;
+        return digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntity);
     }
 
     @Override
@@ -649,6 +648,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
 
             if (StrUtil.isEmpty(organizationIds)) {
+                // 只有组织实体 organizationIds才有可能为null
                 saveEntityRelation(abilityCode, entityId, null, entityType, relationCode, relationName, entity);
             } else {
                 String[] orgIdArray = organizationIds.split(",");
@@ -757,21 +757,46 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         relation.setUpdateTime(date);
         relationMapper.save(relation);
         try {
-            if (entityType == 2 && StrUtil.isNotEmpty(relationCode)) {
-                // 元素实体 需要设置与组织孪生体关系
-                DigitalTwin organizedDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
+            if (StrUtil.isNotEmpty(orgId)) {
+
                 DigitalTwinEntity organizedEntity = digitalTwinEntityMapper.getById(orgId);
-                if (organizedDigitalTwin != null && organizedEntity != null) {
-                    LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
-                            .abilityCode(abilityCode)
-                            .twinCode(Constant.ORGANIZATION)
-                            .entityCode(organizedEntity.getEntityCode())
-                            .entityDataId(organizedEntity.getEntityCode())
-                            .build();
-                    try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-                        // 设置当前孪生体实体关联孪生体实体code
-                        organizedDigitalTwin.setRelationEntityCode(relationCode, entity.getTwinCode(), entity.getEntityCode());
-                    }
+                // 元素实体 需要设置与组织孪生体关系
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
+                if (null == digitalTwin) {
+                    log.error("没有当前孪生体 {}", entity.getTwinCode());
+                    throw new RuntimeException("没有当前孪生体 " + entity.getTwinCode());
+                }
+                //设置上级组织与新建实体的包含关系
+                LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                        .abilityCode(abilityCode)
+                        .twinCode(entity.getTwinCode())
+                        .entityCode(entity.getEntityCode())
+                        .entityDataId(entity.getEntityCode())
+                        .build();
+                try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+                    // 绑定实体与组织实体的属于关系
+                    log.info("REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION+", "+organizedEntity.getEntityCode());
+                    digitalTwin.setRelationEntityCode(Constant.REF_entity_belong_org, Constant.ORGANIZATION, organizedEntity.getEntityCode());
+                }
+
+                DigitalTwin orgDigitalTwin;
+                if (StringUtils.equals(Constant.ORGANIZATION, digitalTwin.getCode())) {
+                    orgDigitalTwin = digitalTwin;
+                } else {
+                    orgDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
+                }
+
+                //设置上级组织与新建实体的包含关系
+                LocalStoreInfo orgStoreInfo = LocalStoreInfo.builder()
+                        .abilityCode(abilityCode)
+                        .twinCode(Constant.ORGANIZATION)
+                        .entityCode(organizedEntity.getEntityCode())
+                        .entityDataId(organizedEntity.getEntityCode())
+                        .build();
+                try (DigitalEntityReserver ignored = new DigitalEntityReserver(orgStoreInfo)) {
+                    // 设置当前孪生体实体关联孪生体实体code
+                    log.info("REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), entity.getTwinCode()+", "+entity.getEntityCode());
+                    orgDigitalTwin.setRelationEntityCode(Constant.REF_org_include_entity, entity.getTwinCode(), entity.getEntityCode());
                 }
             }
         } catch (Exception e) {

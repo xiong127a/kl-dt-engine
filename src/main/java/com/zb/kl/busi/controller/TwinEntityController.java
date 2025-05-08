@@ -282,7 +282,7 @@ public class TwinEntityController {
         return Response.success(entityService.getEntityByOrganization(abilityCode, organizationId, pageNo, pageSize, entityNameParam));
     }
 
-    @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
+    @ApiOperation(value = "管理中心实体添加到能力中心",notes = "管理中心实体添加到能力中心")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "organizationIds", value = "组织id，多个以逗号分割", dataType = "String", required = true),
@@ -296,7 +296,7 @@ public class TwinEntityController {
         return entityService.manageCenterAddEntity(abilityCode, organizationIds, entityIds, entityType, relationCode, relationName);
     }
 
-    @ApiOperation(value = "获取组织节点下所有元素数据",notes = "获取组织节点下所有元素数据（包括了当前节点下所有子节点）")
+    @ApiOperation(value = "更新管理中心实体",notes = "更新管理中心实体")
     @ApiImplicitParams({
             @ApiImplicitParam(paramType = "query", name = "abilityCode", value = "能力code", dataType = "String", required = true),
             @ApiImplicitParam(paramType = "query", name = "entityId", value = "管理中心实体id", dataType = "String", required = true),
