@@ -156,7 +156,7 @@ public class A2AApiServiceImpl implements A2AApiService {
                     Artifact artifact = Artifact.builder().name("answer").parts(List.of(new TextPart((String) text))).build();
                     return List.of(artifact);
                 });
-                monoRes.map(artifacts -> {
+                return monoRes.map(artifacts -> {
                     // 5. save and notification
                     Task taskCompleted = this.updateStore(ps.getId(), new TaskStatus(TaskState.COMPLETED), artifacts);
                     //this.sendTaskNotification(taskCompleted);
@@ -240,7 +240,7 @@ public class A2AApiServiceImpl implements A2AApiService {
 //        log.info("update Store: {}", taskId);
         lock.lock();
         try {
-            Task task = this.taskStore.query(taskId);
+            /*Task task = this.taskStore.query(taskId);
             if (task == null) {
                 log.error("Task not found for updating the task: {}", taskId);
                 throw new ValueError("Task not found: " + taskId);
@@ -256,6 +256,21 @@ public class A2AApiServiceImpl implements A2AApiService {
                 task.getArtifacts().addAll(artifacts);
             }
             this.taskStore.update(task);
+            return task;*/
+
+
+            Task task = new Task();
+            task.setId(taskId);
+            task.setStatus(status);
+            if (status.getMessage() != null) {
+                task.getHistory().add(status.getMessage());
+            }
+            if (artifacts != null && !artifacts.isEmpty()) {
+                if (task.getArtifacts() == null) {
+                    task.setArtifacts(new ArrayList<>());
+                }
+                task.getArtifacts().addAll(artifacts);
+            }
             return task;
         } finally {
             lock.unlock();
