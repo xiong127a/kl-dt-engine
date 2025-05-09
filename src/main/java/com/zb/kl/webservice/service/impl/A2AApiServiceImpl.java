@@ -62,7 +62,7 @@ public class A2AApiServiceImpl implements A2AApiService {
 
     @DS("igniteBuilder")
     @Override
-    public Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
+    public Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, String userid, String sessionid, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -85,13 +85,13 @@ public class A2AApiServiceImpl implements A2AApiService {
         ThreadLocalUtil.setAbilityCode(Convert.toStr(abilitycode));
 
         try {
-            return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, response);
+            return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, userid, sessionid, response);
         } finally {
             ThreadLocalUtil.clear();
         }
     }
 
-    private Mono<? extends JsonRpcResponse<?>> invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
+    private Mono<? extends JsonRpcResponse<?>> invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, String sessionid, HttpServletResponse response) {
         //如果不是这2个服务时直接返回
         if (!(serviceCode.equalsIgnoreCase("receiveTask") || serviceCode.equalsIgnoreCase("receiveSubscribe"))) {
             //return "";  // 或者返回其他自定义响应
@@ -106,9 +106,8 @@ public class A2AApiServiceImpl implements A2AApiService {
         try {
             KVCollection kvCollection = new KVCollection();
             kvCollection.put("task", new BasicString(userQuery));
-            // TODO
-            kvCollection.put("userId", new BasicString());
-            kvCollection.put("sessionId", new BasicString());
+            kvCollection.put("userId", new BasicString(userid));
+            kvCollection.put("sessionId", new BasicString(sessionid));
 
             Object executeResult = digitalTwin.executeService(serviceCode, kvCollection);
 

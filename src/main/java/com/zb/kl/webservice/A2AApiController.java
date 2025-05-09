@@ -54,24 +54,28 @@ public class A2AApiController {
             @ApiImplicitParam(name = "twincode", value = "孪生体编码", paramType = "path"),
             @ApiImplicitParam(name = "entitycode", value = "实体编码", paramType = "path"),
             @ApiImplicitParam(name = "servicecode", value = "服务编码", paramType = "path"),
+            @ApiImplicitParam(name = "userid", value = "用户id", paramType = "path"),
+            @ApiImplicitParam(name = "sessionid", value = "会话id", paramType = "path"),
             @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
             @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
             @ApiImplicitParam(name = "Accept", value = "接收消息头类型", paramType = "header", example = "text/event-stream"),
     })
-    @PostMapping("/api/{abilitycode}/twin/{twincode}/entity/{entitycode}/servicecode/{servicecode}")
+    @PostMapping("/api/{abilitycode}/twin/{twincode}/entity/{entitycode}/servicecode/{servicecode}/userid/{userid}/sessionid/{sessionid}")
     public Object invokeTask(@RequestBody SendTaskRequest sendTaskRequest,
                              @PathVariable("abilitycode") String abilityCode,
                              @PathVariable("twincode") String twincode,
                              @PathVariable("entitycode") String entitycode,
                              @PathVariable("servicecode") String servicecode,
+                             @PathVariable("userid") String userid,
+                             @PathVariable("sessionid") String sessionid,
                              @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
                              @RequestHeader(name = "Debug", required = false) String debug,
                              @RequestHeader(name = "Accept", required = false) String accept,
                              HttpServletResponse response) {
-        log.info("abilityCode [{}] twincode [{}] entitycode [{}] serviceCode [{}] traceId[{}] accept[{}] invoke start", abilityCode, twincode, servicecode, traceId, accept);
+        log.info("abilityCode [{}] twincode [{}] entitycode [{}] serviceCode [{}] traceId[{}] accept[{}] invoke start", abilityCode, twincode, servicecode, traceId, accept, userid, sessionid);
 
         try {
-            Object result = a2AApiService.invokeTask(sendTaskRequest, abilityCode, twincode, entitycode, servicecode, accept, response);
+            Object result = a2AApiService.invokeTask(sendTaskRequest, abilityCode, twincode, entitycode, servicecode, accept, userid, sessionid, response);
             log.info("DigitalTwinApiController invokeTask completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             // 若是调试模式，将traceId返回
