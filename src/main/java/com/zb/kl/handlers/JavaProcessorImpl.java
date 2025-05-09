@@ -15,6 +15,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationTargetException;
@@ -290,7 +291,10 @@ public final class JavaProcessorImpl implements JavaProcessor {
         }
 
         if (retObj instanceof DataSet) {
-            return (DataSet) retObj;
+            return retObj;
+        }
+        if (retObj instanceof Mono<?>) {
+            return retObj;
         }
         if (retObj instanceof Flux) {
             return retObj;
