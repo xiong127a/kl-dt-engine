@@ -37,9 +37,11 @@ import reactor.core.scheduler.Schedulers;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
@@ -57,7 +59,8 @@ public class A2AApiServiceImpl implements A2AApiService {
 
     protected TaskStore taskStore;
     protected final ReentrantLock lock = new ReentrantLock();
-
+    protected final ConcurrentMap<String, LinkedBlockingQueue<UpdateEvent>> sseEventQueueMap = new ConcurrentHashMap<>();
+    boolean isClosing;
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
     @Resource
@@ -132,8 +135,10 @@ public class A2AApiServiceImpl implements A2AApiService {
 
         //提取出用户问题
         String userQuery = this.extractUserQuery(sendTaskRequest.getParams());
-
+        //任务参数
         TaskSendParams ps = sendTaskRequest.getParams();
+        //任务id
+        String taskId = ps.getId();
 
         try {
             KVCollection kvCollection = new KVCollection();
@@ -188,19 +193,22 @@ public class A2AApiServiceImpl implements A2AApiService {
                                     Message message = streamData.getMessage();
                                     Artifact artifact = streamData.getArtifact();
                                     TaskStatus taskStatus = new TaskStatus(streamData.getState(), message);
-                                    Task latestTask = this.updateStore(ps.getId(), taskStatus, Collections.singletonList(artifact));
-                                    // 6. send notification
-                                    //this.sendTaskNotification(latestTask);
 
-                                    // 7. artifact event
-                                    /*if (artifact != null) {
+                                    //任务状态通知
+                                    /*
+                                    Task latestTask = this.updateStore(taskId, taskStatus, Collections.singletonList(artifact));
+                                    // 6. send notification
+                                    this.sendTaskNotification(latestTask);*/
+
+                                    //任务执行结果
+                                    if (artifact != null) {
                                         TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent(taskId, artifact);
                                         this.enqueueEvent(taskId, taskArtifactUpdateEvent);
-                                    }*/
+                                    }
 
-                                    // 8. status event
-                                    /*TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent(taskId, taskStatus, streamData.isEndStream());
-                                    this.enqueueEvent(taskId, taskStatusUpdateEvent);*/
+                                    //更新任务状态
+                                    TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent(taskId, taskStatus, streamData.isEndStream());
+                                    this.enqueueEvent(taskId, taskStatusUpdateEvent);
                                 });
                         return null;
                     });
@@ -211,14 +219,6 @@ public class A2AApiServiceImpl implements A2AApiService {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
             return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage()))));
         }
-    }
-
-    public void serviceEvent(DigitalTwin twin, DataSchemaDefinition ds, KVCollection kvList, String serviceCode, DataSet dataSet) {
-        // 触发事件
-        DataSet paramDS = new DataSet();
-        paramDS.setSchema(ds);
-        paramDS.addRow(kvList);
-        twin.twinEntityServiceEvent(twin.getCode(), serviceCode, paramDS, dataSet);
     }
 
     /**
@@ -260,6 +260,18 @@ public class A2AApiServiceImpl implements A2AApiService {
         } finally {
             lock.unlock();
         }
+    }
+
+    protected void enqueueEvent(String taskId, UpdateEvent updateEvent) {
+        log.debug("enqueueEvent taskId: {}, updateEvent: {}", taskId, updateEvent);
+        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+        if (queue == null) {
+            throw new RuntimeException("queue not init, taskId: " + taskId);
+        }
+        if (isClosing) {
+            throw new RuntimeException("server is closing");
+        }
+        queue.offer(updateEvent);
     }
 
 }
