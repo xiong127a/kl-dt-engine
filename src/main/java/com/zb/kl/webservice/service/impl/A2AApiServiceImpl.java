@@ -2,19 +2,16 @@ package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
 import com.baomidou.dynamic.datasource.annotation.DS;
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.zb.kl.a2a.StreamData;
 import com.zb.kl.a2a.TaskStore;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.a2a.domain.Method;
-import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
 import com.zb.kl.kldtmetadata.a2a.domain.error.MethodNotFoundError;
-import com.zb.kl.kldtmetadata.a2a.domain.message.*;
-import com.zb.kl.kldtmetadata.a2a.util.Util;
-import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
+import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskResponse;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -23,7 +20,6 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.a2a.StreamData;
 import com.zb.kl.webservice.service.A2AApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -32,13 +28,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.function.ServerResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -107,7 +101,7 @@ public class A2AApiServiceImpl implements A2AApiService {
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
-        }finally {
+        } finally {
             ThreadLocalUtil.clear();
         }
 
@@ -126,7 +120,7 @@ public class A2AApiServiceImpl implements A2AApiService {
      * @param response
      * @return
      */
-    private Mono<? extends JsonRpcResponse<?>> invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, String sessionid, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, String sessionid, HttpServletResponse response) {
         //如果不是这2个服务时直接返回
         if (!(serviceCode.equalsIgnoreCase("receiveTask") || serviceCode.equalsIgnoreCase("receiveSubscribe"))) {
             //return "";  // 或者返回其他自定义响应
@@ -150,7 +144,7 @@ public class A2AApiServiceImpl implements A2AApiService {
 
             //非流式,返回:Mono<? extends JsonRpcResponse<?>>
             //if (dataSet instanceof Mono receiveTaskRes) {
-            if (serviceCode.equalsIgnoreCase("receiveTask")){
+            if (serviceCode.equalsIgnoreCase("receiveTask")) {
                 Mono<String> receiveTaskRes = (Mono<String>) executeResult;
                 Mono<List<Artifact>> monoRes = receiveTaskRes.map(text -> {
                     Artifact artifact = Artifact.builder().name("answer").parts(List.of(new TextPart((String) text))).build();
@@ -171,49 +165,24 @@ public class A2AApiServiceImpl implements A2AApiService {
 
             //流式返回:订阅时是流式
             //if (executeResult instanceof Flux<?> flux) {
-            if (serviceCode.equalsIgnoreCase("receiveSubscribe")){
+            if (serviceCode.equalsIgnoreCase("receiveSubscribe")) {
                 this.initEventQueue(taskId, true);
 
                 //检查Header中Accept是否设置了流式
                 if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
-                    return Mono.fromCallable(() -> {
-                        Flux<?> flux = (Flux<?>) executeResult;
-                        Flux<StreamData> fluxData = flux.map(text -> {
-                                    Message message = Message.builder().role(Role.AGENT).parts(List.of(new TextPart((String) text))).build();
-                                    return StreamData.builder().state(TaskState.WORKING).message(message).endStream(false).build();
-                                })
-                                // append last StreamData to complete flux
-                                .concatWithValues(StreamData.builder()
-                                        .state(TaskState.COMPLETED)
-                                        .message(Message.builder().role(Role.AGENT).parts(List.of(new TextPart(""))).build())
-                                        .endStream(true)
-                                        .build());
-                        //返回类型: Mono<? extends JsonRpcResponse<?>>
-                        fluxData.filter(Objects::nonNull)
-                                .subscribeOn(Schedulers.boundedElastic())
-                                .subscribe(streamData -> {
-                                    Message message = streamData.getMessage();
-                                    Artifact artifact = streamData.getArtifact();
-                                    TaskStatus taskStatus = new TaskStatus(streamData.getState(), message);
+                    Flux<String> flux = (Flux<String>) executeResult;
 
-                                    //任务状态通知
-                                    /*
-                                    Task latestTask = this.updateStore(taskId, taskStatus, Collections.singletonList(artifact));
-                                    // 6. send notification
-                                    this.sendTaskNotification(latestTask);*/
+                    return flux.map(text -> {
+                                Message message = Message.builder().role(Role.AGENT).parts(List.of(new TextPart((String) text))).build();
+                                return StreamData.builder().state(TaskState.WORKING).message(message).endStream(false).build();
+                            })
+                            // append last StreamData to complete flux
+                            .concatWithValues(StreamData.builder()
+                                    .state(TaskState.COMPLETED)
+                                    .message(Message.builder().role(Role.AGENT).parts(List.of(new TextPart(""))).build())
+                                    .endStream(true)
+                                    .build());
 
-                                    //任务执行结果
-                                    if (artifact != null) {
-                                        TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent(taskId, artifact);
-                                        this.enqueueEvent(taskId, taskArtifactUpdateEvent);
-                                    }
-
-                                    //更新任务状态
-                                    TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent(taskId, taskStatus, streamData.isEndStream());
-                                    this.enqueueEvent(taskId, taskStatusUpdateEvent);
-                                });
-                        return null;
-                    });
                 }
             }
             return null;
