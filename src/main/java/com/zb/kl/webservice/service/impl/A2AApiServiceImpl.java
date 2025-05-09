@@ -172,6 +172,8 @@ public class A2AApiServiceImpl implements A2AApiService {
             //流式返回:订阅时是流式
             //if (executeResult instanceof Flux<?> flux) {
             if (serviceCode.equalsIgnoreCase("receiveSubscribe")){
+                this.initEventQueue(taskId, true);
+
                 //检查Header中Accept是否设置了流式
                 if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
                     return Mono.fromCallable(() -> {
@@ -219,6 +221,18 @@ public class A2AApiServiceImpl implements A2AApiService {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
             return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage()))));
         }
+    }
+
+    protected LinkedBlockingQueue<UpdateEvent> initEventQueue(String taskId, boolean resubscribe) {
+        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+        if (queue == null) {
+            /*if (resubscribe) {
+                throw new ValueError("Task not found for resubscription");
+            }*/
+            queue = new LinkedBlockingQueue<>();
+            sseEventQueueMap.put(taskId, queue);
+        }
+        return queue;
     }
 
     /**
