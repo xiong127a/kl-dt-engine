@@ -1,0 +1,234 @@
+package com.zb.kl.webservice.service.impl;
+
+import cn.hutool.core.convert.Convert;
+import com.baomidou.dynamic.datasource.annotation.DS;
+import com.zb.kl.a2a.TaskStore;
+import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
+import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
+import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcResponse;
+import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
+import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskResponse;
+import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.managers.BaseManager;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.a2a.StreamData;
+import com.zb.kl.webservice.service.A2AApiService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Collectors;
+
+/**
+ * A2A服务
+ * @version 1.0
+ * @description
+ **/
+
+@Slf4j
+@Service
+@Transactional
+@DS("igniteBuilder")
+public class A2AApiServiceImpl implements A2AApiService {
+
+    protected TaskStore taskStore;
+    protected final ReentrantLock lock = new ReentrantLock();
+
+    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
+
+    @DS("igniteBuilder")
+    @Override
+    public Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
+        DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
+        if (null == digitalTwin) {
+            log.error("Current engine has no [{}] digitalTwin", twinCode);
+            return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Current engine [%s] has no this digitalTwin", twinCode))));
+        }
+
+        if (!digitalTwin.hasTwinEntity(entitycode)) {
+
+            log.warn("DigitalTwinEntityCode doesn't exist in Ignite cache! entityCode = [{}]", entitycode);
+            return Response.failure("DigitalTwinEntityCode doesn't exist in Ignite cache! entityCode = [" + entitycode + "]");
+        }
+
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                .twinCode(twinCode)
+                .entityCode(entitycode)
+                .entityDataId(entitycode)
+                .serviceCode(serviceCode)
+                .build());
+
+        ThreadLocalUtil.setAbilityCode(Convert.toStr(abilitycode));
+
+        try {
+            return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, response);
+        } finally {
+            ThreadLocalUtil.clear();
+        }
+    }
+
+    private Mono<? extends JsonRpcResponse<?>> invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
+        //如果不是这2个服务时直接返回
+        if (!(serviceCode.equalsIgnoreCase("receiveTask") || serviceCode.equalsIgnoreCase("receiveSubscribe"))) {
+            //return "";  // 或者返回其他自定义响应
+            return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError("serviceCode只能是receiveTask或receiveSubscribe")));
+        }
+
+        //提取出用户问题
+        String userQuery = this.extractUserQuery(sendTaskRequest.getParams());
+
+        TaskSendParams ps = sendTaskRequest.getParams();
+
+        try {
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("task", new BasicString(userQuery));
+            // TODO
+            kvCollection.put("userId", new BasicString());
+            kvCollection.put("sessionId", new BasicString());
+
+            Object executeResult = digitalTwin.executeService(serviceCode, kvCollection);
+
+            //非流式,返回:Mono<? extends JsonRpcResponse<?>>
+            //if (dataSet instanceof Mono receiveTaskRes) {
+            if (serviceCode.equalsIgnoreCase("receiveTask")){
+                Mono<String> receiveTaskRes = (Mono<String>) executeResult;
+                Mono<List<Artifact>> monoRes = receiveTaskRes.map(text -> {
+                    Artifact artifact = Artifact.builder().name("answer").parts(List.of(new TextPart((String) text))).build();
+                    return List.of(artifact);
+                });
+                monoRes.map(artifacts -> {
+                    // 5. save and notification
+                    Task taskCompleted = this.updateStore(ps.getId(), new TaskStatus(TaskState.COMPLETED), artifacts);
+                    //this.sendTaskNotification(taskCompleted);
+
+                    // 6. return task snapshot
+                    /*int historyLength = ps.getHistoryLength() == null || ps.getHistoryLength() < 0 ? agentInvoker.returnTaskHistoryNum() : ps.getHistoryLength();
+                    Task taskSnapshot = this.appendTaskHistory(taskCompleted, historyLength);
+                    return new SendTaskResponse(taskSnapshot);*/
+                    return new SendTaskResponse(taskCompleted);
+                });
+            }
+
+            //流式返回:订阅时是流式
+            //if (executeResult instanceof Flux<?> flux) {
+            if (serviceCode.equalsIgnoreCase("receiveSubscribe")){
+                //检查Header中Accept是否设置了流式
+                if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
+                    return Mono.fromCallable(() -> {
+                        Flux<?> flux = (Flux<?>) executeResult;
+                        Flux<StreamData> fluxData = flux.map(text -> {
+                                    Message message = Message.builder().role(Role.AGENT).parts(List.of(new TextPart((String) text))).build();
+                                    return StreamData.builder().state(TaskState.WORKING).message(message).endStream(false).build();
+                                })
+                                // append last StreamData to complete flux
+                                .concatWithValues(StreamData.builder()
+                                        .state(TaskState.COMPLETED)
+                                        .message(Message.builder().role(Role.AGENT).parts(List.of(new TextPart(""))).build())
+                                        .endStream(true)
+                                        .build());
+                        //返回类型: Mono<? extends JsonRpcResponse<?>>
+                        fluxData.filter(Objects::nonNull)
+                                .subscribeOn(Schedulers.boundedElastic())
+                                .subscribe(streamData -> {
+                                    Message message = streamData.getMessage();
+                                    Artifact artifact = streamData.getArtifact();
+                                    TaskStatus taskStatus = new TaskStatus(streamData.getState(), message);
+                                    Task latestTask = this.updateStore(ps.getId(), taskStatus, Collections.singletonList(artifact));
+                                    // 6. send notification
+                                    //this.sendTaskNotification(latestTask);
+
+                                    // 7. artifact event
+                                    /*if (artifact != null) {
+                                        TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent(taskId, artifact);
+                                        this.enqueueEvent(taskId, taskArtifactUpdateEvent);
+                                    }*/
+
+                                    // 8. status event
+                                    /*TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent(taskId, taskStatus, streamData.isEndStream());
+                                    this.enqueueEvent(taskId, taskStatusUpdateEvent);*/
+                                });
+                        return null;
+                    });
+                }
+            }
+            return null;
+        } catch (Exception e) {
+            log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
+            return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage()))));
+        }
+    }
+
+    public void serviceEvent(DigitalTwin twin, DataSchemaDefinition ds, KVCollection kvList, String serviceCode, DataSet dataSet) {
+        // 触发事件
+        DataSet paramDS = new DataSet();
+        paramDS.setSchema(ds);
+        paramDS.addRow(kvList);
+        twin.twinEntityServiceEvent(twin.getCode(), serviceCode, paramDS, dataSet);
+    }
+
+    /**
+     * 从part中提取出用户问题
+     * {"jsonrpc":"2.0","id":1,"method":"tasks/send","params":{"id":"de38c76d-d54c-436c-8b9f-4c2703648d64","message":{"role":"user","parts":[{"type":"text","text":"tell me a joke"}]},"metadata":{}}}
+     *
+     * @param ps
+     * @return
+     */
+    String extractUserQuery(TaskSendParams ps) {
+        List<Part> parts = ps.getMessage().getParts();
+        return parts.stream()
+                .filter(p -> p instanceof TextPart)
+                .map(p -> ((TextPart) p).getText())
+                .collect(Collectors.joining("\n"));
+    }
+
+    protected Task updateStore(String taskId, TaskStatus status, List<Artifact> artifacts) {
+//        log.info("update Store: {}", taskId);
+        lock.lock();
+        try {
+            Task task = this.taskStore.query(taskId);
+            if (task == null) {
+                log.error("Task not found for updating the task: {}", taskId);
+                throw new ValueError("Task not found: " + taskId);
+            }
+            task.setStatus(status);
+            if (status.getMessage() != null) {
+                task.getHistory().add(status.getMessage());
+            }
+            if (artifacts != null && !artifacts.isEmpty()) {
+                if (task.getArtifacts() == null) {
+                    task.setArtifacts(new ArrayList<>());
+                }
+                task.getArtifacts().addAll(artifacts);
+            }
+            this.taskStore.update(task);
+            return task;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+}
