@@ -2,14 +2,16 @@ package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.a2a.TaskStore;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.a2a.domain.Method;
 import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
-import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcResponse;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskResponse;
+import com.zb.kl.kldtmetadata.a2a.domain.error.MethodNotFoundError;
+import com.zb.kl.kldtmetadata.a2a.domain.message.*;
+import com.zb.kl.kldtmetadata.a2a.util.Util;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -27,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.function.ServerResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -85,12 +88,41 @@ public class A2AApiServiceImpl implements A2AApiService {
         ThreadLocalUtil.setAbilityCode(Convert.toStr(abilitycode));
 
         try {
-            return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, userid, sessionid, response);
-        } finally {
+            //查询任务
+            if (Method.TASKS_GET.equalsIgnoreCase(sendTaskRequest.getMethod())) {
+
+            }
+            //执行任务
+            else if (Method.TASKS_SEND.equalsIgnoreCase(sendTaskRequest.getMethod())) {
+                return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, userid, sessionid, response);
+            }
+            //结束任务
+            else if (Method.TASKS_CANCEL.equalsIgnoreCase(sendTaskRequest.getMethod())) {
+
+            } else {
+                return ServerResponse.badRequest().body(Mono.just(new MethodNotFoundError()));
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }finally {
             ThreadLocalUtil.clear();
         }
+
+        return null;
     }
 
+    /**
+     * 调用孪生体服务
+     * @param sendTaskRequest
+     * @param serviceCode
+     * @param digitalTwin
+     * @param entityDataId
+     * @param accept
+     * @param userid
+     * @param sessionid
+     * @param response
+     * @return
+     */
     private Mono<? extends JsonRpcResponse<?>> invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, String sessionid, HttpServletResponse response) {
         //如果不是这2个服务时直接返回
         if (!(serviceCode.equalsIgnoreCase("receiveTask") || serviceCode.equalsIgnoreCase("receiveSubscribe"))) {
