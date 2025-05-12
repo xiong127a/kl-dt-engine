@@ -1,23 +1,22 @@
 package com.zb.kl.nebulagraph.vo;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-@ApiModel("图空间详情实体")
+@Schema(title = "图空间详情实体", description = "图空间详情实体")
 @Data
 public class DetailSpace {
 
-    @ApiModelProperty("空间名称")
+    @Schema(description = "空间名称")
     private String space;
 
-    @ApiModelProperty("标签个数")
+    @Schema(description = "标签个数")
     private Integer tagsNum;
 
-    @ApiModelProperty("边类型个数")
+    @Schema(description = "边类型个数")
     private Integer edgesNum;
 
-    //@ApiModelProperty("空间备注")
+    //@Schema(description = "空间备注")
     //private String spaceComment;
 
 }

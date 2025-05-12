@@ -1,8 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,15 +10,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("修改空间备注入参实体")
+@Schema(title = "修改空间备注入参实体", description = "修改空间备注入参实体")
 public class GraphUpdateSpace {
 
-    @ApiModelProperty(value = "空间名称", example = "flceshi",required = true)
+    @Schema(description = "空间名称", example = "flceshi", required = true)
     private String space;
 
-    @ApiModelProperty(value = "空间中文名称", example = "空间中文名称",required = true)
+    @Schema(description = "空间中文名称", example = "空间中文名称", required = true)
     private String spaceChineseName;
 
-    @ApiModelProperty(value = "空间备注", example = "备注信息",required = true)
+    @Schema(description = "空间备注", example = "备注信息", required = true)
     private String spaceComment;
 }

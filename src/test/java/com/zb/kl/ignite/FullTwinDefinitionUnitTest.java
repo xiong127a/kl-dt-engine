@@ -8,7 +8,7 @@ import com.zb.kl.TestApplication;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 /**
  * @date 2024/7/31 11:08

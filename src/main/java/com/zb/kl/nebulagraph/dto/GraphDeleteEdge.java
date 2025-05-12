@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,22 +10,22 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("删除边入参")
+@Schema(title = "删除边入参", description = "删除边入参")
 public class GraphDeleteEdge {
 
     /**
      * 空间名称
      **/
-    @ApiModelProperty(value = "空间名称", example = "flceshi", required = true)
+    @Schema(description = "空间名称", example = "flceshi", required = true)
     private String space;
 
-    @ApiModelProperty(value = "边类型edge名称", example = "e1", required = true)
+    @Schema(description = "边类型edge名称", example = "e1", required = true)
     private String edgeName;
 
-    @ApiModelProperty(value = "点的起始VID", example = "11", required = true)
+    @Schema(description = "点的起始VID", example = "11", required = true)
     private Object srcVid;
 
-    @ApiModelProperty(value = "点的目的VID", example = "12", required = true)
+    @Schema(description = "点的目的VID", example = "12", required = true)
     private Object dstVid;
 
 }

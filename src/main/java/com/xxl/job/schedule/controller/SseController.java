@@ -3,17 +3,16 @@ package com.xxl.job.schedule.controller;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xxl.job.schedule.service.IJobInfoService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import javax.annotation.Resource;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -31,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * @since 2025-04-10
  */
 @Slf4j
-@Api(value = "定时任务（长连接）",tags = "定时任务（长连接）")
+@Tag(name = "定时任务（长连接）",description = "定时任务（长连接）")
 @RequestMapping("/exec/sse")
 @RestController
 public class SseController {
@@ -111,10 +110,13 @@ public class SseController {
         return emitter;
     }
 
-    @ApiOperation(value = "长连接",notes = "定时任务长连接")
-    @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query",name = "clientId",value = "客户端id（用户id）",dataType = "String",required = true,example = "11")
-    })
+    @Operation(
+            summary = "长连接",
+            description = "定时任务长连接",
+            parameters = {
+                    @Parameter(name = "clientId", description = "客户端id（用户id）", required = true, example = "11")
+            }
+    )
     @GetMapping(path = "/connect", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter handleSse(String clientId) {
         // 创建一个 SseEmitter 实例

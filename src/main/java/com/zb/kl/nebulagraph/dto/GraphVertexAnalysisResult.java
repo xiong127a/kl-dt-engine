@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,12 +12,12 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("归因分析查询入参")
+@Schema(title = "归因分析查询入参", description = "归因分析查询入参")
 public class GraphVertexAnalysisResult {
 
-    @ApiModelProperty(value = "空间名称", example = "flceshi", required = true)
+    @Schema(description = "空间名称", example = "flceshi", required = true)
     private String space;
 
-    @ApiModelProperty(value = "查询关键字集合",required = true)
+    @Schema(description = "查询关键字集合", required = true)
     private List<String> wordList;
 }

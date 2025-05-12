@@ -4,6 +4,7 @@ import cn.hutool.core.io.FileUtil;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ResourceDefinition;
 import org.junit.Test;
+import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.TypeDescription;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
@@ -39,7 +40,7 @@ public class ResourceTest {
     }
 
     public Constructor getBuiltInEntityCollectionContructor() {
-        Constructor constructor = new Constructor(ResourceCollections.class);
+        Constructor constructor = new Constructor(ResourceCollections.class, new LoaderOptions());
         TypeDescription entityCollectionDescription = new TypeDescription(ResourceCollections.class);
         entityCollectionDescription.putListPropertyType("functionLibs", FunctionLibraryDocument.class);
         entityCollectionDescription.putListPropertyType("resources", ResourceDefinition.class);

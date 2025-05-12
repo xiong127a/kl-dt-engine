@@ -1,23 +1,22 @@
 package com.zb.kl.nebulagraph.dto;
 
 import cn.hutool.core.util.StrUtil;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-@ApiModel("属性入参")
+@Schema(title = "属性入参", description = "属性入参")
 @Data
 public class AttributeBean {
 
     /**
      * 属性名称
      **/
-    @ApiModelProperty(value = "tag/edge的属性名称", example = "p3", required = true)
+    @Schema(title = "tag/edge的属性名称", example = "p3", required = true)
     private String propertyName;
     /**
      * 属性类型 (int bool string double .........)
      **/
-    @ApiModelProperty(value = "索引长度:属性为string 必须有长度,其他类型不可传入 ", example = "30", required = true)
+    @Schema(title = "索引长度:属性为string 必须有长度,其他类型不可传入 ", example = "30", required = true)
     private String indexLength;
 
     public String getPropertyName() {

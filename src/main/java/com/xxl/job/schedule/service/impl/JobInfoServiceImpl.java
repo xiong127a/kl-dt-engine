@@ -7,15 +7,13 @@ import com.xxl.job.admin.core.model.XxlJobInfo;
 import com.xxl.job.schedule.entity.ScheduledJobInfo;
 import com.xxl.job.schedule.service.IJobInfoService;
 import com.xxl.job.schedule.service.IScheduledJobInfoService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import javax.annotation.Resource;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 /**

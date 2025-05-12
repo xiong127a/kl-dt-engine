@@ -4,9 +4,8 @@ import com.zb.kl.busi.service.TwinEntityMixService;
 import com.zb.kl.entity.EntityEndMix;
 import com.zb.kl.entity.EntityStartMix;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -25,11 +24,12 @@ import org.springframework.web.bind.annotation.*;
 public class TwinEntityMixController {
     private final TwinEntityMixService twinEntityMixService;
 
-    @ApiOperation(value = "组织待融合实体", notes = "组织待融合实体")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "primaryEntityCode", value = "主实体编码", required = true),
-            @ApiImplicitParam(name = "secondaryEntityCode", value = "副实体编码", required = true)
-    })
+    @Operation(summary = "组织待融合实体", description = "组织待融合实体",
+            parameters = {
+                    @Parameter(name = "primaryEntityCode", description = "主实体编码", required = true, example = ""),
+                    @Parameter(name = "secondaryEntityCode", description = "副实体编码", required = true, example = "")
+            }
+    )
     @GetMapping(value = "/buildWaitMixEntity")
     public Response<EntityStartMix> buildWaitMixEntity(String primaryEntityCode, String secondaryEntityCode) {
         try {
@@ -47,7 +47,7 @@ public class TwinEntityMixController {
         }
     }
 
-    @ApiOperation(value = "融合实体", notes = "融合实体")
+    @Operation(summary = "融合实体", description = "融合实体")
     @PostMapping(value = "/mixEntity")
     public Response<Void> mixEntity(@RequestBody EntityEndMix entityEndMix) {
         try {
@@ -65,7 +65,7 @@ public class TwinEntityMixController {
         }
     }
 
-    @ApiOperation(value = "拆分融合后的实体", notes = "拆分融合后的实体")
+    @Operation(summary = "拆分融合后的实体", description = "拆分融合后的实体")
     @GetMapping(value = "/splitEntity")
     public Response<Void> splitEntity(String entityId) {
         try {
@@ -83,7 +83,7 @@ public class TwinEntityMixController {
         }
     }
 
-    @ApiOperation(value = "校验实体code是否已存在", notes = "校验实体code是否已存在")
+    @Operation(summary = "校验实体code是否已存在", description = "校验实体code是否已存在")
     @PostMapping(value = "/verifyEntityCode")
     public Response<Boolean> verifyEntityCode(String entityCode) {
         try {

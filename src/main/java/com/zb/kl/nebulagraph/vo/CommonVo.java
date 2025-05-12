@@ -1,9 +1,8 @@
 package com.zb.kl.nebulagraph.vo;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-@ApiModel("操作通用返回类")
+@Schema(title = "操作通用返回类", description = "操作通用返回类")
 public class CommonVo {
 
     /**
@@ -12,9 +11,9 @@ public class CommonVo {
      * errors : {"code":0}
      */
 
-    @ApiModelProperty("空间名称")
+    @Schema(description = "空间名称")
     private String spaceName;
-    @ApiModelProperty()
+    @Schema()
     private int latencyInUs;
     private ErrorsBean errors;
 
@@ -46,7 +45,7 @@ public class CommonVo {
         /**
          * code : 0
          */
-        @ApiModelProperty("错误码0正常")
+        @Schema(description = "错误码0正常")
         private int code;
 
         public int getCode() {

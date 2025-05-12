@@ -3,7 +3,7 @@ package com.zb.kl.busi.controller;
 import cn.hutool.core.convert.Convert;
 import com.zb.kl.busi.service.DigitalTwinService;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,7 +28,7 @@ public class TwinController {
     private final DigitalTwinService digitalTwinService;
 
     @RequestMapping("/create")
-    @ApiOperation("创建孪生体")
+    @Operation(summary = "创建孪生体", description = "创建孪生体")
     public Response<Void> createDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
         try {
@@ -46,7 +46,7 @@ public class TwinController {
         }
     }
 
-    @ApiOperation("销毁孪生体")
+    @Operation(summary = "销毁孪生体")
     @RequestMapping("/destroy")
     public Response<Void> destroyDigitalTwin(@RequestBody Map<String, Object> twinCodeMap) {
         String twinCode = Convert.toStr(twinCodeMap.get("twinCode"));
@@ -67,7 +67,7 @@ public class TwinController {
 
     /****更新开始****/
     @RequestMapping("/preCreate")
-    @ApiOperation("预创建孪生体")
+    @Operation(summary = "预创建孪生体")
     public Response<Void> preCreateDigitalTwin(@RequestBody List<String> twinCodes) {
         try {
             log.info("Pre create digital twin [twinCodes={}] start...", twinCodes);
@@ -85,7 +85,7 @@ public class TwinController {
     }
 
     @RequestMapping("/active")
-    @ApiOperation("将更新管理器中的孪生体替换到线上孪生体管理器中")
+    @Operation(summary = "将更新管理器中的孪生体替换到线上孪生体管理器中")
     public Response<Void> activeDigitalTwin(@RequestBody List<String> twinCodes) {
         try {
             log.info("Active digital twin [twinCodes={}] start...", twinCodes);
@@ -103,7 +103,7 @@ public class TwinController {
     }
 
     @RequestMapping("/rollback")
-    @ApiOperation("将更新管理器中的孪生体替换到线上孪生体管理器中")
+    @Operation(summary = "将更新管理器中的孪生体替换到线上孪生体管理器中")
     public Response<Void> rollbackDigitalTwin(@RequestBody List<String> twinCodes) {
         try {
             log.info("Rollback digital twin [twinCodes={}] start...", twinCodes);

@@ -1,12 +1,10 @@
 package com.zb.kl.nebulagraph.vo;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.Map;
 
-@ApiModel("属性查询返回类")
+@Schema(title = "属性查询返回类", description = "属性查询返回类")
 public class AttributeVo {
 
     /**
@@ -17,14 +15,19 @@ public class AttributeVo {
      * errors : {"code":0}
      */
 
-    @ApiModelProperty("空间名称")
+    @Schema(description = "空间名称")
     private String spaceName;
-    @ApiModelProperty()
+
+    @Schema()
     private int latencyInUs;
+
+    @Schema()
     private ErrorsBean errors;
-    @ApiModelProperty("查询返回属性集合")
+
+    @Schema(description = "查询返回属性集合")
     private List<DataBean> data;
-    @ApiModelProperty("返回字段名集合")
+
+    @Schema(description = "返回字段名集合")
     private List<String> columns;
 
     public String getSpaceName() {
@@ -71,7 +74,7 @@ public class AttributeVo {
         /**
          * code : 0
          */
-        @ApiModelProperty("错误码0正常")
+        @Schema(description = "错误码0正常")
         private int code;
 
         public int getCode() {
@@ -84,9 +87,10 @@ public class AttributeVo {
     }
 
     public static class DataBean {
-        @ApiModelProperty("元数据")
+        @Schema(description = "元数据")
         private List<String> meta;
-        @ApiModelProperty("字段值集合")
+
+        @Schema(description = "字段值集合")
         private List<String> row;
 
         public List<String> getMeta() {
