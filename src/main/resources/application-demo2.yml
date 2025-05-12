@@ -14,12 +14,6 @@ spring:
     dynamic: # 多数据源配置
       primary: xxl
       datasource:
-        # SQLite配置
-        xxl:
-          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
-          driver-class-name: org.sqlite.JDBC
-          username:
-          password:
         master:
           url: jdbc:mysql://192.168.7.69:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
@@ -37,6 +31,12 @@ spring:
           password:
           #懒加载,ignite需要先启动
           lazy: true
+        # SQLite配置
+        xxl:
+          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
+          driver-class-name: org.sqlite.JDBC
+          username:
+          password:
 
   kafka:
     bootstrap-servers: 192.168.7.71:9092
@@ -56,23 +56,23 @@ spring:
     listener:
       type: batch
 
-  redis:
-    cluster:
-      nodes: 192.168.7.68:6379,192.168.7.68:6380,192.168.7.68:6381
-    jedis:
-      pool:
-        enabled: true
-        max-active: 100
-        max-idle: 20
-        min-idle: 5
-    lettuce:
-      pool:
-        max-active: 300
-        max-wait: -1ms
-        max-idle: 10
-        min-idle: 5
-    password: zb@123
-    timeout: 3000
+#  redis:
+#    cluster:
+#      nodes: 192.168.7.68:6379,192.168.7.68:6380,192.168.7.68:6381
+#    jedis:
+#      pool:
+#        enabled: true
+#        max-active: 100
+#        max-idle: 20
+#        min-idle: 5
+#    lettuce:
+#      pool:
+#        max-active: 300
+#        max-wait: -1ms
+#        max-idle: 10
+#        min-idle: 5
+#    password: zb@123
+#    timeout: 3000
 
   mvc:
     servlet:
@@ -251,3 +251,10 @@ zb:
 
 job-admin:
   enable: true
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /doc.html

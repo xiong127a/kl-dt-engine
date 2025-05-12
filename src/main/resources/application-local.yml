@@ -56,24 +56,6 @@ spring:
     listener:
       type: batch
 
-  redis:
-    cluster:
-      nodes: 192.168.5.160:6379,192.168.5.161:6379,192.168.5.162:6379,192.168.5.160:6380,192.168.5.161:6380,192.168.5.162:6380
-    jedis:
-      pool:
-        enabled: true
-        max-active: 100
-        max-idle: 20
-        min-idle: 5
-    lettuce:
-      pool:
-        max-active: 300
-        max-wait: -1ms
-        max-idle: 10
-        min-idle: 5
-    password: zb@123
-    timeout: 3000
-
   mvc:
     servlet:
       load-on-startup: 0
@@ -111,6 +93,14 @@ spring:
             required: true
           socketFactory:
             class: javax.net.ssl.SSLSocketFactory
+
+springdoc:
+  api-docs:
+    enabled: true # 开启OpenApi接口
+    path: /v3/api-docs  # 自定义路径，默认为 "/v3/api-docs"
+  swagger-ui:
+    enabled: true # 开启swagger界面，依赖OpenApi，需要OpenApi同时开启
+    path: /swagger-ui.html # 自定义路径，默认为"/swagger-ui/index.html"
 
 ### xxl-job, access token
 xxl:
@@ -250,4 +240,4 @@ zb:
       password:
 
 job-admin:
-  enable: false
+  enable: true

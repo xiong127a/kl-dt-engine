@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,16 +10,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("删除属性实体")
+@Schema(title = "删除属性实体", description = "删除属性实体")
 public class GraphDropAttribute {
 
-
-    @ApiModelProperty(value = "空间名称", example = "flceshi1",required = true)
+    @Schema(description = "空间名称", example = "flceshi1", required = true)
     private String space;
 
-    @ApiModelProperty(value = "属性名称", example = "flceshi1",required = true)
+    @Schema(description = "属性名称", example = "flceshi1", required = true)
     private String attributeName;
 
-    @ApiModelProperty(value = "attribute可选值:space空间/tag标签/edge边类型",example = "space",required = true)
+    @Schema(description = "attribute可选值:space空间/tag标签/edge边类型", example = "space", required = true)
     private String attribute;
 }

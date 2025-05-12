@@ -5,9 +5,9 @@ import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.model.LLMConfigurationVo;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -21,45 +21,47 @@ import java.util.Map;
  * @Description: TODO
  */
 @Slf4j
+@Tag(name = "LLMChat", description = "LLMChat")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/LLMChat")
 public class LLMChatController {
     private final LLMChatService llmChatService;
 
-    @ApiOperation(value = "获取用户会话列表", notes = "获取用户会话列表")
-    @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "userId", value = "用户id", dataType = "String", required = true),
-            @ApiImplicitParam(paramType = "query", name = "pageNo", value = "当前页数", dataType = "Long", required = true),
-            @ApiImplicitParam(paramType = "query", name = "pageSize", value = "每页显示条数", dataType = "Long", required = true)
-    })
+    @Operation(summary = "获取用户会话列表",
+            description = "获取用户会话列表",
+            parameters = {
+                    @Parameter(name = "userId", description = "用户id", required = true, example = ""),
+                    @Parameter(name = "pageNo", description = "当前页数", required = true, example = ""),
+                    @Parameter(name = "pageSize", description = "每页显示条数", required = true, example = "")
+            })
     @GetMapping(value = "/getLLMChatList")
     public Response<PageInfo<LLMChat>> getLLMChatList(String userId, Long pageNo, Long pageSize) {
         PageInfo<LLMChat> llmChatList = llmChatService.getLLMChatList(userId, pageNo, pageSize);
         return Response.success(llmChatList);
     }
 
-    @ApiOperation(value = "根据id删除会话", notes = "根据id删除会话")
-    @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "id", value = "会话id", dataType = "String", required = true)
-    })
+    @Operation(summary = "根据id删除会话", description = "根据id删除会话",
+            parameters = {
+                    @Parameter(name = "id", description = "会话id", required = true, example = "")
+            })
     @GetMapping(value = "/deleteLLMChat")
     public Response<Object> deleteLLMChat(String id) {
         Boolean deleteLLMChat = llmChatService.deleteLLMChat(id);
         return deleteLLMChat ? Response.success() : Response.failure();
     }
 
-    @ApiOperation(value = "更新会话信息", notes = "更新会话信息")
+    @Operation(summary = "更新会话信息", description = "更新会话信息")
     @PostMapping(value = "/updateLLMChat")
     public Response<Object> updateLLMChat(@RequestBody LLMChat llmChat) {
         Boolean updateLLMChat = llmChatService.updateLLMChat(llmChat);
         return updateLLMChat ? Response.success() : Response.failure();
     }
 
-    @ApiOperation(value = "通过sessionid查询大模型会话历史数据", notes = "通过sessionid查询大模型会话历史数据")
-    @ApiImplicitParams({
-            @ApiImplicitParam(paramType = "query", name = "sessionId", value = "会话id", dataType = "String", required = true)
-    })
+    @Operation(summary = "通过sessionid查询大模型会话历史数据", description = "通过sessionid查询大模型会话历史数据",
+            parameters = {
+                    @Parameter(name = "sessionId", description = "会话id", required = true, example = "")
+            })
     @GetMapping(value = "/getLlmChatHistory")
     public Response<List<List<Map<String,Object>>>> getLlmChatHistory(String sessionId) {
         log.info("通过sessionid查询大模型会话历史数据{}", sessionId);
@@ -70,7 +72,7 @@ public class LLMChatController {
         return Response.success(result);
     }
 
-    @ApiOperation(value = "更新LLM配置", notes = "更新LLM配置")
+    @Operation(summary = "更新LLM配置", description = "更新LLM配置")
     @PostMapping(value = "/updateLLMConfiguration")
     public Response<Object> updateLLMConfiguration(@RequestBody LLMConfigurationVo vo){
         if(llmChatService.updateLLMConfiguration(vo)){

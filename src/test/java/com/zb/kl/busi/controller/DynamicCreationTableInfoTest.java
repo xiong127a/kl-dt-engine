@@ -7,7 +7,7 @@ import com.zb.kl.kldtskeleton.entity.DynamicCreationTableInfo;
 import com.zb.kl.kldtskeleton.mapper.DynamicCreationTableInfoMapper;
 import org.junit.Test;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.Date;
 import java.util.List;
 
