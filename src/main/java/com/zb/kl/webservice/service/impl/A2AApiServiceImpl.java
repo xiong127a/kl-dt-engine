@@ -210,8 +210,9 @@ public class A2AApiServiceImpl implements A2AApiService {
                                 .message(Message.builder().role(Role.AGENT).parts(List.of(new TextPart(""))).build())
                                 .endStream(true)
                                 .build());
+            }else{
+                return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError("请求头Header中未设置Accept=text/event-stream")));
             }
-            return null;
         } catch (Exception e) {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, "receiveSubscribe", e.getMessage(), e);
             return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", "receiveSubscribe", e.getMessage()))));
