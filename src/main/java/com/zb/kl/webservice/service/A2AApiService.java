@@ -20,11 +20,10 @@ public interface A2AApiService {
      * @param serviceCode
      * @param accept
      * @param userid
-     * @param sessionid
      * @param response
      * @return
      * @throws Exception
      */
-    Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, String userid, String sessionid, HttpServletResponse response) throws Exception;
+    Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, String userid, HttpServletResponse response) throws Exception;
 
 }

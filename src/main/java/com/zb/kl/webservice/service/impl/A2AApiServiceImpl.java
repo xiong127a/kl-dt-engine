@@ -62,7 +62,7 @@ public class A2AApiServiceImpl implements A2AApiService {
 
     @DS("igniteBuilder")
     @Override
-    public Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, String userid, String sessionid, HttpServletResponse response) throws Exception {
+    public Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, String userid, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
@@ -91,7 +91,7 @@ public class A2AApiServiceImpl implements A2AApiService {
             }
             //执行任务
             else if (Method.TASKS_SEND.equalsIgnoreCase(sendTaskRequest.getMethod())) {
-                return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, userid, sessionid, response);
+                return invokeDigitalTwinService(sendTaskRequest, serviceCode, digitalTwin, entitycode, accept, userid, response);
             }
             //结束任务
             else if (Method.TASKS_CANCEL.equalsIgnoreCase(sendTaskRequest.getMethod())) {
@@ -116,11 +116,10 @@ public class A2AApiServiceImpl implements A2AApiService {
      * @param entityDataId
      * @param accept
      * @param userid
-     * @param sessionid
      * @param response
      * @return
      */
-    private Object invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, String sessionid, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(SendTaskRequest sendTaskRequest, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, HttpServletResponse response) {
         //如果不是这2个服务时直接返回
         if (!(serviceCode.equalsIgnoreCase("receiveTask") || serviceCode.equalsIgnoreCase("receiveSubscribe"))) {
             //return "";  // 或者返回其他自定义响应
@@ -133,12 +132,13 @@ public class A2AApiServiceImpl implements A2AApiService {
         TaskSendParams ps = sendTaskRequest.getParams();
         //任务id
         String taskId = ps.getId();
+        String sessionId = ps.getSessionId();
 
         try {
             KVCollection kvCollection = new KVCollection();
             kvCollection.put("task", new BasicString(userQuery));
             kvCollection.put("userId", new BasicString(userid));
-            kvCollection.put("sessionId", new BasicString(sessionid));
+            kvCollection.put("sessionId", new BasicString(sessionId));
 
             Object executeResult = digitalTwin.executeService(serviceCode, kvCollection);
 
