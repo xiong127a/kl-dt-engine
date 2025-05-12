@@ -96,10 +96,19 @@ public class A2AApiServiceImpl implements A2AApiService {
             else if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(method)) {
                 return taskSubscribe(sendTaskRequest, digitalTwin, entitycode, accept, userid, response);
             }
+            //发送订阅任务
+            else if (Method.TASKS_PUSHNOTIFICATION_SET.equalsIgnoreCase(method)) {
+
+            }
+            //接收订阅任务
+            else if (Method.TASKS_PUSHNOTIFICATION_GET.equalsIgnoreCase(method)) {
+
+            }
             //结束任务
             else if (Method.TASKS_CANCEL.equalsIgnoreCase(method)) {
 
             } else {
+                //未找到对应方法
                 return ServerResponse.badRequest().body(Mono.just(new MethodNotFoundError()));
             }
         } catch (Exception e) {
@@ -122,12 +131,6 @@ public class A2AApiServiceImpl implements A2AApiService {
      * @return
      */
     private Object taskSend(SendTaskRequest sendTaskRequest, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, HttpServletResponse response) {
-        //如果不是这2个服务时直接返回
-        /*if (!(serviceCode.equalsIgnoreCase("receiveTask") || serviceCode.equalsIgnoreCase("receiveSubscribe"))) {
-            //return "";  // 或者返回其他自定义响应
-            return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError("serviceCode只能是receiveTask或receiveSubscribe")));
-        }*/
-
         //提取出用户问题
         String userQuery = this.extractUserQuery(sendTaskRequest.getParams());
         //任务参数
