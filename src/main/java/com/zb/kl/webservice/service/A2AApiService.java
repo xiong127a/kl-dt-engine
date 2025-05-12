@@ -17,13 +17,12 @@ public interface A2AApiService {
      * @param abilitycode
      * @param twinCode
      * @param entitycode
-     * @param serviceCode
      * @param accept
      * @param userid
      * @param response
      * @return
      * @throws Exception
      */
-    Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String serviceCode, String accept, String userid, HttpServletResponse response) throws Exception;
+    Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String accept, String userid, HttpServletResponse response) throws Exception;
 
 }
