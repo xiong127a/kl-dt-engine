@@ -2,7 +2,7 @@ package com.zb.kl;
 
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
-import com.zb.kl.mcp.server.WeatherService;
+//import com.zb.kl.mcp.server.WeatherService;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.method.MethodToolCallbackProvider;
@@ -33,9 +33,9 @@ public class KlDtEngineApplication {
         System.out.println("KlDtEngineApplication启动成功！");
     }
 
-    @Bean
-    public ToolCallbackProvider weatherTools(WeatherService weatherService) {
-        return MethodToolCallbackProvider.builder().toolObjects(weatherService).build();
-    }
+//    @Bean
+//    public ToolCallbackProvider weatherTools(WeatherService weatherService) {
+//        return MethodToolCallbackProvider.builder().toolObjects(weatherService).build();
+//    }
 
 }

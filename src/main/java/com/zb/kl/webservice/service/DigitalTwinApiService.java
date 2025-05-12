@@ -1,6 +1,6 @@
 package com.zb.kl.webservice.service;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 
 /**
