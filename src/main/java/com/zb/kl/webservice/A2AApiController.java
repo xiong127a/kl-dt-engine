@@ -7,10 +7,9 @@ import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.A2AApiService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -22,7 +21,7 @@ import java.util.Map;
 /**
  * A2A服务对外接口
  */
-@Api(tags = "A2A服务对外接口")
+@Tag(name = "A2A服务对外接口")
 @Slf4j
 @RestController()
 @RequestMapping("/a2a")
@@ -46,16 +45,16 @@ public class A2AApiController {
      * @param entitycode
      * @return
      */
-    @ApiOperation(value = "孪生体服务A2A接口")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "params", value = "服务执行参数", required = true, paramType = "body"),
-            @ApiImplicitParam(name = "abilitycode", value = "能力中心编码", paramType = "path"),
-            @ApiImplicitParam(name = "twincode", value = "孪生体编码", paramType = "path"),
-            @ApiImplicitParam(name = "entitycode", value = "实体编码", paramType = "path"),
-            @ApiImplicitParam(name = "userid", value = "用户id", paramType = "path"),
-            @ApiImplicitParam(name = "traceId", value = "追踪id", paramType = "header"),
-            @ApiImplicitParam(name = "Debug", value = "是否调试模式", paramType = "header"),
-            @ApiImplicitParam(name = "Accept", value = "接收消息头类型", paramType = "header", example = "text/event-stream"),
+    @Operation(summary = "孪生体服务A2A接口", description = "孪生体服务A2A接口",
+        parameters = {
+            @Parameter(name = "params", description = "服务执行参数", required = true),
+            @Parameter(name = "abilitycode", description = "能力中心编码"),
+            @Parameter(name = "twincode", description = "孪生体编码"),
+            @Parameter(name = "entitycode", description = "实体编码"),
+            @Parameter(name = "userid", description = "用户id"),
+            @Parameter(name = "traceId", description = "追踪id"),
+            @Parameter(name = "Debug", description = "是否调试模式"),
+            @Parameter(name = "Accept", description = "接收消息头类型", example = "text/event-stream"),
     })
     @PostMapping("/api/{abilitycode}/twin/{twincode}/entity/{entitycode}/userid/{userid}")
     public Object invokeTask(@RequestBody SendTaskRequest sendTaskRequest,
