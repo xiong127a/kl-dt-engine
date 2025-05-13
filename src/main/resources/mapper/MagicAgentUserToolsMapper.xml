@@ -10,4 +10,27 @@
         AND USER_ID = #{userId}
     </select>
 
+    <update id="updateByToolCode">
+        UPDATE BUILDER.MAGIC_AGENT_USER_TOOLS
+        <set>
+            <if test="toolState != null">
+                TOOL_STATE = #{toolState},
+            </if>
+            <if test="toolName != null">
+                TOOL_NAME = #{toolName},
+            </if>
+            <if test="toolDesc != null">
+                TOOL_DESC = #{toolDesc},
+            </if>
+        </set>
+        WHERE TOOL_CODE = #{toolCode}
+    </update>
+
+    <delete id="deleteByToolCodes">
+        DELETE FROM BUILDER.MAGIC_AGENT_USER_TOOLS WHERE TOOL_CODE IN
+        <foreach item='toolCode' index='index' collection='toolCodes' open='(' separator=',' close=')'>
+            #{toolCode}
+        </foreach>
+    </delete>
+
 </mapper>
