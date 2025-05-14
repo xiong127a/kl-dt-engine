@@ -1,27 +1,35 @@
 package com.zb.kl.webservice.service.impl;
 
-import cn.hutool.core.convert.Convert;
 import com.baomidou.dynamic.datasource.annotation.DS;
-import com.zb.kl.a2a.StreamData;
-import com.zb.kl.a2a.TaskStore;
-import com.zb.kl.kldtcommons.utils.response.Response;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtmetadata.a2a.core.*;
 import com.zb.kl.kldtmetadata.a2a.domain.Method;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.MethodNotFoundError;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskResponse;
+import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidRequestError;
+import com.zb.kl.kldtmetadata.a2a.domain.error.JsonRpcError;
+import com.zb.kl.kldtmetadata.a2a.domain.error.TaskNotFoundError;
+import com.zb.kl.kldtmetadata.a2a.domain.message.*;
+import com.zb.kl.kldtmetadata.a2a.util.Util;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.agent.NewAiAgentInvoker;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.webservice.service.A2AApiService;
+import jakarta.annotation.Resource;
+import jakarta.validation.ValidationException;
+import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.function.ServerResponse;
@@ -48,52 +56,70 @@ import java.util.stream.Collectors;
 @Transactional
 @DS("igniteBuilder")
 public class A2AApiServiceImpl implements A2AApiService {
-
-    protected TaskStore taskStore;
+    String EVENT_MESSAGE = "message";
+    @Resource
+    private Validator validator;
+    protected TaskManager taskManager;
     protected final ReentrantLock lock = new ReentrantLock();
     protected final ConcurrentMap<String, LinkedBlockingQueue<UpdateEvent>> sseEventQueueMap = new ConcurrentHashMap<>();
     boolean isClosing;
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+    @Resource
+    private DigitalTwinEntityMapper digitalTwinEntityMapper;
+    @Resource
+    private ObjectMapper objectMapper;
 
     @DS("igniteBuilder")
     @Override
-    public Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String accept, String userid, HttpServletResponse response) throws Exception {
-        //请求方法类型,种类见Method类
-        String method = sendTaskRequest.getMethod();
+    public Object invokeTask(JsonRpcRequest<?> jsonRpcRequest, String abilitycode, String entitycode, String userid) throws Exception {
+        if (null == taskManager) {
+            taskManager = new InMemoryTaskManager(new InMemoryTaskStore(),
+                    new PushNotificationSenderAuth(),
+                    SpringContextUtil.getBean(NewAiAgentInvoker.class));
+        }
 
+        DigitalTwinEntity entity = digitalTwinEntityMapper.selectOne(Wrappers.lambdaQuery(DigitalTwinEntity.class)
+                .eq(DigitalTwinEntity::getEntityCode, entitycode)
+                .eq(DigitalTwinEntity::getAbilityCode, abilitycode));
+
+        if (null == entity) {
+            log.error(entitycode + "实体不存在");
+            throw new RuntimeException("实体不存在");
+        }
+        //请求方法类型,种类见Method类
+        String twinCode = entity.getTwinCode();
+        twinCode = "NewAiAgent";
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
-            return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Current engine [%s] has no this digitalTwin", twinCode))));
-        }
-
-        if (!digitalTwin.hasTwinEntity(entitycode)) {
-
-            log.warn("DigitalTwinEntityCode doesn't exist in Ignite cache! entityCode = [{}]", entitycode);
-            return Response.failure("DigitalTwinEntityCode doesn't exist in Ignite cache! entityCode = [" + entitycode + "]");
+            return jsonRpcResponse(jsonRpcRequest, entity);
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                .abilityCode(abilitycode)
                 .twinCode(twinCode)
                 .entityCode(entitycode)
                 .entityDataId(entitycode)
                 //.serviceCode(serviceCode)
                 .build());
 
-        ThreadLocalUtil.setAbilityCode(Convert.toStr(abilitycode));
-
         try {
-            //查询任务
+            return handleMessage(jsonRpcRequest);
+
+            /*//查询任务
             if (Method.TASKS_GET.equalsIgnoreCase(method)) {
 
             }
             //执行任务
             else if (Method.TASKS_SEND.equalsIgnoreCase(method)) {
-                return taskSend(sendTaskRequest, digitalTwin, entitycode, accept, userid, response);
+
+                SendTaskRequest sendTaskRequest = objectMapper.convertValue(jsonRpcRequest, SendTaskRequest.class);
+                return taskSend(sendTaskRequest, digitalTwin, entitycode, userid);
             }
             //订阅任务
             else if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(method)) {
-                return taskSubscribe(sendTaskRequest, digitalTwin, entitycode, accept, userid, response);
+                SendTaskStreamingRequest taskStreamingRequest = objectMapper.convertValue(jsonRpcRequest, SendTaskStreamingRequest.class);
+                return taskSubscribe(taskStreamingRequest, digitalTwin, entitycode, userid, response);
             }
             //发送订阅任务
             else if (Method.TASKS_PUSHNOTIFICATION_SET.equalsIgnoreCase(method)) {
@@ -109,14 +135,145 @@ public class A2AApiServiceImpl implements A2AApiService {
             } else {
                 //未找到对应方法
                 return ServerResponse.badRequest().body(Mono.just(new MethodNotFoundError()));
-            }
+            }*/
         } catch (Exception e) {
             throw new RuntimeException(e);
         } finally {
             ThreadLocalUtil.clear();
         }
+    }
 
-        return null;
+    public Object handleRequestSse(JsonRpcRequest request) {
+        Object fluxResponse = null;
+        String taskId;
+        if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
+            SendTaskStreamingRequest req = objectMapper.convertValue(request, new TypeReference<>() {
+            });
+            Util.validate(validator, req);
+//            fluxResponse = taskManager.onSendTaskSubscribe(req);
+            fluxResponse = taskSubscribe(req, digitalTwinManager.getEntity("NewAiAgent"), "ENTITY_CSAIAGENT", "userId", null);
+            taskId = req.getParams().getId();
+        } else if (Method.TASKS_RESUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
+            TaskResubscriptionRequest req = objectMapper.convertValue(request, new TypeReference<>() {
+            });
+            Util.validate(validator, req);
+            fluxResponse = taskManager.onResubscribeTask(req);
+            taskId = req.getParams().getId();
+        } else {
+            //TODO
+//            return ServerResponse.badRequest().body(new MethodNotFoundError());
+        }
+        return fluxResponse;
+
+
+        // exception return rpcResponse
+       /* return monoResponse
+                // business error return status ok
+                .flatMap(error -> Mono.just(ServerResponse.ok().body(error)))
+                // sse response
+                .switchIfEmpty(Mono.fromSupplier(() -> ServerResponse.sse(sseBuilder -> {
+                    sseBuilder.onComplete(() -> log.debug("SSE connection completed for request: {}", request.getId()));
+                    sseBuilder.onTimeout(() -> log.debug("SSE connection timed out for request: {}", request.getId()));
+
+                    // sse handle
+                    taskManager.dequeueEvent(taskId)
+                            .subscribeOn(Schedulers.boundedElastic())
+                            .doOnError(sseBuilder::error)
+                            .doOnComplete(sseBuilder::complete)
+                            .subscribe(updateEvent -> {
+                                log.debug("dequeueEvent taskId: {}, updateEvent: {}", taskId, updateEvent);
+                                this.sendMessage(sseBuilder, taskId, new SendTaskStreamingResponse(request.getId(), updateEvent));
+                            });
+                })))
+                .block();*/
+    }
+
+    public Object handleRequest(JsonRpcRequest request) {
+        Mono<? extends JsonRpcResponse<?>> response = null;
+        if (Method.TASKS_GET.equalsIgnoreCase(request.getMethod())) {
+            GetTaskRequest req = objectMapper.convertValue(request, new TypeReference<>() {
+            });
+            Util.validate(validator, req);
+            response = taskManager.onGetTask(req);
+        } else if (Method.TASKS_SEND.equalsIgnoreCase(request.getMethod())) {
+            SendTaskRequest req = objectMapper.convertValue(request, new TypeReference<>() {
+            });
+            Util.validate(validator, req);
+            response = taskManager.onSendTask(req);
+        } else if (Method.TASKS_CANCEL.equalsIgnoreCase(request.getMethod())) {
+            CancelTaskRequest req = objectMapper.convertValue(request, new TypeReference<>() {
+            });
+            Util.validate(validator, req);
+            response = taskManager.onCancelTask(req);
+        } else {
+            //TODO
+//            return ServerResponse.badRequest().body(Mono.just(new MethodNotFoundError()));
+
+        }
+        return response;
+    }
+
+    private Object handleMessage(JsonRpcRequest<?> req) {
+        try {
+            // streaming request
+            if (Method.isSse(req.getMethod())) {
+                return this.handleRequestSse(req);
+            }
+
+            // common request
+            return handleRequest(req);
+        } catch (IllegalArgumentException | IllegalStateException | ValidationException e) {
+            log.error("invalid request error: {}", e.getMessage(), e);
+            return new InvalidRequestError(e.getMessage());
+        } catch (Exception e) {
+            log.error("handle request error: {}", e.getMessage(), e);
+            return new InternalError();
+        }
+    }
+
+    public void sendMessage(ServerResponse.SseBuilder sseBuilder, String sessionId, JsonRpcMessage message) {
+        try {
+            sseBuilder.id(sessionId).event(EVENT_MESSAGE).data(message);
+        } catch (Exception e) {
+            log.error("Failed to send message to session {}: {}", sessionId, e.getMessage());
+            sseBuilder.error(e);
+        }
+    }
+
+    private JsonRpcResponse<?> jsonRpcResponse(JsonRpcRequest<?> jsonRpcRequest, DigitalTwinEntity entity) {
+        String method = jsonRpcRequest.getMethod();
+        //查询任务
+        if (Method.TASKS_GET.equalsIgnoreCase(method)) {
+            GetTaskRequest getTaskRequest = objectMapper.convertValue(jsonRpcRequest.getParams(), GetTaskRequest.class);
+            return new GetTaskResponse(getTaskRequest.getId(), new TaskNotFoundError());
+        }
+        //执行任务
+        else if (Method.TASKS_SEND.equalsIgnoreCase(method)) {
+            SendTaskRequest sendTaskRequest = objectMapper.convertValue(jsonRpcRequest.getParams(), SendTaskRequest.class);
+            return new SendTaskResponse(sendTaskRequest.getId(), new JsonRpcError().setMessage("引擎中未找到" + entity.getTwinCode() + "孪生体"));
+        }
+        //订阅任务
+        else if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(method)) {
+            SendTaskStreamingRequest taskStreamingRequest = objectMapper.convertValue(jsonRpcRequest.getParams(), SendTaskStreamingRequest.class);
+            return new SendTaskStreamingResponse(taskStreamingRequest.getId(), new JsonRpcError().setMessage("引擎中未找到" + entity.getTwinCode() + "孪生体"));
+        }
+        //发送订阅任务
+        else if (Method.TASKS_PUSHNOTIFICATION_SET.equalsIgnoreCase(method)) {
+            return null;
+        }
+        //接收订阅任务
+        else if (Method.TASKS_PUSHNOTIFICATION_GET.equalsIgnoreCase(method)) {
+            return null;
+        }
+        //结束任务
+        else if (Method.TASKS_CANCEL.equalsIgnoreCase(method)) {
+            CancelTaskRequest cancelTaskRequest = objectMapper.convertValue(jsonRpcRequest.getParams(), CancelTaskRequest.class);
+            return new CancelTaskResponse(cancelTaskRequest.getId(), new JsonRpcError().setMessage("引擎中未找到" + entity.getTwinCode() + "孪生体"));
+        } else {
+
+            //未找到对应方法
+            return new JsonRpcResponse<>(null, new InvalidParamsError("未找到对应方法"));
+        }
     }
 
     /**
@@ -124,12 +281,10 @@ public class A2AApiServiceImpl implements A2AApiService {
      * @param sendTaskRequest
      * @param digitalTwin
      * @param entityDataId
-     * @param accept
      * @param userid
-     * @param response
      * @return
      */
-    private Object taskSend(SendTaskRequest sendTaskRequest, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, HttpServletResponse response) {
+    private Object taskSend(SendTaskRequest sendTaskRequest, DigitalTwin digitalTwin, String entityDataId, String userid) {
         //提取出用户问题
         String userQuery = this.extractUserQuery(sendTaskRequest.getParams());
         //任务参数
@@ -149,13 +304,13 @@ public class A2AApiServiceImpl implements A2AApiService {
             //执行任务：非流式,返回:Mono<? extends JsonRpcResponse<?>>
             Mono<String> receiveTaskRes = (Mono<String>) executeResult;
             Mono<List<Artifact>> monoRes = receiveTaskRes.map(text -> {
-                Artifact artifact = Artifact.builder().name("answer").parts(List.of(new TextPart((String) text))).build();
+                Artifact artifact = Artifact.builder().name("answer").parts(List.of(new TextPart(text))).build();
                 return List.of(artifact);
             });
             return monoRes.map(artifacts -> {
                 // 5. save and notification
                 Task taskCompleted = this.updateStore(ps.getId(), new TaskStatus(TaskState.COMPLETED), artifacts);
-                //this.sendTaskNotification(taskCompleted);
+//                this.sendTaskNotification(taskCompleted);
 
                 // 6. return task snapshot
                 /*int historyLength = ps.getHistoryLength() == null || ps.getHistoryLength() < 0 ? agentInvoker.returnTaskHistoryNum() : ps.getHistoryLength();
@@ -171,19 +326,18 @@ public class A2AApiServiceImpl implements A2AApiService {
 
     /**
      * 订阅任务
-     * @param sendTaskRequest
+     * @param taskStreamingRequest
      * @param digitalTwin
      * @param entityDataId
-     * @param accept
      * @param userid
      * @param response
      * @return
      */
-    private Object taskSubscribe(SendTaskRequest sendTaskRequest, DigitalTwin digitalTwin, String entityDataId, String accept, String userid, HttpServletResponse response) {
+    private Object taskSubscribe(SendTaskStreamingRequest taskStreamingRequest, DigitalTwin digitalTwin, String entityDataId, String userid, HttpServletResponse response) {
         //提取出用户问题
-        String userQuery = this.extractUserQuery(sendTaskRequest.getParams());
+        String userQuery = this.extractUserQuery(taskStreamingRequest.getParams());
         //任务参数
-        TaskSendParams ps = sendTaskRequest.getParams();
+        TaskSendParams ps = taskStreamingRequest.getParams();
         //任务id
         String taskId = ps.getId();
         String sessionId = ps.getSessionId();
@@ -194,30 +348,24 @@ public class A2AApiServiceImpl implements A2AApiService {
             kvCollection.put("userId", new BasicString(userid));
             kvCollection.put("sessionId", new BasicString(sessionId));
 
-            Object executeResult = digitalTwin.executeService("receiveSubscribe", kvCollection);
+            Flux<String> flux = (Flux<String>) digitalTwin.executeService("receiveSubscribe", kvCollection);
 
             this.initEventQueue(taskId, true);
 
-            //检查Header中Accept是否设置了流式
-            if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
-                Flux<String> flux = (Flux<String>) executeResult;
+            return flux.map(text -> {
+                        Message message = Message.builder().role(Role.AGENT).parts(List.of(new TextPart((String) text))).build();
+                        return StreamData.builder().state(TaskState.WORKING).message(message).endStream(false).build();
+                    })
+                    // append last StreamData to complete flux
+                    .concatWithValues(StreamData.builder()
+                            .state(TaskState.COMPLETED)
+                            .message(Message.builder().role(Role.AGENT).parts(List.of(new TextPart(""))).build())
+                            .endStream(true)
+                            .build());
 
-                return flux.map(text -> {
-                            Message message = Message.builder().role(Role.AGENT).parts(List.of(new TextPart((String) text))).build();
-                            return StreamData.builder().state(TaskState.WORKING).message(message).endStream(false).build();
-                        })
-                        // append last StreamData to complete flux
-                        .concatWithValues(StreamData.builder()
-                                .state(TaskState.COMPLETED)
-                                .message(Message.builder().role(Role.AGENT).parts(List.of(new TextPart(""))).build())
-                                .endStream(true)
-                                .build());
-            }else{
-                return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError("请求头Header中未设置Accept=text/event-stream")));
-            }
         } catch (Exception e) {
             log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, "receiveSubscribe", e.getMessage(), e);
-            return Mono.just(new SendTaskResponse(sendTaskRequest.getId(), new InvalidParamsError(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", "receiveSubscribe", e.getMessage()))));
+            return Mono.just(new SendTaskResponse(taskStreamingRequest.getId(), new InvalidParamsError(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", "receiveSubscribe", e.getMessage()))));
         }
     }
 

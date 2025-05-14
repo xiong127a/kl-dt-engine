@@ -184,7 +184,7 @@ ignite:
     # zookeeper集群地址
     zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
-    zkNamespace: /ignite-local
+    zkNamespace: /ignite-local-ck
     # session超时时间,ms
     sessionTimeout: 30000
     # 加入超时时间,ms
@@ -204,7 +204,7 @@ ignite:
     persistenceEnabled: true
   edge:
     # 边缘端模式
-#    executeModel: edge
+    executeModel: edge
     workDirectory:  D:\server\ignite\edge-engine
     zkDiscoverySpi:
      zkNamespace: /ignite
@@ -240,4 +240,4 @@ zb:
       password:
 
 job-admin:
-  enable: true
+  enable: false

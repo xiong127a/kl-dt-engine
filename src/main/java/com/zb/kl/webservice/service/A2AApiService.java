@@ -1,8 +1,6 @@
 package com.zb.kl.webservice.service;
 
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
-
-import javax.servlet.http.HttpServletResponse;
+import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcRequest;
 
 /**
  * A2A服务
@@ -13,16 +11,13 @@ public interface A2AApiService {
     /**
      * 执行孪生体服务
      *
-     * @param sendTaskRequest
+     * @param jsonRpcRequest
      * @param abilitycode
-     * @param twinCode
      * @param entitycode
-     * @param accept
      * @param userid
-     * @param response
      * @return
      * @throws Exception
      */
-    Object invokeTask(SendTaskRequest sendTaskRequest, String abilitycode, String twinCode, String entitycode, String accept, String userid, HttpServletResponse response) throws Exception;
+    Object invokeTask(JsonRpcRequest<?> jsonRpcRequest, String abilitycode, String entitycode, String userid) throws Exception;
 
 }
