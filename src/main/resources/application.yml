@@ -115,3 +115,10 @@ backup:
     cacheNames: builder_aspect,builder_data_schema,builder_relation,builder_twinning,builder_twinning_version,digital_system_path,ignite-sys-cache,instance_twin,BUILDER_DATA_TABLE
     #表名 不区分大小写
     tableNames: DIGITAL_TWIN_ENTITY,DIGITAL_TWIN_ENTITY_ALIAS,DIGITAL_TWIN_ENTITY_RELATION,DIGITAL_TWIN_MIX_ENTITY
+
+# 工具智能体类包路径
+agent:
+  # 边缘端启动时需创建的智能体code
+  toolAgentsCode: AIAgent,NewAiAgent,MagicDesk
+  # 工具智能类路径,用于执行孪生体服务时不用传实体code判断
+  toolAgentsClassPath: com.zb.kl.kldtskeleton.skeleton.agent.MagicDesk

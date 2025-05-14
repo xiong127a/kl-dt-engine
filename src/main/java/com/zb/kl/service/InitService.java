@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +29,9 @@ import java.util.Set;
 @Slf4j
 @Service
 public class InitService {
+    //工具智能体集合
+    public static final List<Class<?>> TOOL_AGENT_CLASSES = new ArrayList<>();
+
     @Resource
     private DigitalTwinService digitalTwinService;
     @Resource
@@ -60,6 +64,12 @@ public class InitService {
      */
     @Value("${zb.datasource.logSql}")
     private boolean logSql = false;
+    //工具智能体
+    @Value("${agent.toolAgentsCode}")
+    private String toolAgentsCode;
+    @Value("${agent.toolAgentsClassPath}")
+    private String toolAgentsClassPath;
+
     @Resource
     private YmlPropConfig ymlPropConfig;
 
@@ -86,6 +96,25 @@ public class InitService {
 
         //引擎重启后恢复创建的孪生体服务
         this.recoverDigitalService();
+        //边缘端启动时扫描工具智能体
+        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+            initToolAgent();
+        }
+    }
+
+    /**
+     * 扫描工具智能体
+     */
+    private void initToolAgent() {
+        // 初始化TOOL_AGENT_CLASSES
+        List<String> classNames = List.of(toolAgentsClassPath.split(","));
+        for (String name : classNames) {
+            try {
+                TOOL_AGENT_CLASSES.add(Class.forName(name));
+            } catch (Exception ignored) {
+                log.warn("未找到类,请检查包路径是否正确: {}", name);
+            }
+        }
     }
 
     /**
@@ -123,12 +152,14 @@ public class InitService {
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
         if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
-            List<String> twinCodes = List.of("AIAgent", "MagicAIAgent");
+            List<String> twinCodes = List.of(toolAgentsCode.split(","));
             for (String twinCode : twinCodes) {
                 try {
+                    log.info("边缘端-初始化孪生体[{}]开始", twinCode);
                     digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("边缘端-初始化孪生体[{}]成功", twinCode);
                 } catch (Exception e) {
-                    log.error("AIAgent、MagicAIAgent孪生体初始化失败", e);
+                    log.error("边缘端-初始化孪生体[{}]异常,e={}", twinCode, e);
                 }
             }
             return;

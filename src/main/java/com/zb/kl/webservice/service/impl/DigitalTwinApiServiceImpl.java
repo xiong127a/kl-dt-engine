@@ -13,8 +13,10 @@ import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
@@ -25,12 +27,15 @@ import com.zb.kl.kldtskeleton.skeleton.BaseAspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.skeleton.agent.MagicDesk;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,6 +70,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
     @DS("igniteBuilder")
     @Override
@@ -75,8 +82,13 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
-
-        if ("filter".equals(serviceCode) || "count".equals(serviceCode)) {
+        /**
+         * 不需要传实体code的场景
+         * 边缘端启动时才加载工具智能体
+         */
+        if ("filter".equals(serviceCode) || "count".equals(serviceCode)
+            || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin)))
+        {
             String abilityCode = params.get("abilityCode").toString();
 
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
@@ -168,6 +180,24 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             ThreadLocalUtil.clear();
         }
     }
+
+    /**
+     * 判断是否是class类型
+     * @param digitalTwin
+     * @return
+     */
+    private boolean isInstanceOfAny(DigitalTwin digitalTwin) {
+        Class<?> clazz = digitalTwin.getClass();
+
+        for (Class<?> targetClass : InitService.TOOL_AGENT_CLASSES) {
+            if (targetClass.isAssignableFrom(clazz)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
 
     @Override
     public Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode) {
@@ -463,6 +493,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         log.error("Error closing response writer", e);
                     }
                 });
+            }
+            if (dataSet instanceof APIResponse<?>) {
+                return dataSet;
             }
             return null;
         } catch (Exception e) {

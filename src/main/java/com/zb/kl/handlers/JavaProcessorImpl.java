@@ -10,6 +10,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import org.slf4j.Logger;
@@ -297,6 +298,9 @@ public final class JavaProcessorImpl implements JavaProcessor {
             return retObj;
         }
         if (retObj instanceof Flux) {
+            return retObj;
+        }
+        if (retObj instanceof APIResponse<?>) {
             return retObj;
         }
         if (retObj instanceof ToolResult<?>){
