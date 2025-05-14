@@ -89,7 +89,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         if ("filter".equals(serviceCode) || "count".equals(serviceCode)
             || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin)))
         {
-            String abilityCode = params.get("abilityCode").toString();
+            Object abilityCodeObj = params.get("abilityCode");
+            if (null == abilityCodeObj) {
+                log.error("Lack entityCode!");
+                return Response.failure("Lack entityCode !");
+            }
+            String abilityCode = Convert.toStr(abilityCodeObj);
 
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
