@@ -65,7 +65,7 @@ public class A2AApiController {
             Object result = a2AApiService.invokeTask(jsonRpcRequest, abilityCode, entitycode, userid);
             log.info("DigitalTwinApiController invokeTask completed! result = [{}]", objectMapper.writeValueAsString(result));
 
-//            // 若是调试模式，将traceId返回
+            // 若是调试模式，将traceId返回
             return addTraceId(debug, result);
         } catch (Exception e) {
             log.info("abilityCode [{}] entitycode [{}] traceId[{}] invoke Failed", abilityCode, traceId, e);
