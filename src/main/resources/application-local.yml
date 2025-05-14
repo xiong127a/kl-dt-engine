@@ -204,7 +204,7 @@ ignite:
     persistenceEnabled: true
   edge:
     # 边缘端模式
-    executeModel: edge
+#    executeModel: edge
     workDirectory:  D:\server\ignite\edge-engine
     zkDiscoverySpi:
      zkNamespace: /ignite
