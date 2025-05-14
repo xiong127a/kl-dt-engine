@@ -50,8 +50,7 @@ public class A2AApiController {
             @Parameter(name = "entitycode", description = "实体编码"),
             @Parameter(name = "userid", description = "用户id"),
             @Parameter(name = "traceId", description = "追踪id"),
-            @Parameter(name = "Debug", description = "是否调试模式"),
-            @Parameter(name = "Accept", description = "接收消息头类型", example = "text/event-stream"),
+            @Parameter(name = "Debug", description = "是否调试模式")
     })
     @PostMapping("/api/{abilitycode}/entity/{entitycode}/userid/{userid}")
     public Object invokeTask(@RequestBody JsonRpcRequest<?> jsonRpcRequest,
@@ -64,11 +63,10 @@ public class A2AApiController {
 
         try {
             Object result = a2AApiService.invokeTask(jsonRpcRequest, abilityCode, entitycode, userid);
-            return result;
-//            log.info("DigitalTwinApiController invokeTask completed! result = [{}]", objectMapper.writeValueAsString(result));
-//
+            log.info("DigitalTwinApiController invokeTask completed! result = [{}]", objectMapper.writeValueAsString(result));
+
 //            // 若是调试模式，将traceId返回
-//            return addTraceId(debug, result);
+            return addTraceId(debug, result);
         } catch (Exception e) {
             log.info("abilityCode [{}] entitycode [{}] traceId[{}] invoke Failed", abilityCode, traceId, e);
             Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("abilityCode [%s] entitycode [%s] invoke Failed. Failed reason is [%s]", abilityCode, entitycode, e.getMessage()))).toMap();

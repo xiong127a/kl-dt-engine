@@ -143,15 +143,15 @@ public class A2AApiServiceImpl implements A2AApiService {
         }
     }
 
-    public Object handleRequestSse(JsonRpcRequest request) {
+    public Object handleRequestSse(JsonRpcRequest<?> request) {
         Object fluxResponse = null;
         String taskId;
         if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
             SendTaskStreamingRequest req = objectMapper.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
-//            fluxResponse = taskManager.onSendTaskSubscribe(req);
-            fluxResponse = taskSubscribe(req, digitalTwinManager.getEntity("NewAiAgent"), "ENTITY_CSAIAGENT", "userId", null);
+            fluxResponse = taskManager.onSendTaskSubscribe(req);
+//            fluxResponse = taskSubscribe(req, digitalTwinManager.getEntity("NewAiAgent"), "ENTITY_CSAIAGENT", "userId", null);
             taskId = req.getParams().getId();
         } else if (Method.TASKS_RESUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
             TaskResubscriptionRequest req = objectMapper.convertValue(request, new TypeReference<>() {
@@ -188,7 +188,7 @@ public class A2AApiServiceImpl implements A2AApiService {
                 .block();*/
     }
 
-    public Object handleRequest(JsonRpcRequest request) {
+    public Mono<? extends JsonRpcResponse<?>> handleRequest(JsonRpcRequest<?> request) {
         Mono<? extends JsonRpcResponse<?>> response = null;
         if (Method.TASKS_GET.equalsIgnoreCase(request.getMethod())) {
             GetTaskRequest req = objectMapper.convertValue(request, new TypeReference<>() {
