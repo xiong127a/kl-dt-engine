@@ -155,9 +155,11 @@ public class InitService {
             List<String> twinCodes = List.of(toolAgentsCode.split(","));
             for (String twinCode : twinCodes) {
                 try {
+                    log.info("边缘端-初始化孪生体[{}]开始", twinCode);
                     digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("边缘端-初始化孪生体[{}]成功", twinCode);
                 } catch (Exception e) {
-                    log.error("AIAgent、MagicAIAgent孪生体初始化失败", e);
+                    log.error("边缘端-初始化孪生体[{}]异常,e={}", twinCode, e);
                 }
             }
             return;
