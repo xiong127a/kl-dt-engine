@@ -10,6 +10,15 @@
         AND USER_ID = #{userId}
     </select>
 
+    <!-- 根据实体编码和用户ID查询工具列表 -->
+    <select id="selectByEntityCodeAndUserId" resultType="com.zb.kl.kldtcommons.entity.MagicAgentUserTools">
+        SELECT * FROM BUILDER.MAGIC_AGENT_USER_TOOLS
+        WHERE ENTITY_CODE = #{entityCode}
+        <if test="userId != null">
+        AND USER_ID = #{userId}
+        </if>
+    </select>
+
     <update id="updateByToolCode">
         UPDATE BUILDER.MAGIC_AGENT_USER_TOOLS
         <set>
