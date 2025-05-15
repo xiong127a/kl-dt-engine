@@ -92,8 +92,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         {
             Object abilityCodeObj = params.get("abilityCode");
             if (null == abilityCodeObj) {
-                log.error("Lack entityCode!");
-                return Response.failure("Lack entityCode !");
+                log.error("Lack abilityCode!");
+                return Response.failure("Lack abilityCode !");
             }
             String abilityCode = Convert.toStr(abilityCodeObj);
 
