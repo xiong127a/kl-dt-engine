@@ -1,6 +1,7 @@
 package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSON;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -500,7 +501,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 });
             }
             if (dataSet instanceof APIResponse<?>) {
-                return dataSet;
+                //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
+                APIResponse apiResponse = (APIResponse) dataSet;
+                return JSON.toJSON(apiResponse);
             }
             return null;
         } catch (Exception e) {
