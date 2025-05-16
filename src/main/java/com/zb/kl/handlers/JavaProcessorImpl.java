@@ -13,6 +13,7 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Flux;
@@ -303,7 +304,7 @@ public final class JavaProcessorImpl implements JavaProcessor {
         if (retObj instanceof APIResponse<?>) {
             return retObj;
         }
-        if (retObj instanceof ToolResult<?>){
+        if (retObj instanceof ToolResult<?> || retObj instanceof McpSchema.ListToolsResult || retObj instanceof McpSchema.CallToolResult) {
             return retObj;
         }
 

@@ -34,6 +34,7 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
+import io.modelcontextprotocol.spec.McpSchema;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
@@ -505,6 +506,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
                 APIResponse apiResponse = (APIResponse) dataSet;
                 return JSON.toJSON(apiResponse);
+            }
+            if (dataSet instanceof McpSchema.ListToolsResult || dataSet instanceof McpSchema.CallToolResult) {
+                return Response.success(dataSet);
             }
             return null;
         } catch (Exception e) {
