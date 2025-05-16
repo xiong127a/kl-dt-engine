@@ -3,6 +3,8 @@ package com.zb.kl.webservice.service.impl;
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -36,7 +38,6 @@ import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ import reactor.core.publisher.Flux;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -68,6 +70,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -503,7 +507,16 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (dataSet instanceof APIResponse<?>) {
                 //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
                 APIResponse apiResponse = (APIResponse) dataSet;
-                return JSON.toJSON(apiResponse);
+                Map<String, Object> map = new HashMap<>();
+                try {
+                    map = objectMapper.convertValue(apiResponse, new TypeReference<>() {
+                    });
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+
+                //return JSONObject.toJSON(json);
+                return JSON.toJSON(map);
             }
             return null;
         } catch (Exception e) {
