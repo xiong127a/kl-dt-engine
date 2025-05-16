@@ -2,12 +2,14 @@ package com.zb.kl.busi.controller;
 
 import com.zb.kl.common.APIResponse;
 import com.zb.kl.kldtskeleton.parser.managers.InternalAiToolsManager;
+import com.zb.kl.kldtskeleton.skeleton.agent.MagicDesk;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 
 /**
@@ -27,4 +29,12 @@ public class ToolsController {
     public APIResponse<Object> list() {
         return APIResponse.success(InternalAiToolsManager.getInstance().values());
     }
+
+    @Operation(summary = "MagicDesk的MCP工具列表", description = "MagicDesk的MCP工具列表")
+    @PostMapping(value = "/magicDeskMcpToolsList")
+    public APIResponse<Object> magicDeskMcpToolsList(@RequestBody Map<String, String> params) {
+        MagicDesk magicDesk = SpringContextUtil.getBean(MagicDesk.class);
+        return APIResponse.success(magicDesk.listTools(params.get("entityCode"), params.get("userId")));
+    }
+
 }
