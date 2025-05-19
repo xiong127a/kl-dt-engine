@@ -1,6 +1,6 @@
 package com.zb.kl.webservice.service;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 
 /**
@@ -16,10 +16,12 @@ public interface DigitalTwinApiService {
      * @param params
      * @param twinCode
      * @param serviceCode
+     * @param accept
+     * @param response
      * @return
      * @throws Exception
      */
-    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, HttpServletResponse response) throws Exception;
+    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode,String accept, HttpServletResponse response) throws Exception;
 
     /**
      * 执行资源服务

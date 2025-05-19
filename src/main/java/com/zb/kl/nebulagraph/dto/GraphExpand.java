@@ -1,8 +1,7 @@
 package com.zb.kl.nebulagraph.dto;
 
 import cn.hutool.core.util.StrUtil;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema; // 确保导入正确的包
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,35 +15,34 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("扩展查询入参实体")
+@Schema(title = "扩展查询入参实体") // 替换 @ApiModel 为 @Schema
 public class GraphExpand {
 
-    @ApiModelProperty(value = "空间名称", example = "flceshi", required = true)
+    @Schema(description = "空间名称", example = "flceshi", required = true)
     private String space;
 
-    @ApiModelProperty(value = "边类型集合", required = true)
+    @Schema(description = "边类型集合", required = true)
     private List<String> edgeList;
 
-    @ApiModelProperty(value = "方向: OUTFLOW(流出);INFLOW(流入);TWO-WAY(双向);", example = "TWO-WAY", required = true)
+    @Schema(description = "方向: OUTFLOW(流出);INFLOW(流入);TWO-WAY(双向);", example = "TWO-WAY", required = true)
     private String direction;
 
-    @ApiModelProperty(value = "步数开始(单步/范围的开始)", example = "1", required = true)
+    @Schema(description = "步数开始(单步/范围的开始)", example = "1", required = true)
     private Integer stepStart;
 
-    @ApiModelProperty(value = "步数结束(范围的结束;可无)", example = "2")
+    @Schema(description = "步数结束(范围的结束;可无)", example = "2")
     @Min(1)
     private Integer stepEnd;
 
-    @ApiModelProperty(value = "结果条数", example = "100", required = true)
+    @Schema(description = "结果条数", example = "100", required = true)
     @Max(Integer.MAX_VALUE)
     @Min(1)
     private Integer resultSize = Integer.MAX_VALUE;
 
-    @ApiModelProperty(value = "扩展点id集合", required = true)
+    @Schema(description = "扩展点id集合", required = true)
     private List<Object> vidList;
 
-
-    @ApiModelProperty(value = "条件(可为空)", example = " l.name CONTAINS '1' ",required = false)
+    @Schema(description = "条件(可为空)", example = " l.name CONTAINS '1' ", required = false)
     private String condition;
 
     public String getStepEndResult() {

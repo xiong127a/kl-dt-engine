@@ -5,7 +5,7 @@ spring:
         master:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_model_uat?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
-          username: root
+          username: kunlun
           password: Jd2019
         igniteBuilder:
           url: jdbc:ignite:thin://127.0.0.1/BUILDER
@@ -38,11 +38,11 @@ minio:
   accessKey: root
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
-  bucketName: digital-twin-uat
-  objectStorageBucketName: digital-twin-uat
+  bucketName: digital-twin-icon-uat
+  objectStorageBucketName: digital-twin-icon-uat
   backupBucketName: digital-twin-backup
 
-download_url: http://192.168.1.88:9999/kl-dt-models/ability/imageUrl/
+download_url: http://192.168.1.88:7777/kl-dt-models/ability/imageUrl/
 
 # 数字线程相关
 digitaltwin:
@@ -108,3 +108,20 @@ nebula:
   # 能力中心code，固定的一个
   abilityCenterCode: kl_ability_center_uat
   abilityCenterName: 能力中心_默认
+
+dolphin:
+  ip: 192.168.1.88
+
+zb:
+  datasource:
+    multi: igniteBuilder
+    logSql: true
+    igniteBuilder:
+      primary: true
+      driverClassName: org.apache.ignite.IgniteJdbcThinDriver
+      url: jdbc:ignite:thin://127.0.0.1/BUILDER
+      username:
+      password:
+
+logging:
+  config: classpath:logback-spring.xml

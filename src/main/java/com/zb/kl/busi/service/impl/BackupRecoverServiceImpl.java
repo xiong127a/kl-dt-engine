@@ -27,7 +27,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.io.*;
 import java.util.List;
 import java.util.Locale;
@@ -315,7 +315,6 @@ public class BackupRecoverServiceImpl implements BackupRecoverService {
         ignite.destroyCache("BUILDER");
         ignite.destroyCache("engineCache");
         ignite.destroyCache("redisCache");
-
         //销毁表
         if (null != cacheNames && !cacheNames.isEmpty()) {
 

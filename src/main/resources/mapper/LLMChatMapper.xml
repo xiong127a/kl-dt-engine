@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.LLMChatMapper">
+
+    <select id="getLLMChatByUserAndSessionId" resultType="com.zb.kl.kldtcommons.entity.LLMChat">
+        select * from LLM_CHAT where USER_ID = #{userId} and SESSION_ID = #{sessionId};
+    </select>
+
+    <select id="getLLMChatList" resultType="com.zb.kl.kldtcommons.entity.LLMChat">
+        select * from LLM_CHAT where USER_ID = #{userId} ORDER BY UPDATE_TIME DESC limit #{pageNo}, #{pageSize}
+    </select>
+
+    <select id="countPageByUserId" resultType="java.lang.Long">
+        select count(1) from LLM_CHAT where USER_ID = #{userId}
+    </select>
+
+</mapper>

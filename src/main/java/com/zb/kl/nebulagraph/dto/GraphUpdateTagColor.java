@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,21 +10,21 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("修改tag颜色入参")
+@Schema(title = "修改tag颜色入参", description = "修改tag颜色入参")
 public class GraphUpdateTagColor {
 
     /**
      * 空间名称
      **/
-    @ApiModelProperty(value = "空间名称",example = "flceshi")
+    @Schema(description = "空间名称", example = "flceshi")
     private String space;
 
-    @ApiModelProperty(value = "类型: tag/edge",example = "tag")
+    @Schema(description = "类型: tag/edge", example = "tag")
     private String type;
 
-    @ApiModelProperty(value = "tag/edge名称",example = "demo")
+    @Schema(description = "tag/edge名称", example = "demo")
     private String tagEdgeName;
 
-    @ApiModelProperty(value = "颜色")
+    @Schema(description = "颜色")
     private String color;
 }

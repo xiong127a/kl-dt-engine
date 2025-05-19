@@ -1,6 +1,9 @@
 package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSON;
+import com.baomidou.dynamic.datasource.annotation.DS;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -12,8 +15,10 @@ import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
@@ -26,16 +31,19 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
+import io.modelcontextprotocol.spec.McpSchema;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +57,10 @@ import java.util.Map;
 
 @Slf4j
 @Service
+@Transactional
+@DS("igniteBuilder")
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
-    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
+    private static final List<String> ADD_TWIN_ENTITY_SERVICES = List.of("addTwinEntity", "addOrganizationEntity");
     private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";
 
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
@@ -59,20 +69,35 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     @Resource
     private IgniteCacheAble igniteCacheAble;
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
+    @DS("igniteBuilder")
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, HttpServletResponse response) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
         DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
 
             return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
-
-        if ("filter".equals(serviceCode) || "count".equals(serviceCode)) {
-            String abilityCode = params.get("abilityCode").toString();
+        /**
+         * 不需要传实体code的场景
+         * 边缘端启动时才加载工具智能体
+         */
+        if ("filter".equals(serviceCode) || "count".equals(serviceCode)
+            || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin)))
+        {
+            Object abilityCodeObj = params.get("abilityCode");
+            if (null == abilityCodeObj) {
+                log.error("Lack abilityCode!");
+                return Response.failure("Lack abilityCode !");
+            }
+            String abilityCode = Convert.toStr(abilityCodeObj);
 
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
@@ -80,14 +105,14 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     .serviceCode(serviceCode)
                     .build());
             try {
-                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, response);
+                return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, accept, response);
             } finally {
                 ThreadLocalUtil.clear();
             }
         }
 
         String entityCode;
-        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICE.equals(serviceCode);
+        boolean isAddEntityReq = ADD_TWIN_ENTITY_SERVICES.contains(serviceCode);
         Object entityCodeObj = params.get("entityCode");
         if (null == entityCodeObj) {
             log.error("Lack entityCode!");
@@ -122,19 +147,18 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         assert null != entityCode : "Can't found the entity code.";
 
         String entityDataId = igniteCacheAble.getString(Constant.ENTITY_MAPPING_PRE + entityCode);
+        Object abilityCodeObj = params.get("abilityCode");
+        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
-
-            if (isAddEntityReq) {
-
-                Object entityDataIdObj = params.get("entityDataId");
-
-                if (null == entityDataIdObj) {
-                    log.error("Lack entityDataId !");
-                    return Response.failure("Lack entityDataId !");
-                }
-
-                entityDataId = Convert.toStr(entityDataIdObj);
-            }
+            entityDataId = abilityCodeObj.toString();
+//            if (isAddEntityReq) {
+//                Object entityDataIdObj = params.get("entityDataId");
+//                if (null == entityDataIdObj) {
+//                    log.error("Lack entityDataId !");
+//                    return Response.failure("Lack entityDataId !");
+//                }
+//                entityDataId = Convert.toStr(entityDataIdObj);
+//            }
 
             if (StringUtils.isBlank(entityDataId)) {
 
@@ -143,8 +167,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
 
         }
-
-        Object abilityCodeObj = params.get("abilityCode");
         if (null == abilityCodeObj && !ENTITY_RELATED_SERVICE.contains(serviceCode)) {
             log.error("Execute twin service[serviceCode={}] lack abilityCode.", serviceCode);
 
@@ -163,11 +185,29 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         try {
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, response);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, accept, response);
         } finally {
             ThreadLocalUtil.clear();
         }
     }
+
+    /**
+     * 判断是否是class类型
+     * @param digitalTwin
+     * @return
+     */
+    private boolean isInstanceOfAny(DigitalTwin digitalTwin) {
+        Class<?> clazz = digitalTwin.getClass();
+
+        for (Class<?> targetClass : InitService.TOOL_AGENT_CLASSES) {
+            if (targetClass.isAssignableFrom(clazz)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
 
     @Override
     public Object invokeResourceService(Map<String, Object> params, String resourceName, String serviceCode) {
@@ -374,7 +414,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     }
 
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
 
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
@@ -423,20 +463,26 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
             } else {
                 dataSet = digitalTwin.executeService(serviceCode, kvCollection);
-                serviceEvent(digitalTwin, ds, kvCollection, serviceCode, (DataSet) dataSet);
+                if (dataSet instanceof DataSet d) {
+                    serviceEvent(digitalTwin, ds, kvCollection, serviceCode, d);
+                }
             }
 
             if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
             if (dataSet instanceof Flux<?> flux) {
+                if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
+                    return flux;
+                }
+
                 response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
                 response.setCharacterEncoding("UTF-8");
                 flux.subscribe(item -> {
                     try {
                         String data = item.toString();
                         data += "\n";
-                        System.out.println(data);
+//                        System.out.println(data);
                         response.getWriter().write(data);
                         response.getWriter().flush();
                     } catch (IOException e) {
@@ -457,6 +503,14 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         log.error("Error closing response writer", e);
                     }
                 });
+            }
+            if (dataSet instanceof APIResponse<?>) {
+                //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
+                APIResponse apiResponse = (APIResponse) dataSet;
+                return JSON.toJSON(apiResponse);
+            }
+            if (dataSet instanceof McpSchema.ListToolsResult || dataSet instanceof McpSchema.CallToolResult) {
+                return Response.success(dataSet);
             }
             return null;
         } catch (Exception e) {

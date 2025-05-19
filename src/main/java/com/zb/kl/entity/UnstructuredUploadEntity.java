@@ -1,7 +1,6 @@
 package com.zb.kl.entity;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,27 +14,27 @@ import java.io.Serializable;
  * @description
  **/
 
-@ApiModel("非结构化数据上传对象")
+@Schema(title = "非结构化数据上传对象", description = "非结构化数据上传对象")
 @Data
 public class UnstructuredUploadEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -451704064273172944L;
 
-    @ApiModelProperty(value = "能力中心编码", example = "14396105435168")
+    @Schema(description = "能力中心编码", example = "14396105435168")
     private Long abilityCode;
 
-    @ApiModelProperty("孪生体编码")
+    @Schema(description = "孪生体编码")
     private String twinCode;
 
-    @ApiModelProperty("实体编码")
+    @Schema(description = "实体编码")
     private String entityCode;
 
-    @ApiModelProperty("属性名称")
+    @Schema(description = "属性名称")
     private String propertyCode;
 
-    @ApiModelProperty("数字模型字段名")
+    @Schema(description = "数字模型字段名")
     private String aspectPropCode;
 
-    @ApiModelProperty("非结构化数据")
+    @Schema(description = "非结构化数据")
     private MultipartFile file;
 }

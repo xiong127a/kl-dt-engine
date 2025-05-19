@@ -3,16 +3,15 @@ package com.zb.kl.busi.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.BackupRecoverService;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.annotation.Resource;
 import java.util.Map;
 
 /**
@@ -23,7 +22,7 @@ import java.util.Map;
  **/
 
 @Slf4j
-@Api(value = "ignite 备份/恢复", tags = "ignite 备份/恢复")
+@Tag(name = "ignite 备份/恢复", description = "ignite 备份/恢复")
 @RestController
 @RequestMapping("/backup")
 public class BackupRecoverController {
@@ -33,8 +32,9 @@ public class BackupRecoverController {
     @Resource
     private ObjectMapper objectMapper;
 
-    @ApiOperation(value = "将ignite server快照上传到minio， builder节点调用")
-    @ApiImplicitParam(name = "snapshotName", value = "快照名称", example = "test1")
+    @Operation(summary = "将ignite server快照上传到minio， builder节点调用",
+            description = "将ignite server快照上传到minio， builder节点调用",
+            parameters = { @Parameter(name = "snapshotName", description = "快照名称", required = true, example = "test1") })
     @GetMapping("/createSnapshot")
     public Response<Map<String, Object>> createSnapshot(String snapshotName) {
         try {
@@ -51,11 +51,12 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "快照恢复，builder节点调用")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
-            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "test1_20241219190627_17035d.kld")
-    })
+    @Operation(summary = "快照恢复，builder节点调用",
+            description = "快照恢复，builder节点调用",
+            parameters = {
+                    @Parameter(name = "bucketName", description = "桶名", required = true, example = "digital-twin-backup"),
+                    @Parameter(name = "objectName", description = "对象名称", required = true, example = "test1_20241219190627_17035d.kld")
+            })
     @GetMapping("/restoreSnapshot")
     public Response<Void> restoreSnapshot(String bucketName, String objectName) {
         try {
@@ -72,8 +73,9 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "创建快照并上传minio，备份操作时，engine节点内部调用接口")
-    @ApiImplicitParam(name = "snapshotName", value = "快照名称", example = "test1")
+    @Operation(summary = "创建快照并上传minio，备份操作时，engine节点内部调用接口",
+            description = "创建快照并上传minio，备份操作时，engine节点内部调用接口",
+            parameters = { @Parameter(name = "snapshotName", description = "快照名称", required = true, example = "test1") })
     @GetMapping("/createSnapshotAndUpload")
     public Response<Map<String, Object>> createSnapshotAndUpload(String snapshotName) {
         try {
@@ -90,11 +92,12 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "恢复快照从minio下载ignite快照压缩包，放到本节点ignite存储目录下，下载快照时，engine节点内部调用接口")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "bucketName", value = "桶名", example = "digital-twin-backup"),
-            @ApiImplicitParam(name = "objectName", value = "对象名称", example = "test1_20241219190627_17035d.kld")
-    })
+    @Operation(summary = "恢复快照从minio下载ignite快照压缩包，放到本节点ignite存储目录下，下载快照时，engine节点内部调用接口",
+            description = "恢复快照从minio下载ignite快照压缩包，放到本节点ignite存储目录下，下载快照时，engine节点内部调用接口",
+            parameters = {
+                    @Parameter(name = "bucketName", description = "桶名", required = true, example = "digital-twin-backup"),
+                    @Parameter(name = "objectName", description = "对象名称", required = true, example = "test1_20241219190627_17035d.kld")
+            })
     @GetMapping("/downloadSnapshot")
     public Response<Void> downloadSnapshot(String bucketName, String objectName) {
         try {
@@ -111,8 +114,9 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "删除engine节点快照文件，删除节点下快照文件时，engine节点内部调用")
-    @ApiImplicitParam(name = "objectName", value = "对象名称",example = "test1_20241219190627_17035d.kld")
+    @Operation(summary = "删除engine节点快照文件，删除节点下快照文件时，engine节点内部调用",
+            description = "删除engine节点快照文件，删除节点下快照文件时，engine节点内部调用",
+            parameters = { @Parameter(name = "objectName", description = "对象名称", required = true, example = "test1_20241219190627_17035d.kld") })
     @GetMapping("/deleteSnapshot")
     public Response<Void> deleteSnapshot(String objectName) {
         try {
@@ -129,8 +133,9 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "备份，本地测试使用")
-    @ApiImplicitParam(name = "snapshotName", value = "快照名称",example = "test1")
+    @Operation(summary = "备份，本地测试使用",
+            description = "备份，本地测试使用",
+            parameters = { @Parameter(name = "snapshotName", description = "快照名称", required = true, example = "test1") })
     @GetMapping("/create")
     public Response<Void> create(String snapshotName) {
         try {
@@ -147,8 +152,9 @@ public class BackupRecoverController {
         }
     }
 
-    @ApiOperation(value = "恢复，本地测试使用")
-    @ApiImplicitParam(name = "snapshotName", value = "快照名称",example = "test1")
+    @Operation(summary = "恢复，本地测试使用",
+            description = "恢复，本地测试使用",
+            parameters = { @Parameter(name = "snapshotName", description = "快照名称", required = true, example = "test1") })
     @GetMapping("/restore")
     public Response<Void> restore(String snapshotName) {
         try {
@@ -160,7 +166,7 @@ public class BackupRecoverController {
 
             return Response.success();
         } catch (Exception e) {
-            log.error("Create restore.", e);
+            log.error("Restore failure.", e);
             return Response.failure();
         }
     }

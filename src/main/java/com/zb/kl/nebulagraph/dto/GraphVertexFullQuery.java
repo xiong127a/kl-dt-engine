@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,18 +12,18 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("全文检索")
+@Schema(title = "全文检索", description = "全文检索")
 public class GraphVertexFullQuery {
 
-    @ApiModelProperty(value = "空间名称", example = "movies", required = true)
+    @Schema(description = "空间名称", example = "movies", required = true)
     private String space;
 
-    @ApiModelProperty(value = "查询关键字",required = true)
+    @Schema(description = "查询关键字", required = true)
     private String word;
 
-    @ApiModelProperty(value = "标签集合",required = false)
+    @Schema(description = "标签集合", required = false)
     private List<String> tagList;
 
-    @ApiModelProperty(value = "查询最大条数",required = true)
+    @Schema(description = "查询最大条数", required = true)
     private Integer resultSize;
 }

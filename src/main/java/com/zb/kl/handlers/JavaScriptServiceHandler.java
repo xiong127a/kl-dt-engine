@@ -308,7 +308,9 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
         Context context = Context.enter();
         context.setErrorReporter(JavaScriptErrorReporter.getInstance());
         context.setWrapFactory(wrapFactory);
-        context.setOptimizationLevel(0);
+//        context.setOptimizationLevel(0);
+//        context.setGeneratingDebug(true);
+        context.setInterpretedMode(false);
 
         preparedScope = prepareScope(context);
 
@@ -318,7 +320,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
     private Scriptable prepareScope(Context context) {
         ScriptableObject scope = JavaScriptScopeBuilder.createExpandedScope(context);
 
-        compiledScript = context.compileString(scriptContent, getServiceDefinition().getName(), 1, null);
+        compiledScript = context.compileString(scriptContent, getServiceDefinition().getCode(), 1, null);
         scriptContent = null;
 
         return scope;

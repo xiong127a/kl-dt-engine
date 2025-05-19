@@ -1,14 +1,36 @@
 spring:
   datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      auto-commit: true
+      idle-timeout: 30000
+      pool-name: HikariCP
+      max-lifetime: 900000
+      connection-timeout: 10000
+      connection-test-query: SELECT 1
+      validation-timeout: 1000
     dynamic: # 多数据源配置
+      primary: xxl
       datasource:
+        # SQLite配置
+        xxl:
+          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
+          driver-class-name: org.sqlite.JDBC
+          username:
+          password:
         master:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: kunlun
           password: Jd2019
+        schedule:
+          url: jdbc:mysql://192.168.5.163:3306/kl_dt_scheduler?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: kunlun
+          password: Jd2019
         igniteBuilder:
-          #url: jdbc:ignite:thin://127.0.0.1/BUILDER
           url: jdbc:ignite:thin://192.168.6.104/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
@@ -34,46 +56,95 @@ spring:
     listener:
       type: batch
 
+  mvc:
+    servlet:
+      load-on-startup: 0
+    static-path-pattern: /static/**
+  web:
+    resources:
+      static-locations:
+        - classpath:/META-INF/resources/  # 确保 Swagger 资源路径被包含
+        - classpath:/resources/
+        - classpath:/static/
 
-  #        master:
-  #          url: jdbc:mysql://10.10.97.67:4000/runmonitor_data?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
-  #          driver-class-name: com.mysql.cj.jdbc.Driver
-  #          username: root
-  #          password: Jd2022@597
-  #        dcdgdatainstance: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
-  #          url: jdbc:mysql://10.10.97.67:4000/dcdgdatainstance?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
-  #          driver-class-name: com.mysql.cj.jdbc.Driver
-  #          username: root
-  #          password: Jd2022@597
-  #  redis:
-  #    cluster:
-  #      nodes: 10.10.97.66:6379,10.10.97.66:6380,10.10.97.66:6381
-  #    jedis:
-  #      pool:
-  #        enabled: true
-  #        max-active: 100
-  #        max-idle: 20
-  #        min-idle: 5
-  #    password: Gh@5792022
-  #    timeout: 1000
+  ### freemarker
+  freemarker:
+    templateLoaderPath: classpath:/templates/
+    suffix: .ftl
+    charset: UTF-8
+    request-context-attribute: request
+    settings:
+      number_format: 0.##########
+      new_builtin_class_resolver: safer
 
-  redis:
-    cluster:
-      nodes: 192.168.5.160:6379,192.168.5.161:6379,192.168.5.162:6379,192.168.5.160:6380,192.168.5.161:6380,192.168.5.162:6380
-    jedis:
-      pool:
-        enabled: true
-        max-active: 100
-        max-idle: 20
-        min-idle: 5
-    lettuce:
-      pool:
-        max-active: 300
-        max-wait: -1ms
-        max-idle: 10
-        min-idle: 5
-    password: zb@123
-    timeout: 3000
+  ### xxl-job, email
+  mail:
+    host: smtp.qq.com
+    port: 25
+    username: xxx@qq.com
+    from: xxx@qq.com
+    password: xxx
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+
+springdoc:
+  api-docs:
+    enabled: true # 开启OpenApi接口
+    path: /v3/api-docs  # 自定义路径，默认为 "/v3/api-docs"
+  swagger-ui:
+    enabled: true # 开启swagger界面，依赖OpenApi，需要OpenApi同时开启
+    path: /swagger-ui.html # 自定义路径，默认为"/swagger-ui/index.html"
+
+### xxl-job, access token
+xxl:
+  job:
+    accessToken: default_token
+    ### xxl-job, access token
+    timeout: 3
+    ### xxl-job, i18n (default is zh_CN, and you can choose "zh_CN", "zh_TC" and "en")
+    i18n: zh_CN
+    ## xxl-job, triggerpool max size
+    triggerpool:
+      fast:
+        max: 200
+      slow:
+        max: 100
+    ### xxl-job, log retention days
+    logretentiondays: 30
+    admin:
+      addresses: http://127.0.0.1:${server.port}${server.servlet.context-path}
+      accessToken: default_token
+      timeout: 3
+    executor:
+      appname: executor-local
+      address:
+      ip:
+      port: 9999
+      logpath: d:/data/applogs/xxl-job/jobhandler
+      logretentiondays: 30
+  scheduled:
+    used:
+      group: 5
+      account: admin
+      executorHandler: agentJobHandler
+
+### actuator
+management:
+  server:
+    base-path: /actuator
+  health:
+    mail:
+      enabled: false
+
+logging:
+  config: classpath:logback-spring.xml
 
 #swagger 开关（生产系统请关闭）
 swagger-show: true
@@ -113,9 +184,9 @@ ignite:
     # zookeeper集群地址
     zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
-    zkNamespace: /ignite-local
+    zkNamespace: /ignite-local-ck
     # session超时时间,ms
-    sessionTimeout: 3000000
+    sessionTimeout: 30000
     # 加入超时时间,ms
     joinTimeout: 10000
   tcpCommunicationSpi:
@@ -131,6 +202,13 @@ ignite:
     maxSize: 214748364
     # 设置是否持久化到磁盘
     persistenceEnabled: true
+  edge:
+    # 边缘端模式
+#    executeModel: edge
+    workDirectory:  D:\server\ignite\edge-engine
+    zkDiscoverySpi:
+     zkNamespace: /ignite
+
 
 persistence:
   openTSDB:
@@ -141,7 +219,6 @@ persistence:
 nebula:
   userName: root
   password: nebula
-  #hostAddresses[0]: 192.168.1.88:9669
   hostAddresses: 192.168.1.88:9669,192.168.1.89:9669,192.168.1.90:9669
   minConnsSize: 5
   maxConnSize: 10
@@ -161,3 +238,6 @@ zb:
       url: jdbc:ignite:thin://192.168.6.104,192.168.6.87,192.168.6.86/BUILDER
       username:
       password:
+
+job-admin:
+  enable: false

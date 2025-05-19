@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.*;
 
 /**
@@ -67,16 +67,18 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
 
-            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-            if (null != digitalTwin) {
+            if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+                if (null != digitalTwin) {
 
-                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
-                    throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s]. Addressing error", twinCode, remoteDigitalTwin.getHostAddress()));
+                    if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
+                        throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s]. Addressing error", twinCode, remoteDigitalTwin.getHostAddress()));
+                    }
+
+                    log.warn("Digital twin [{}] had existed.", twinCode);
+
+                    return;
                 }
-
-                log.warn("Digital twin [{}] had existed.", twinCode);
-
-                return;
             }
 
             build(digitalTwinDefine, twinningDefinition);

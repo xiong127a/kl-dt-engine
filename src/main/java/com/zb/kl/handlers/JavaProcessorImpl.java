@@ -1,18 +1,23 @@
 package com.zb.kl.handlers;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationTargetException;
@@ -113,8 +118,9 @@ public final class JavaProcessorImpl implements JavaProcessor {
         for (Method m : getMethods(clazz)) {
 
             KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
+            KLAiToolDefinition aiServiceDefAnnt = m.getAnnotation(KLAiToolDefinition.class);
 
-            if (null == serviceDefAnnt) {
+            if (null == serviceDefAnnt && null == aiServiceDefAnnt) {
                 continue;
             }
 
@@ -287,9 +293,18 @@ public final class JavaProcessorImpl implements JavaProcessor {
         }
 
         if (retObj instanceof DataSet) {
-            return (DataSet) retObj;
+            return retObj;
+        }
+        if (retObj instanceof Mono<?>) {
+            return retObj;
         }
         if (retObj instanceof Flux) {
+            return retObj;
+        }
+        if (retObj instanceof APIResponse<?>) {
+            return retObj;
+        }
+        if (retObj instanceof ToolResult<?> || retObj instanceof McpSchema.ListToolsResult || retObj instanceof McpSchema.CallToolResult) {
             return retObj;
         }
 

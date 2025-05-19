@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,27 +12,27 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("创建tag edge入参")
+@Schema(title = "创建tag edge入参", description = "创建tag edge入参")
 public class GraphCreateTagEdge {
 
     /**
      * 空间名称
      **/
-    @ApiModelProperty(value = "空间名称",example = "flceshi")
+    @Schema(description = "空间名称", example = "flceshi")
     private String space;
 
-    @ApiModelProperty(value = "创建类型: tag/edge",example = "tag")
+    @Schema(description = "创建类型: tag/edge", example = "tag")
     private String type;
 
-    @ApiModelProperty(value = "tag/edge名称",example = "demo")
+    @Schema(description = "tag/edge名称", example = "demo")
     private String tagEdgeName;
 
-    @ApiModelProperty(value = "tag/edge描述",example = "备注")
+    @Schema(description = "tag/edge描述", example = "备注")
     private String tagEdgeComment;
 
-    @ApiModelProperty(value = "属性集合")
+    @Schema(description = "属性集合")
     private List<PropertyBean> propertyList;
 
-    @ApiModelProperty(value = "颜色")
+    @Schema(description = "颜色")
     private String color;
 }

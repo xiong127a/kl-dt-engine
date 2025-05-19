@@ -20,16 +20,16 @@ import com.zb.kl.kldtskeleton.llm.QAUnit;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
 import java.util.*;
 
 @Slf4j
-@Api(value = "ignite测试接口", tags = "ignite测试接口")
+@Tag(name = "ignite测试接口", description = "ignite测试接口")
 @RestController
 @RequestMapping("/igniteTest")
 public class IgniteTestController {
@@ -64,14 +64,14 @@ public class IgniteTestController {
         return null;
     }
 
-    @ApiOperation(value = "setCache", notes = "setCache")
+    @Operation(summary = "setCache", description = "setCache")
     @GetMapping(value = "/setCache/{key}/{value}")
     public Response setCache(@PathVariable("key") String key, @PathVariable("value") String value) {
         igniteCacheAble.addValue(key, value);
         return null;
     }
 
-    @ApiOperation(value = "addStrCache", notes = "addStrCache")
+    @Operation(summary = "addStrCache", description = "addStrCache")
     @GetMapping(value = "/addStrCache/{key}")
     public Response addStrCache(@PathVariable("key") String key, @RequestBody String value) {
         JSONObject jsonObject = JSON.parseObject(value);
@@ -81,41 +81,41 @@ public class IgniteTestController {
     }
 
     //ERROR
-    @ApiOperation(value = "addStrCache2", notes = "addStrCache2")
+    @Operation(summary = "addStrCache2", description = "addStrCache2")
     @GetMapping(value = "/addStrCache2/{key}")
     public Response addStrCache2(@PathVariable("key") String key, @RequestBody JSON json) {
         igniteCacheAble.addValue(key, json.toJSONString());
         return Response.success();
     }
 
-    @ApiOperation(value = "addStrCache3", notes = "addStrCache3")
+    @Operation(summary = "addStrCache3", description = "addStrCache3")
     @GetMapping(value = "/addStrCache3/{key}")
     public Response addStrCache3(@PathVariable("key") String key, @RequestBody Map<String, Object> map) throws JsonProcessingException {
         igniteCacheAble.addValue(key, objectMapper.writeValueAsString(map));
         return Response.success();
     }
 
-    @ApiOperation(value = "addStrCache4", notes = "addStrCache4")
+    @Operation(summary = "addStrCache4", description = "addStrCache4")
     @GetMapping(value = "/addStrCache4")
     public Response addStrCache4(@RequestParam("key") String key, @RequestParam("hashKey") String hashKey, @RequestBody Map<String, Object> map) throws JsonProcessingException {;
         igniteCacheAble.addHashValue(key, hashKey, objectMapper.writeValueAsString(map));
         return Response.success();
     }
 
-    @ApiOperation(value = "getStringCache", notes = "getStringCache")
+    @Operation(summary = "getStringCache", description = "getStringCache")
     @GetMapping(value = "/getStringCache/{key}")
     public Response getStringCache(@PathVariable("key") String key) {
         String value = igniteCacheAble.getString(key);
         return Response.success(value);
     }
-    @ApiOperation(value = "getCache", notes = "getCache")
+    @Operation(summary = "getCache", description = "getCache")
     @GetMapping(value = "/getCache/{key}")
     public Response getCache(@PathVariable("key") String key) {
         Object value = igniteCacheAble.getObjValue(key);
         return Response.success(value);
     }
 
-    @ApiOperation(value = "getCacheDim", notes = "getCacheDim")
+    @Operation(summary = "getCacheDim", description = "getCacheDim")
     @GetMapping(value = "/getCacheDim/{keyPrefix}")
     public Response getCacheDim(@PathVariable("keyPrefix") String keyPrefix) {
         Set<String> keys = igniteCacheAble.scanKeys(keyPrefix);
@@ -129,35 +129,35 @@ public class IgniteTestController {
         return Response.success(result);
     }
 
-    @ApiOperation(value = "removeCache", notes = "removeCache")
+    @Operation(summary = "removeCache", description = "removeCache")
     @GetMapping(value = "/removeCache/{key}")
     public Response removeCache(@PathVariable("key") String key) {
         Object value = igniteCacheAble.delKey(key);
         return Response.success(value);
     }
 
-    @ApiOperation(value = "getHashEntries", notes = "removeCache")
+    @Operation(summary = "getHashEntries", description = "removeCache")
     @GetMapping(value = "/getHashEntries/{key}")
     public Response getHashEntries(@PathVariable("key") String key){
         Map<String, String> hashEntriesResult = igniteCacheAble.getHashEntries(key);
         return Response.success(hashEntriesResult);
     }
 
-    @ApiOperation(value = "removeHashCache", notes = "removeHashCache")
+    @Operation(summary = "removeHashCache", description = "removeHashCache")
     @GetMapping(value = "/removeHashCache/{key}/{hashKey}")
     public Response removeHashCache(@PathVariable("key") String key, @PathVariable("hashKey") String hashKey) {
         Object value = igniteCacheAble.hashDel(key, hashKey);
         return Response.success(value);
     }
 
-    @ApiOperation(value = "removeSetCache", notes = "removeCache")
+    @Operation(summary = "removeSetCache", description = "removeCache")
     @GetMapping(value = "/removeSetCache/{key}/{value}")
     public Response removeSetCache(@PathVariable("key") String key, @PathVariable("value") String value) {
         igniteCacheAble.delSetValue(key, value);
         return Response.success(value);
     }
 
-    @ApiOperation(value = "testDbQuery", notes = "testDbQuery")
+    @Operation(summary = "testDbQuery", description = "testDbQuery")
     @GetMapping(value = "/testDbQuery")
     public Response testDbQuery() {
         List<String> idList = igniteTestService.test();

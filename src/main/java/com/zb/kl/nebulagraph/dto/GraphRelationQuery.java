@@ -1,7 +1,6 @@
 package com.zb.kl.nebulagraph.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -9,22 +8,21 @@ import lombok.NoArgsConstructor;
 
 /**
  * 根据一个点查询其关联的点信息
- *
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@ApiModel("根据一个点查询其关联的点信息")
+@Schema(title = "根据一个点查询其关联的点信息", description = "根据一个点查询其关联的点信息")
 public class GraphRelationQuery {
 
-    @ApiModelProperty(value = "空间名称", example = "movies", required = true)
+    @Schema(description = "空间名称", example = "movies", required = true)
     private String space;
 
-    @ApiModelProperty(value = "点", required = true)
+    @Schema(description = "点", required = true)
     private String vid;
 
-    @ApiModelProperty(value = "边类型", required = true)
+    @Schema(description = "边类型", required = true)
     private String edge;
 
 }

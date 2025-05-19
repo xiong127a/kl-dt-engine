@@ -34,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -649,7 +649,7 @@ public class OpenTSDB implements TSDBPersistence {
     @Override
     public boolean saveLlmChatHistory(TSDBLlmSaveDto tsdbLlmSaveDto) {
         // 实现保存逻辑
-        String metric = "llmChatHistory_" + tsdbLlmSaveDto.getSessionId();
+        String metric = tsdbLlmSaveDto.getSessionId();
         long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
         String value = tsdbLlmSaveDto.getContent();
 
@@ -661,10 +661,13 @@ public class OpenTSDB implements TSDBPersistence {
 
         PutBody putBody = PutBody.builder()
                 .metric(metric)
+                .tags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build())
                 .timestamp(timestamp)
                 .value(value)
-                .tags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build())
                 .build();
+        if (StrUtil.isNotEmpty(tsdbLlmSaveDto.getAbilityCode())) {
+            putBody.setTags(Tags.builder().abilityCode(tsdbLlmSaveDto.getAbilityCode()).build());
+        }
 
         String putBodyStr;
         try {
@@ -685,7 +688,7 @@ public class OpenTSDB implements TSDBPersistence {
                 throw new RuntimeException(e);
             }
             if (1 != Convert.toInt(responseMap.get("success"))) {
-                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get("error");
+                ArrayList<LinkedHashMap<String, Object>> errorList = (ArrayList<LinkedHashMap<String, Object>>) responseMap.get("errors");
                 log.error("Request openTSDB error[detailsMsg={}].", errorList);
                 if (errorList != null && !errorList.isEmpty()) {
                     for (LinkedHashMap<String, Object> errorMap : errorList) {
@@ -734,7 +737,7 @@ public class OpenTSDB implements TSDBPersistence {
             log.info("The url to request opentsdb is[url={}] the content is[content={}].", queryUrl, requestBodyStr);
             responseStr = HttpUtil.post(queryUrl, requestBodyStr);
         } catch (JsonProcessingException e) {
-
+            log.error("从opentsdb中获取数据失败", e);
         }
 
         //处理请求结果

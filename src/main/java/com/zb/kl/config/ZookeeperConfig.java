@@ -1,6 +1,8 @@
 package com.zb.kl.config;
 
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.curator.framework.CuratorFramework;
 import org.apache.curator.framework.CuratorFrameworkFactory;
 import org.apache.curator.retry.ExponentialBackoffRetry;
@@ -8,6 +10,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import jakarta.annotation.Resource;
+
+@Slf4j
 @Configuration
 @ConfigurationProperties(prefix = "zookeeper.curator")
 @Data
@@ -42,6 +47,9 @@ public class ZookeeperConfig {
      */
     private String namespace;
 
+    @Resource
+    private YmlPropConfig ymlPropConfig;
+
     /**
      * curator 客户端
      * @return
@@ -49,6 +57,10 @@ public class ZookeeperConfig {
      */
     @Bean("curatorClient")
     public CuratorFramework curatorClient() throws Exception {
+        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())){
+            log.warn("边缘端模式启动，不用注册到zk集群");
+            return null;
+        }
         // 开启客户端，并连接
         CuratorFramework client = CuratorFrameworkFactory.builder()
                 //连接地址  集群用,隔开

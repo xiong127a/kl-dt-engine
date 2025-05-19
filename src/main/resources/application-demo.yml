@@ -85,7 +85,12 @@ minio:
   accessKey: OPS
   secretKey: OPS@1234
   secure: false
-  bucketName: digital-twin
+  bucketName: digital-twin-icon
+  multimediaBucketName: digital-twin-multimedia
+  objectStorageBucketName: digital-twin-icon
+  backupBucketName: digital-twin-backup
+
+download_url: http://192.168.7.110:3304/kl-dt-models/ability/imageUrl/
 
 # 数字线程相关
 digitaltwin:
@@ -96,11 +101,11 @@ digitaltwin:
 zookeeper:
   curator:
     ip: zk1:2181,zk2:2181,zk3:2181
-    sessionTimeOut: 50000
+    sessionTimeOut: 5000000
     sleepMsBetweenRetry: 1000
     maxRetries: 3
     namespace: kl-dt-engine
-    connectionTimeoutMs: 50000
+    connectionTimeoutMs: 5000000
 
 # ignite配置
 ignite:
@@ -112,9 +117,9 @@ ignite:
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite
     # session超时时间,ms
-    sessionTimeout: 30000
+    sessionTimeout: 300000
     # 加入超时时间,ms
-    joinTimeout: 10000
+    joinTimeout: 100000
   tcpCommunicationSpi:
     #NIO连接数,不设置时默认为CPU核数
     selectorsCount: 8
@@ -129,5 +134,42 @@ ignite:
     # 设置是否持久化到磁盘
     persistenceEnabled: true
   #启动模式
-  startupMode:
-    Standalone
+  startupMode: Cluster
+  #集群节点数
+  clusterNodes: 3
+
+persistence:
+  openTSDB:
+    url:
+      put: http://192.168.7.110:4242/api/put
+      query: http://192.168.7.110:4242/api/query
+# Nebula Graph图数据库
+nebula:
+  userName: root
+  password: nebula
+  #hostAddresses[0]: 192.168.1.88:9669
+  hostAddresses: 192.168.7.110:9669,192.168.7.111:9669,192.168.7.112:9669
+  minConnsSize: 5
+  maxConnSize: 10
+  timeout: 300000
+  idleTime: 180000
+  # 能力中心code，固定的一个
+  abilityCenterCode: kl_ability_center_dev
+  abilityCenterName: 能力中心_默认
+
+dolphin:
+  ip: 192.168.7.110
+
+zb:
+  datasource:
+    multi: igniteBuilder
+    logSql: true
+    igniteBuilder:
+      primary: true
+      driverClassName: org.apache.ignite.IgniteJdbcThinDriver
+      url: jdbc:ignite:thin://192.168.7.110,192.168.7.111,192.168.7.112/BUILDER
+      username:
+      password:
+
+logging:
+  config: classpath:logback-spring.xml

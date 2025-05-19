@@ -6,14 +6,14 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
-import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
@@ -29,9 +29,7 @@ import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -47,7 +45,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -69,6 +67,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityRelationMapper relationMapper;
     @Resource
     private DigitalTwinEntityAliasMapper aliasMapper;
+
+    @Resource
+    private LLMConfigurationMapper llmConfigurationMapper;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -96,8 +97,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
+        if(pageSize > 500){
+            throw new CommonException("查询条数不能大于500");
+        }
         long total = 0;
 
+        List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
         List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
         List<DigitalTwinEntity> twinEntities = new ArrayList<>();
 
@@ -129,14 +134,21 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
         }
         for (DigitalTwinEntityRelation relation : relationEntityList) {
-            DigitalTwinEntity digitalTwinEntity = BeanUtil.copyProperties(relation, DigitalTwinEntity.class);
+            DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.selectById(relation.getEntityId());
+            if(digitalTwinEntity == null){
+                // 删除垃圾数据
+                relationMapper.deleteEntityRelation(relation.getEntityCode(), relation.getAbilityCode(), null);
+                aliasMapper.deleteByEntityId(twinEntity.getId());
+                log.error("实体id:{}不存在", relation.getEntityId());
+                continue;
+            }
             digitalTwinEntity.setId(relation.getEntityId());
             // 获取组织名称
-            List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByAbilityCodeAndEntityId(twinEntityQuery.getAbilityCode(), 2, relation.getEntityId());
-            if (CollUtil.isNotEmpty(relationList)) {
+            List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByAbilityCodeAndEntityId(twinEntityQuery.getAbilityCode(), 2, digitalTwinEntity.getId());
+            if(CollUtil.isNotEmpty(relationList)){
                 Set<String> orgIds = relationList.stream().map(DigitalTwinEntityRelation::getOrganizationId).collect(Collectors.toSet());
                 List<String> orgNames = new ArrayList<>(orgIds.size());
-                for (String orgId : orgIds) {
+                for(String orgId : orgIds){
                     DigitalTwinEntity organization = digitalTwinEntityMapper.getById(orgId);
                     if (organization != null) {
                         orgNames.add(organization.getEntityName());
@@ -145,19 +157,21 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 digitalTwinEntity.setOrgNames(orgNames);
             }
             // 是否为管理中心添加
-            digitalTwinEntity.setManageCenterFlag(digitalTwinEntity.getEntityType() == 3 ? 1 : 0);
+            digitalTwinEntity.setManageCenterFlag(digitalTwinEntity.getEntityType());
             // 获取别名
-            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(relation.getEntityId());
-            if (CollUtil.isNotEmpty(list)) {
+            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(digitalTwinEntity.getId());
+            if(CollUtil.isNotEmpty(list)){
                 List<Alias> aliasList = new ArrayList<>();
-                for (DigitalTwinEntityAlias alias : list) {
+                for(DigitalTwinEntityAlias alias: list){
                     aliasList.add(new Alias(alias.getId(), alias.getAlias()));
                 }
                 digitalTwinEntity.setAliasList(aliasList);
             }
+            // 设置图片地址
+            setImageUrl(digitalTwinEntity);
             twinEntities.add(digitalTwinEntity);
         }
-        long totalPage = BigDecimal.valueOf(total).divide(BigDecimal.valueOf(pageSize), RoundingMode.UP).longValue();
+        long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
         return PageInfo.page(twinEntities, total, totalPage, pageNo, pageSize);
     }
@@ -182,6 +196,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             log.info("relationList={}, total={}", relationList.size(), total);
         }
         long totalPage = BigDecimal.valueOf(total).divide(BigDecimal.valueOf(query.getPageSize()), RoundingMode.UP).longValue();
+
+
+
+
+
         return PageInfo.page(relationList, total, totalPage, query.getPageNo(), query.getPageSize());
     }
 
@@ -207,12 +226,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
 
             String abilityCode = twinEntity.getAbilityCode();
-            String organizationId = twinEntity.getOrganizationId();
             String twinCode = twinEntity.getTwinCode();
             String entityCode = twinEntity.getEntityCode();
 
-            aliasMapper.deleteByEntityId(twinEntity.getId());
             relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
+            aliasMapper.deleteByEntityId(twinEntity.getId());
 
             digitalTwinEntityMapper.deleteById(id);
 
@@ -254,15 +272,13 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
 
         String abilityCode = twinEntity.getAbilityCode();
-        String organizationId = twinEntity.getOrganizationId();
         String twinCode = twinEntity.getTwinCode();
         String entityCode = twinEntity.getEntityCode();
         twinEntity.setDeleteFlag(1);
-
-        aliasMapper.deleteByEntityId(twinEntity.getId());
-        relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
-
         digitalTwinEntityMapper.update(twinEntity);
+
+        relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
+        aliasMapper.deleteByEntityId(twinEntity.getId());
 
         deleteOther(twinCode, entityCode, twinEntity, abilityCode);
     }
@@ -408,8 +424,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return entityDetails(twinEntity);
     }
 
-    @Override
-    public DigitalTwinEntity entityDetails(DigitalTwinEntity twinEntity) {
+    public void setImageUrl(DigitalTwinEntity twinEntity) {
         if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
             String[] array = twinEntity.getFileUrl().split(",");
             String filePath = array[1];
@@ -422,6 +437,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 twinEntity.setImageUrl(digitalTwin.getIconUrl());
             }
         }
+    }
+
+    @Override
+    public DigitalTwinEntity entityDetails(DigitalTwinEntity twinEntity) {
+        setImageUrl(twinEntity);
         // 获取组织名称
         if (StrUtil.isNotEmpty(twinEntity.getOrganizationId())) {
             String[] orgIds = twinEntity.getOrganizationId().split(",");
@@ -446,6 +466,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 aliasList.add(new Alias(alias.getId(), alias.getAlias()));
             }
             twinEntity.setAliasList(aliasList);
+        }
+        // 获取LLM配置信息
+        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityId(twinEntity.getId());
+        if(llmConfiguration != null){
+            String settingInfo = llmConfiguration.getSettingInfo();
+            if(StrUtil.isNotEmpty(settingInfo)){
+                JSONObject obj = JSON.parseObject(settingInfo);
+                JSONArray array = obj.getJSONArray("data");
+                JSONObject data = array.getJSONObject(0);
+                twinEntity.setSettingInfo(data);
+            }
         }
         return twinEntity;
     }
@@ -549,18 +580,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByNode(abilityCode, orgIdList, (pageNo - 1) * pageSize, pageSize, entityNameParam);
         for (DigitalTwinEntityRelation relation : relationList) {
             DigitalTwinEntity twinEntity = digitalTwinEntityMapper.getById(relation.getEntityId());
-            if (StrUtil.isNotEmpty(twinEntity.getFileUrl())) {
-                String[] array = twinEntity.getFileUrl().split(",");
-                String filePath = array[1];
-                String[] arrayData = filePath.split("/");
-                String imageName = arrayData[arrayData.length - 1];
-                relation.setImageUrl(uploadUrl + imageName);
-            } else {
-                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
-                if (digitalTwin != null) {
-                    relation.setImageUrl(digitalTwin.getIconUrl());
-                }
-            }
+            setImageUrl(twinEntity);
+            relation.setImageUrl(twinEntity.getImageUrl());
         }
         long total = relationMapper.getEntityByNodeCount(abilityCode, orgIdList, entityNameParam);
         long totalPage = BigDecimal.valueOf(total).divide(BigDecimal.valueOf(pageSize), RoundingMode.UP).longValue();
@@ -669,7 +690,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         // 如果是组织实体，并且修改了上级组织，则判断是否是当前组织的子节点
         DigitalTwinEntityRelation relation = relationList.get(0);
         if (entityType == 1) {
-            if (StrUtil.isNotEmpty(relation.getOrganizationId()) && !relation.getOrganizationId().equals(organizationIds)) {
+            if(StrUtil.isNotEmpty(relation.getOrganizationId()) && !relation.getOrganizationId().equals(organizationIds)){
                 List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
                 // 获取organizationId节点下所有子节点
                 Set<String> idSet = new HashSet<>();
@@ -735,6 +756,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (digitalTwin != null) {
             digitalTwin.deleteDataTable(propCodes);
         }
+    }
+
+    @Override
+    public Boolean doubleNameCheck(String entityName, String userId) {
+        return digitalTwinEntityMapper.countByNameUserId(entityName, userId) > 0;
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity) {

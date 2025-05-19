@@ -6,7 +6,7 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 /**
  * @date 2024/7/30 16:17

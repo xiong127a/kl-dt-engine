@@ -35,7 +35,7 @@ spring:
         test-on-borrow: false
         test-on-return: false
       ## 必须设置默认的库,默认master(如下可配置 master，slave,mysql,postgresql,oracle,DM8)
-      primary: master
+      primary: xxl
   messages:
     encoding: UTF-8
   mvc:
@@ -50,7 +50,7 @@ mybatis-plus:
     #mybatis resultType equal map void null value
     call-setters-on-nulls: true
     # mapper路径
-    mapper-locations: classpath:**/*.xml
+  mapper-locations: classpath*:/mapper/*.xml,classpath*:/mapper/**/*.xml,classpath*:/mybatis-mapper/**/*.xml
   global-config:
     # 开启/关闭 banner 打印
     banner: false
@@ -115,3 +115,25 @@ backup:
     cacheNames: builder_aspect,builder_data_schema,builder_relation,builder_twinning,builder_twinning_version,digital_system_path,ignite-sys-cache,instance_twin,BUILDER_DATA_TABLE
     #表名 不区分大小写
     tableNames: DIGITAL_TWIN_ENTITY,DIGITAL_TWIN_ENTITY_ALIAS,DIGITAL_TWIN_ENTITY_RELATION,DIGITAL_TWIN_MIX_ENTITY
+
+# 工具智能体类包路径
+agent:
+  # 边缘端启动时需创建的智能体code
+  toolAgentsCode: AIAgent,NewAiAgent,MagicDesk
+  # 工具智能类路径,用于执行孪生体服务时不用传实体code判断
+  toolAgentsClassPath: com.zb.kl.kldtskeleton.skeleton.agent.MagicDesk
+
+
+# okhttp配置
+ok:
+  http:
+    # 连接的超时时间,单位s
+    connect-timeout: 120
+    # 读数据超时时间,单位s
+    read-timeout: 120
+    # 写数据超时时间,单位s
+    write-timeout: 120
+    # 连接池中整体的空闲连接的最大数量
+    max-idle-connections: 200
+    # 连接空闲时间最多为 300 秒
+    keep-alive-duration: 300
