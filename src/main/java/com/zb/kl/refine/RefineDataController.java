@@ -3,8 +3,8 @@ package com.zb.kl.refine;
 import com.google.common.base.Stopwatch;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.refine.service.RefineDataService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @description
  **/
 
-@Api(tags = "数据处理模块")
+@Tag(name = "数据处理模块")
 @RestController
 @RequestMapping("/refine")
 @Slf4j
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RefineDataController {
     private final RefineDataService refineDataService;
 
-    @ApiOperation(value = "填充 DIGITAL_TWIN_ENTITY 表中血缘字段lineagesPath值")
+    @Operation(summary = "填充 DIGITAL_TWIN_ENTITY 表中血缘字段lineagesPath值")
     @GetMapping("/fillLineagesPath")
     public Response<String> fillLineagesPath() {
         Stopwatch started = Stopwatch.createStarted();

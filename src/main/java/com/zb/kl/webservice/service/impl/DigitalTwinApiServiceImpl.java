@@ -148,7 +148,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         String entityDataId = igniteCacheAble.getString(Constant.ENTITY_MAPPING_PRE + entityCode);
         Object abilityCodeObj = params.get("abilityCode");
-        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
         if (StringUtils.isBlank(entityDataId)) {
             entityDataId = abilityCodeObj.toString();
 //            if (isAddEntityReq) {

@@ -103,7 +103,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         long total = 0;
 
         List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
-        List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
         List<DigitalTwinEntity> twinEntities = new ArrayList<>();
 
         List<String> idList = null;
