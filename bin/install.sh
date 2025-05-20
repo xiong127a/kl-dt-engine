@@ -15,7 +15,7 @@ copy_dir() {
     ssh $target_server "mkdir -p $TARGET_DIR"
 
     # 递归复制目录,忽略logs目录,可忽略多个目录--exclude=
-    rsync -avz --exclude='logs' ${SOURCE_DIR} ${target_server}:${TARGET_DIR}
+    rsync -avz --delete --exclude='logs' ${SOURCE_DIR} ${target_server}:${TARGET_DIR}
 
     # 检查命令是否执行成功
     if [ $? -eq 0 ]; then
