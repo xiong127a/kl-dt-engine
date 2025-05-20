@@ -19,12 +19,15 @@ import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import org.mozilla.classfile.ClassFileWriter.ClassFileFormatException;
 import org.mozilla.javascript.*;
+import org.mozilla.javascript.ast.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
 import java.util.List;
+import java.lang.reflect.Method;
 
 
 /**
@@ -308,9 +311,9 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
         Context context = Context.enter();
         context.setErrorReporter(JavaScriptErrorReporter.getInstance());
         context.setWrapFactory(wrapFactory);
-//        context.setOptimizationLevel(0);
-//        context.setGeneratingDebug(true);
+        //context.setOptimizationLevel(0);
         context.setInterpretedMode(false);
+        //context.setGeneratingDebug(true);
 
         preparedScope = prepareScope(context);
 
@@ -320,10 +323,149 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
     private Scriptable prepareScope(Context context) {
         ScriptableObject scope = JavaScriptScopeBuilder.createExpandedScope(context);
 
-        compiledScript = context.compileString(scriptContent, getServiceDefinition().getCode(), 1, null);
+        //compiledScript = context.compileString(scriptContent, getServiceDefinition().getName(), 1, null);
+  
+        CompilerEnvirons compilerEnv = new CompilerEnvirons();
+        compilerEnv.initFromContext(context);
+
+        ErrorReporter compilationErrorReporter = compilerEnv.getErrorReporter();
+
+        ScriptNode tree = parse(scriptContent, getServiceDefinition().getCode(), 1, compilerEnv,
+              compilationErrorReporter, context.isStrictMode());
+
+        Object bytecode;
+        Evaluator compiler = null;
+        try {
+
+            Method method = context.getClass().getDeclaredMethod("createCompiler");
+            method.setAccessible(true);
+            compiler = (Evaluator) method.invoke(context);
+
+            bytecode = compiler.compile(compilerEnv, tree, scriptContent, false);
+        } catch (ClassFileFormatException e) {
+            // we hit some class file limit, fall back to interpreter or report
+
+            // we have to recreate the tree because the compile call might have changed the tree
+            // already
+            tree = parse(scriptContent, getServiceDefinition().getName(), 1, compilerEnv,
+                compilationErrorReporter, context.isStrictMode());
+
+            try {
+              Method method = context.getClass().getDeclaredMethod("createInterpreter");
+              method.setAccessible(true);
+              compiler = (Evaluator) method.invoke(context);
+            } catch (Exception err) {
+
+              LOG.error("Service[" + serviceImplCode + "] compile failed.", err);
+              throw new RuntimeException(err);
+            }
+
+            bytecode = compiler.compile(compilerEnv, tree, scriptContent, false);
+        } catch (Exception err) {
+
+           LOG.error("Service[" + serviceImplCode + "] compile failed.", err);
+           throw new RuntimeException(err);
+        }
+
+        compiledScript = compiler.createScriptObject(bytecode, null);
+
         scriptContent = null;
 
         return scope;
+    }
+
+    private ScriptNode parse(
+            String sourceString,
+            String sourceName,
+            int lineno,
+            CompilerEnvirons compilerEnv,
+            ErrorReporter compilationErrorReporter,
+            boolean isStrictMode) {
+
+        Parser p = new Parser(compilerEnv, compilationErrorReporter);
+        if (isStrictMode) {
+            p.setDefaultUseStrictDirective(true);
+        }
+
+        AstRoot ast = p.parse(sourceString, sourceName, lineno);
+        //AST编译时注入行号
+        ast.visit(new NodeVisitor() {
+
+          @Override
+          public boolean visit(AstNode node) {
+
+            if (!(node instanceof FunctionCall)) {
+
+              return true;
+            }
+
+            FunctionCall call = (FunctionCall) node;
+            AstNode target = call.getTarget();
+            if (!(target instanceof PropertyGet)) {
+
+              return true;
+            }
+
+            PropertyGet propGet = (PropertyGet) target;
+            AstNode obj = propGet.getTarget();
+            if (!(obj instanceof Name)) {
+
+              return true;
+            }
+
+            if (!((Name) obj).getIdentifier().equals("logger")) {
+
+              return true;
+            }
+
+            AstNode method = propGet.getProperty();
+            if (!(method instanceof Name)) {
+
+              return true;
+            }
+
+            String methodName = ((Name) method).getIdentifier();
+            if (!isLogMethod(methodName)) {
+
+              return true;
+            }
+
+            int lineNumber = node.getLineno();
+            if (LOG.isDebugEnabled()) {
+
+              LOG.debug("before Logger find in [{}] at line [{}] source [{}]", sourceName, lineNumber, call.toSource());
+            }
+
+            //NumberLiteral lineArg = new NumberLiteral();
+            StringLiteral lineArg = new StringLiteral();
+            lineArg.setValue(String.valueOf(lineNumber));
+            //lineArg.setValue(lineNumber);
+            call.getArguments().add(0, lineArg);
+            //LOG.info("after Logger find in [{}] at line [{}] source [{}]", sourceName, lineNumber, call.toSource());
+
+            return true;
+          }
+
+          private boolean isLogMethod(String methodName) {
+
+            return methodName.equals("info") || 
+              methodName.equals("debug") || 
+              methodName.equals("warn") || 
+              methodName.equals("trace") || 
+              methodName.equals("error");
+          }
+        });
+
+        IRFactory irf =
+                new IRFactory(compilerEnv, sourceName, sourceString, compilationErrorReporter);
+        ScriptNode tree = irf.transformTree(ast);
+
+        if (compilerEnv.isGeneratingSource()) {
+            tree.setRawSource(sourceString);
+            tree.setRawSourceBounds(0, sourceString.length());
+        }
+
+        return tree;
     }
 
     @Override

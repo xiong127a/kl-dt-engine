@@ -2,6 +2,7 @@ package com.zb.kl.handlers;
 
 import com.zb.kl.kldtskeleton.managers.*;
 import com.zb.kl.kldtskeleton.skeleton.ScriptFunctionLibrary;
+import com.zb.kl.kldtskeleton.utils.JsLogger;
 import com.zb.kl.kldtskeleton.utils.LoggerUtils;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
@@ -9,12 +10,11 @@ import org.mozilla.javascript.Undefined;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
 public final class JavaScriptScopeBuilder {
 
     public static final String THIZ = "thiz";
     private static final Logger LOG = LoggerFactory.getLogger(JavaScriptScopeBuilder.class);
-    private static final Logger SCRIPT_LOG = LoggerUtils.getScriptLogger(JavaScriptScopeBuilder.class);
+    private static final JsLogger SCRIPT_LOG = LoggerUtils.getScriptLogger(JavaScriptScopeBuilder.class);
     private static final String PARAMETERS = "parameters";
     private static final String LOGGER = "logger";
     private static final String PRINCIPAL = "principal";
