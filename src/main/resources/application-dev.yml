@@ -14,6 +14,7 @@ spring:
           password:
           #懒加载,ignite需要先启动
           lazy: true
+      primary: master
 
   kafka:
     bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
