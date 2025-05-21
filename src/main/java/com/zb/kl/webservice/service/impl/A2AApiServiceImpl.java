@@ -5,12 +5,10 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtmetadata.a2a.core.InMemoryTaskManager;
-import com.zb.kl.kldtmetadata.a2a.core.InMemoryTaskStore;
-import com.zb.kl.kldtmetadata.a2a.core.PushNotificationSenderAuth;
-import com.zb.kl.kldtmetadata.a2a.core.TaskManager;
+import com.zb.kl.kldtmetadata.a2a.core.*;
 import com.zb.kl.kldtmetadata.a2a.domain.Method;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.UpdateEvent;
+import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidRequestError;
 import com.zb.kl.kldtmetadata.a2a.domain.error.JsonRpcError;
@@ -35,6 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -55,6 +54,9 @@ public class A2AApiServiceImpl implements A2AApiService {
     @Resource
     private Validator validator;
     protected TaskManager taskManager;
+    protected TaskStore taskStore = new InMemoryTaskStore();
+    protected PushNotificationSenderAuth pushNotificationSenderAuth;
+    protected final Map<String, PushNotificationConfig> pushNotificationInfos = new HashMap<>();
     protected final ReentrantLock lock = new ReentrantLock();
     protected final ConcurrentMap<String, LinkedBlockingQueue<UpdateEvent>> sseEventQueueMap = new ConcurrentHashMap<>();
     boolean isClosing;
@@ -112,9 +114,29 @@ public class A2AApiServiceImpl implements A2AApiService {
         if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
             SendTaskStreamingRequest req = objectMapper.convertValue(request, new TypeReference<>() {
             });
-            Util.validate(validator, req);
-            fluxResponse = taskManager.onSendTaskSubscribe(req);
             taskId = req.getParams().getId();
+            Util.validate(validator, req);
+
+            fluxResponse = taskManager.onSendTaskSubscribe(req).map(streamData -> {
+                Message message = streamData.getMessage();
+                Artifact artifact = streamData.getArtifact();
+                TaskStatus taskStatus = new TaskStatus(streamData.getState(), message);
+//                Task latestTask = this.updateStore(taskId, taskStatus, Collections.singletonList(artifact));
+                // 6. send notification
+//                this.sendTaskNotification(latestTask);
+
+                // 7. artifact event
+                if (artifact != null) {
+                    TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent(taskId, artifact);
+//                    this.enqueueEvent(taskId, taskArtifactUpdateEvent);
+                }
+
+                // 6. status event
+                TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent(taskId, taskStatus, streamData.isEndStream());
+//                this.enqueueEvent(taskId, taskStatusUpdateEvent);
+                return new SendTaskStreamingResponse(request.getId(), taskStatusUpdateEvent);
+            });
+
         } else if (Method.TASKS_RESUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
             TaskResubscriptionRequest req = objectMapper.convertValue(request, new TypeReference<>() {
             });
@@ -126,6 +148,75 @@ public class A2AApiServiceImpl implements A2AApiService {
 //            return ServerResponse.badRequest().body(new MethodNotFoundError());
         }
         return fluxResponse;
+    }
+
+    protected void enqueueEvent(String taskId, UpdateEvent updateEvent) {
+        log.debug("enqueueEvent taskId: {}, updateEvent: {}", taskId, updateEvent);
+        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+        if (queue == null) {
+            throw new RuntimeException("queue not init, taskId: " + taskId);
+        }
+        if (isClosing) {
+            throw new RuntimeException("server is closing");
+        }
+        queue.offer(updateEvent);
+    }
+
+    protected void sendTaskNotification(Task task) {
+        if (this.pushNotificationSenderAuth == null) {
+            log.warn("PushNotificationSenderAuth not be set");
+            return;
+        }
+        if (!hasPushNotificationInfo(task.getId())) {
+            log.info("No push notification info found for task: {}", task.getId());
+            return;
+        }
+        PushNotificationConfig pushNotificationInfo = this.getPushNotificationInfo(task.getId());
+        log.info("Notifying for task: {}, {}", task.getId(), task.getStatus().getState().getState());
+        this.pushNotificationSenderAuth.sendPushNotification(pushNotificationInfo.getUrl(), task);
+    }
+
+    protected PushNotificationConfig getPushNotificationInfo(String taskId) {
+        lock.lock();
+        try {
+            Task task = this.taskStore.query(taskId);
+            if (task == null) {
+                throw new ValueError("Task not found for " + taskId);
+            }
+            return this.pushNotificationInfos.get(taskId);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    protected boolean hasPushNotificationInfo(String taskId) {
+        return pushNotificationInfos.get(taskId) != null;
+    }
+
+    protected Task updateStore(String taskId, TaskStatus status, List<Artifact> artifacts) {
+//        log.info("update Store: {}", taskId);
+        lock.lock();
+        try {
+            Task task = this.taskStore.query(taskId);
+            if (task == null) {
+                log.error("Task not found for updating the task: {}", taskId);
+                throw new ValueError("Task not found: " + taskId);
+            }
+            task.setStatus(status);
+            if (status.getMessage() != null) {
+                task.getHistory().add(status.getMessage());
+            }
+            if (artifacts != null && !artifacts.isEmpty()) {
+                if (task.getArtifacts() == null) {
+                    task.setArtifacts(new ArrayList<>());
+                }
+                task.getArtifacts().addAll(artifacts);
+            }
+            this.taskStore.update(task);
+            return task;
+        } finally {
+            lock.unlock();
+        }
     }
 
     public Mono<? extends JsonRpcResponse<?>> handleRequest(JsonRpcRequest<?> request) {
