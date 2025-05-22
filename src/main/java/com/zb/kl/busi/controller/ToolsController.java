@@ -2,7 +2,7 @@ package com.zb.kl.busi.controller;
 
 import com.zb.kl.common.APIResponse;
 import com.zb.kl.kldtskeleton.parser.managers.InternalAiToolsManager;
-import com.zb.kl.kldtskeleton.skeleton.agent.MagicDesk;
+import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,7 +33,7 @@ public class ToolsController {
     @Operation(summary = "MagicDesk的MCP工具列表", description = "MagicDesk的MCP工具列表")
     @PostMapping(value = "/magicDeskMcpToolsList")
     public APIResponse<Object> magicDeskMcpToolsList(@RequestBody Map<String, String> params) {
-        MagicDesk magicDesk = SpringContextUtil.getBean(MagicDesk.class);
+        MagicAgent magicDesk = SpringContextUtil.getBean(MagicAgent.class);
         return APIResponse.success(magicDesk.listTools(params.get("entityCode"), params.get("userId")));
     }
 

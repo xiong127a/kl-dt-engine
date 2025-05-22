@@ -1,7 +1,6 @@
 package com.zb.kl.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtskeleton.skeleton.agent.MagicDesk;
+import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.modelcontextprotocol.server.transport.WebMvcSseServerTransportProvider;
 import org.springframework.context.annotation.Bean;
@@ -22,7 +21,7 @@ public class RouterConfig {
 
     @Bean
     public WebMvcSseServerTransportProvider webMvcSseServerTransportProvider() {
-        MagicDesk magicDesk = SpringContextUtil.getBean(MagicDesk.class);
+        MagicAgent magicDesk = SpringContextUtil.getBean(MagicAgent.class);
         return new WebMvcSseServerTransportProvider(magicDesk);
 //        return new WebMvcSseServerTransportProvider(new ObjectMapper(), MESSAGE_ENDPOINT);
     }
