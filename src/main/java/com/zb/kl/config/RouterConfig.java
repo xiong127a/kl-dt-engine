@@ -1,7 +1,7 @@
 package com.zb.kl.config;
 
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.modelcontextprotocol.server.transport.WebMvcSseServerTransportProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,9 +21,8 @@ public class RouterConfig {
 
     @Bean
     public WebMvcSseServerTransportProvider webMvcSseServerTransportProvider() {
-        MagicAgent magicAgent = SpringContextUtil.getBean(MagicAgent.class);
-        return new WebMvcSseServerTransportProvider(magicAgent);
-//        return new WebMvcSseServerTransportProvider(new ObjectMapper(), MESSAGE_ENDPOINT);
+        var magicAgent = DigitalTwinManager.getInstance().getEntity("MagicAgent");
+        return new WebMvcSseServerTransportProvider((MagicAgent) magicAgent);
     }
 
     @Bean
