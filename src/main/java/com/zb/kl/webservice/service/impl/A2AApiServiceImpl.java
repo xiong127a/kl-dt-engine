@@ -21,7 +21,6 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.skeleton.agent.NewAiAgentInvoker;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.webservice.service.A2AApiService;
@@ -72,7 +71,7 @@ public class A2AApiServiceImpl implements A2AApiService {
         if (null == taskManager) {
             taskManager = new InMemoryTaskManager(new InMemoryTaskStore(),
                     new PushNotificationSenderAuth(),
-                    SpringContextUtil.getBean(NewAiAgentInvoker.class));
+                    SpringContextUtil.getBean(AgentInvoker.class));
         }
 
         DigitalTwinEntity entity = digitalTwinEntityMapper.selectOne(Wrappers.lambdaQuery(DigitalTwinEntity.class)

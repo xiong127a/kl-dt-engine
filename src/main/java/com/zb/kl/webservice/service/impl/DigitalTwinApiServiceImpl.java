@@ -44,6 +44,8 @@ import reactor.core.publisher.Flux;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
+import reactor.core.publisher.Mono;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -412,7 +414,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
-
     private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
 
         Object dataSet = null;
@@ -469,6 +470,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+            }
+            if (dataSet instanceof Mono<?> mono){
+                return APIResponse.success(mono.block());
             }
             if (dataSet instanceof Flux<?> flux) {
                 if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
