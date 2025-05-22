@@ -1,9 +1,9 @@
 package com.zb.kl.busi.controller;
 
 import com.zb.kl.common.APIResponse;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.parser.managers.InternalAiToolsManager;
 import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -33,8 +33,8 @@ public class ToolsController {
     @Operation(summary = "MagicDesk的MCP工具列表", description = "MagicDesk的MCP工具列表")
     @PostMapping(value = "/magicDeskMcpToolsList")
     public APIResponse<Object> magicDeskMcpToolsList(@RequestBody Map<String, String> params) {
-        MagicAgent magicDesk = SpringContextUtil.getBean(MagicAgent.class);
-        return APIResponse.success(magicDesk.listTools(params.get("entityCode"), params.get("userId")));
+        MagicAgent magicAgent = (MagicAgent) DigitalTwinManager.getInstance().getEntity("MagicAgent");
+        return APIResponse.success(magicAgent.listTools(params.get("entityCode"), params.get("userId")));
     }
 
 }
