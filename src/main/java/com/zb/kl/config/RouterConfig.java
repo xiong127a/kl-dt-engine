@@ -22,7 +22,7 @@ public class RouterConfig {
     @Bean
     public WebMvcSseServerTransportProvider webMvcSseServerTransportProvider() {
         var magicAgent = DigitalTwinManager.getInstance().getEntity("MagicAgent");
-        return new WebMvcSseServerTransportProvider((MagicAgent) magicAgent);
+        return new WebMvcSseServerTransportProvider(magicAgent);
     }
 
     @Bean
