@@ -21,8 +21,8 @@ public class RouterConfig {
 
     @Bean
     public WebMvcSseServerTransportProvider webMvcSseServerTransportProvider() {
-        MagicAgent magicDesk = SpringContextUtil.getBean(MagicAgent.class);
-        return new WebMvcSseServerTransportProvider(magicDesk);
+        MagicAgent magicAgent = SpringContextUtil.getBean(MagicAgent.class);
+        return new WebMvcSseServerTransportProvider(magicAgent);
 //        return new WebMvcSseServerTransportProvider(new ObjectMapper(), MESSAGE_ENDPOINT);
     }
 
