@@ -218,6 +218,29 @@
         </if>
     </select>
 
+    <select id="getParentEntityCodeByEntityCodeAndAbilityCode" parameterType="java.lang.String" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY
+        <where>
+            1=1
+            and id IN(
+            SELECT DISTINCT ORGANIZATION_ID FROM DIGITAL_TWIN_ENTITY
+            <where>
+                1=1
+                <if test="entityCode!=null and entityCode!=''">
+                    AND ENTITY_CODE = #{entityCode}
+                </if>
+                <if test="abilityCode!=null and abilityCode!=''">
+                    AND ENTITY_CODE = #{abilityCode}
+                </if>
+                <if test="null!=entityType and ''!=entityType">
+                    AND ENTITY_TYPE = #{entityType}
+                </if>
+            </where>
+            LIMIT 1
+            )
+        </where>
+    </select>
+
     <!-- 根据领域code获取实体列表 -->
     <select id="getDigitalTwinEntityList" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select * from DIGITAL_TWIN_ENTITY
