@@ -230,7 +230,7 @@
                     AND ENTITY_CODE = #{entityCode}
                 </if>
                 <if test="abilityCode!=null and abilityCode!=''">
-                    AND ENTITY_CODE = #{abilityCode}
+                    AND ABILITY_CODE = #{abilityCode}
                 </if>
                 <if test="null!=entityType and ''!=entityType">
                     AND ENTITY_TYPE = #{entityType}
