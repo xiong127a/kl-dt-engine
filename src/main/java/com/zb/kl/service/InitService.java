@@ -151,18 +151,17 @@ public class InitService {
      */
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
-        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
-            List<String> twinCodes = List.of(toolAgentsCode.split(","));
+        List<String> twinCodes = List.of(toolAgentsCode.split(","));
+        if(CollUtil.isNotEmpty(twinCodes)){
             for (String twinCode : twinCodes) {
                 try {
-                    log.info("边缘端-初始化孪生体[{}]开始", twinCode);
+                    log.info("初始化孪生体[{}]开始", twinCode);
                     digitalTwinService.createDigitalTwin(twinCode);
-                    log.info("边缘端-初始化孪生体[{}]成功", twinCode);
+                    log.info("初始化孪生体[{}]成功", twinCode);
                 } catch (Exception e) {
-                    log.error("边缘端-初始化孪生体[{}]异常,e={}", twinCode, e);
+                    log.error("初始化孪生体[{}]异常,e={}", twinCode, e);
                 }
             }
-            return;
         }
         for (String key : keys) {
             try {
