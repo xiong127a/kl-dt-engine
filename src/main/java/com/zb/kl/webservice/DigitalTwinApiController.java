@@ -1,7 +1,6 @@
 package com.zb.kl.webservice;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
@@ -10,13 +9,13 @@ import com.zb.kl.webservice.service.DigitalTwinApiService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -122,7 +121,8 @@ public class DigitalTwinApiController {
     private static Object addTraceId(String debug, Object result) {
         // 若是调试模式，将traceId返回
         if (null != debug && !debug.isEmpty()) {
-            Map<String, Object> resultMap = objectMapper.convertValue(result, new TypeReference<>() {});
+            Map<String, Object> resultMap = new HashMap<>();
+            resultMap.put("result", result);
             resultMap.put("traceId", MDC.get("traceId"));
             MDC.clear();
             return resultMap;
