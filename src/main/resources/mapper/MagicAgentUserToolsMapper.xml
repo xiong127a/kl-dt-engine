@@ -31,6 +31,7 @@
             <if test="toolDesc != null">
                 TOOL_DESC = #{toolDesc},
             </if>
+            UPDATE_TIME = SYSDATE
         </set>
         WHERE TOOL_CODE = #{toolCode}
     </update>
