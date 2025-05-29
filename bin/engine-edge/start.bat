@@ -7,7 +7,7 @@ set "scriptDir=%~dp0"
 cd /d "%scriptDir%"
 
 :: 设置日志文件路径
-set "logFile=%scriptDir%script_log.txt"
+set "logFile=%scriptDir%start_log.txt"
 
 :: 检查日志文件是否存在，如果不存在则创建
 if not exist "%logFile%" (
