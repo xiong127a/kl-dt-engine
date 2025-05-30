@@ -593,10 +593,10 @@ public class ScheduledJobInfoServiceImpl extends ServiceImpl<ScheduledJobInfoMap
         params.put("entityCode", scheduledJobInfo.getAgentCode());
         Object o = null;
         try {
-            String url = "http://localhost:" + serverPort + "/kunlun/dt/api/entity/MagicAgent/Services/executeTask";
+            String url = "http://localhost:" + serverPort + "/kunlun/dt/api/entity/MagicAgent/Services/executeTaskBlock";
             log.info("------调用大模型对话接口开始,url={}", url);
-            String post = HttpUtil.post(url, JSONUtil.toJsonStr(params));
-            log.info("------调用大模型对话接口结果={}", post);
+            String result = HttpUtil.post(url, JSONUtil.toJsonStr(params));
+            log.info("------调用大模型对话接口结果={}", result);
 //            o = digitalTwinApiService.invokeDigitalTwinService(params, "AIAgent", "executeTask", "text/plain", response);
         } catch (Exception e) {
             log.error(e.getMessage());
