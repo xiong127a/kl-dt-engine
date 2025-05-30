@@ -1,0 +1,104 @@
+
+#user  nobody;
+worker_processes  1;
+
+#error_log  logs/error.log;
+#error_log  logs/error.log  notice;
+#error_log  logs/error.log  info;
+
+#pid        logs/nginx.pid;
+
+
+events {
+    worker_connections  1024;
+}
+
+
+http {
+    include       mime.types;
+    default_type  application/octet-stream;
+
+    #log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+    #                  '$status $body_bytes_sent "$http_referer" '
+    #                  '"$http_user_agent" "$http_x_forwarded_for"';
+
+    log_format  kl_main  ' $remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_x_forwarded_for" "$http_referer" '
+                      '"$http_user_agent"  "$upstream_addr"';
+
+
+    #access_log  logs/access.log  main;
+
+    sendfile        on;
+    #tcp_nopush     on;
+
+    #keepalive_timeout  0;
+    keepalive_timeout  65;
+	upstream pbcasmbgateway{
+        server 192.168.7.111:8889;
+        server 192.168.7.112:8889;
+    }
+
+    #gzip  on;
+
+
+    # another virtual host using mix of IP-, name-, and port-based configuration
+    #
+    
+
+    server {
+        listen       80;
+        server_name  localhost;
+
+        #charset koi8-r;
+        client_max_body_size 1024m;
+		
+		# UI
+		location / {
+            root   html;
+            index  index.html index.htm;
+        }
+
+
+		location ~ /sso/(.*) {
+            proxy_pass http://pbcasmbgateway/sso/$1?$args; 
+        }
+		location ~ /(klpbcapply|klpbcassembly|klpbcaisc)/ {
+
+            proxy_set_header Host $host:$server_port;
+            proxy_set_header X-Real-Ip $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+           # proxy_hide_header Content-Security-Policy;
+           # proxy_hide_header X-Frame-Options;
+           # add_header X-Frame-Options ALLOWALL;
+
+            proxy_pass http://pbcasmbgateway;
+        }
+        location ~ /dolphinscheduler/(.*) { 
+            proxy_pass http://192.168.6.104:12345/dolphinscheduler/$1?$args;
+        }
+
+        location ~ /kl-dt-models/(.*){
+            proxy_pass http://192.168.6.104:3304/kl-dt-models/$1?$args;
+        }
+
+        location ~ /kl-dt-gateway/(.*){
+            proxy_pass http://192.168.6.104:8081/kl-dt-gateway/$1?$args;
+        }
+
+        location ~ /kunlun/(.*){
+			proxy_pass http://127.0.0.1:7667/kunlun/$1?$args;
+			proxy_buffering off;  # 禁用缓冲
+			# chunked_transfer_encoding off;  # 禁用分块传输编码
+			proxy_cache off;  # 禁用缓存
+			proxy_set_header Connection '';  # 保持连接
+			proxy_http_version 1.1;  # 使用HTTP 1.1
+			proxy_read_timeout 3600s;  # 读超时时间
+			# proxy_send_timeout 3600s;  # 写超时时间
+        }
+
+    }
+
+
+}

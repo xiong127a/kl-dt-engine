@@ -35,15 +35,14 @@ import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
 import com.zb.kl.webservice.service.DigitalTwinApiService;
 import io.modelcontextprotocol.spec.McpSchema;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
-
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletResponse;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
@@ -92,8 +91,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
          * 边缘端启动时才加载工具智能体
          */
         if ("filter".equals(serviceCode) || "count".equals(serviceCode)
-            || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin)))
-        {
+                || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin))) {
             Object abilityCodeObj = params.get("abilityCode");
             if (null == abilityCodeObj) {
                 log.error("Lack abilityCode!");
@@ -106,6 +104,10 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     .twinCode(twinCode)
                     .serviceCode(serviceCode)
                     .build());
+            // MagicAgent 中 executeTask、executeTaskBlock 服务需要entityCode
+            if (null != params.get("entityCode")) {
+                ThreadLocalUtil.setEntityCode(Convert.toStr(params.get("entityCode")));
+            }
             try {
                 return invokeDigitalTwinService(params, serviceCode, digitalTwin, null, accept, response);
             } finally {
@@ -471,7 +473,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (dataSet instanceof DataSet) {
                 return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
             }
-            if (dataSet instanceof Mono<?> mono){
+            if (dataSet instanceof Mono<?> mono) {
                 return APIResponse.success(mono.block());
             }
             if (dataSet instanceof Flux<?> flux) {
