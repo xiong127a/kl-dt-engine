@@ -3,10 +3,10 @@
 <mapper namespace="com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper">
 
     <select id="getByEntityId" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig">
-        select * from DIGMITAL_TWIN_ENTITY_CONFIG where ENTITY_ID = #{entityId}
+        select * from DIGITAL_TWIN_ENTITY_CONFIG where ENTITY_ID = #{entityId}
     </select>
 
     <select id="getByEntityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig">
-        select * from DIGMITAL_TWIN_ENTITY_CONFIG where ENTITY_CODE = #{entityCode}
+        select * from DIGITAL_TWIN_ENTITY_CONFIG where ENTITY_CODE = #{entityCode}
     </select>
 </mapper>
