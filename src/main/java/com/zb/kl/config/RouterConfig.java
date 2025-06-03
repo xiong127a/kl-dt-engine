@@ -16,7 +16,7 @@ import org.springframework.web.servlet.function.ServerResponse;
  * @since 2025-05-16
  */
 //边缘端时才使用MCP,server端时不加载
-@ConditionalOnProperty(prefix = "ignite.edge", name = "executeModel", havingValue = "server", matchIfMissing = false)
+@ConditionalOnProperty(prefix = "ignite.edge", name = "executeModel", havingValue = "edge", matchIfMissing = false)
 @Configuration
 public class RouterConfig {
 
