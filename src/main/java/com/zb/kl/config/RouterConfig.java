@@ -1,6 +1,7 @@
 package com.zb.kl.config;
 
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
 import io.modelcontextprotocol.server.transport.WebMvcSseServerTransportProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,6 +26,9 @@ public class RouterConfig {
     @Bean
     public WebMvcSseServerTransportProvider webMvcSseServerTransportProvider() {
         var magicAgentVar = DigitalTwinManager.getInstance().getEntity("MagicAgent");
+        if (magicAgentVar instanceof RemoteDigitalTwin){
+            return null;
+        }
         MagicAgent magicAgent = (MagicAgent) magicAgentVar;
         return new WebMvcSseServerTransportProvider(magicAgent);
     }
