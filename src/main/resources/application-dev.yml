@@ -172,3 +172,6 @@ zb:
 
 logging:
   config: classpath:logback-spring.xml
+
+mcp:
+  enable: true

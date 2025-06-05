@@ -241,3 +241,6 @@ zb:
 
 job-admin:
   enable: false
+
+mcp:
+  enable: true
