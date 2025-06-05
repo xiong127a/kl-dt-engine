@@ -245,3 +245,7 @@ zb:
 
 job-admin:
   enable: true
+
+#开启MCP服务
+mcp:
+  enable: true
