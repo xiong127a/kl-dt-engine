@@ -79,6 +79,9 @@
         <if test="null != updateTime">
             , UPDATE_TIME = #{updateTime}
         </if>
+        <if test="null != userId and '' != userId">
+            , USER_ID = #{userId}
+        </if>
         where ENTITY_CODE = #{entityCodeWhere}
     </update>
 
