@@ -5,25 +5,33 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.IgniteTestService;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.QAUnit;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.LLMConfigurationMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -264,6 +272,61 @@ public class IgniteTestController {
                     System.out.println(qa);
                 }
             }
+        }
+    }
+
+    @Resource
+    private LLMConfigurationMapper llmConfigurationMapper;
+    @Resource
+    private DigitalTwinEntityConfigMapper  digitalTwinEntityConfigMapper;
+    @GetMapping(value = "/oldConfigToNewConfig")
+    public void oldConfigToNewConfig() throws Exception {
+        List<LLMConfiguration> list = llmConfigurationMapper.selectList(new LambdaQueryWrapper<>());
+        if(list.isEmpty()){
+            return;
+        }
+        for(LLMConfiguration configuration : list){
+            if(configuration.getSettingInfo() == null || configuration.getSettingInfo().isEmpty()){
+                continue;
+            }
+            org.json.JSONObject json = new org.json.JSONObject(configuration.getSettingInfo());
+            DataSet dataSet = DataSet.fromJSON(json);
+            KVCollection row = dataSet.getFirstRow();
+            if(row == null){
+                return;
+            }
+            DigitalTwinEntityConfig config = new DigitalTwinEntityConfig();
+            config.setId(configuration.getId()).setEntityId(configuration.getEntityId()).setEntityCode(configuration.getEntityCode()).setCreateTime(configuration.getCreateTime()).setUpdateTime(configuration.getUpdateTime());
+
+            org.json.JSONObject jsonObject = new org.json.JSONObject();
+            if(row.containsKey("systemPrompt") || row.containsKey("nextStepPrompt")){
+                JSONArray promptArray = new JSONArray();
+                org.json.JSONObject promptObj = new org.json.JSONObject();
+                if(row.containsKey("systemPrompt")){
+                    promptObj.put("systemPrompt", row.getStringValue("systemPrompt"));
+                }
+                if(row.containsKey("nextStepPrompt")){
+                    promptObj.put("userPrompt", row.getStringValue("nextStepPrompt"));
+                }
+                promptArray.put(promptObj);
+                jsonObject.put("prompt", promptArray);
+            }
+            if(row.containsKey("vllmDatasource")){
+                JSONArray array = new JSONArray();
+                org.json.JSONObject obj = new org.json.JSONObject();
+                obj.put("vllmDatasource", row.getStringValue("vllmDatasource"));
+                array.put(obj);
+                jsonObject.put("datasource", array);
+            }
+            if(row.containsKey("toolCodeArray")){
+                JSONArray array = new JSONArray();
+                org.json.JSONObject obj = new org.json.JSONObject();
+                obj.put("toolCodeArray", new org.json.JSONObject(row.getStringValue("toolCodeArray")));
+                array.put(obj);
+                jsonObject.put("toolList", array);
+            }
+            config.setConfigInfo(jsonObject.toString());
+            digitalTwinEntityConfigMapper.insertOrUpdate(config);
         }
     }
 
