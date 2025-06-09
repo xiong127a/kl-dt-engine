@@ -5,8 +5,6 @@ import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
@@ -117,12 +115,13 @@ public final class JavaProcessorImpl implements JavaProcessor {
         boolean isFunded = false;
         for (Method m : getMethods(clazz)) {
 
-            KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
+            // 服务如果定义在父类上，也需要绑定到当前类
+            /*KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
             KLAiToolDefinition aiServiceDefAnnt = m.getAnnotation(KLAiToolDefinition.class);
 
             if (null == serviceDefAnnt && null == aiServiceDefAnnt) {
                 continue;
-            }
+            }*/
 
             if (m.getName().equalsIgnoreCase(serviceCode)) {
                 isFunded = compareJavaMethodToServiceDefinition(serviceDefinition, m);
