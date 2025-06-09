@@ -10,13 +10,13 @@ import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -152,7 +152,7 @@ public class InitService {
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
         List<String> twinCodes = List.of(toolAgentsCode.split(","));
-        if(CollUtil.isNotEmpty(twinCodes)){
+        if (CollUtil.isNotEmpty(twinCodes)) {
             for (String twinCode : twinCodes) {
                 try {
                     log.info("初始化孪生体[{}]开始", twinCode);
@@ -164,13 +164,14 @@ public class InitService {
             }
         }
         for (String key : keys) {
+            String twinCode = null;
             try {
                 Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(key);
                 if (null != ipEntries) {
                     Set<Object> ipSet = ipEntries.keySet();
                     String ip = (String) ipSet.toArray(new Object[0])[0];
                     String[] keyArr = key.split(":");
-                    String twinCode = keyArr[2];
+                    twinCode = keyArr[2];
                     //本机IP
                     String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
                     //初始化当前服务器上的孪生体服务
@@ -184,11 +185,11 @@ public class InitService {
                         String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
                         System.out.println(resultStr);*/
                         digitalTwinService.createDigitalTwin(twinCode);
-                        log.info("孪生体{}服务恢复完成", twinCode);
+                        log.info("孪生体[{}]服务恢复完成", twinCode);
                     }
                 }
             } catch (Exception e) {
-                log.error("recoverDigitalService异常", e);
+                log.error("孪生体[{}]恢复异常", twinCode, e);
             }
         }
     }
