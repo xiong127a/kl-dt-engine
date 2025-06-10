@@ -123,6 +123,11 @@ agent:
   # 工具智能类路径,用于执行孪生体服务时不用传实体code判断
   toolAgentsClassPath: com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent
 
+# 本体类包路径
+ontology:
+  # 启动时需要创建的本体code
+  code: Software
+
 
 # okhttp配置
 ok:

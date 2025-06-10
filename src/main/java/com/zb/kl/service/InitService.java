@@ -70,6 +70,10 @@ public class InitService {
     @Value("${agent.toolAgentsClassPath}")
     private String toolAgentsClassPath;
 
+    //本体
+    @Value("${ontology.code}")
+    private String ontologyCode;
+
     @Resource
     private YmlPropConfig ymlPropConfig;
 
@@ -160,6 +164,19 @@ public class InitService {
                     log.info("初始化孪生体[{}]成功", twinCode);
                 } catch (Exception e) {
                     log.error("初始化孪生体[{}]异常,e={}", twinCode, e);
+                }
+            }
+        }
+
+        List<String> ontologyCodes = List.of(ontologyCode.split(","));
+        if (CollUtil.isNotEmpty(ontologyCodes)) {
+            for (String twinCode : ontologyCodes) {
+                try {
+                    log.info("初始化孪生体[{}]开始", twinCode);
+                    digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("初始化孪生体[{}]成功", twinCode);
+                } catch (Exception e) {
+                    log.error("初始化孪生体[{}]异常", twinCode, e);
                 }
             }
         }
