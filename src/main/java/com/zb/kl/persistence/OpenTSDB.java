@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,10 +22,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicLong;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
-import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
-import com.zb.kl.kldtppp.entity.dto.TSDBMultiAspectQueryDto;
-import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
-import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
+import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -598,6 +596,7 @@ public class OpenTSDB implements TSDBPersistence {
     @Data
     static class Tags {
         private String abilityCode;
+        private String entityCode;
     }
 
     /**
@@ -751,6 +750,129 @@ public class OpenTSDB implements TSDBPersistence {
             }
         }
         return responseList;
+    }
+
+    /**
+     * 保存功能树
+     *
+     * @param functionTreeDto
+     * @return
+     */
+    @Override
+    public boolean saveFunctionTree(FunctionTreeDto functionTreeDto) {
+        String entityCode = functionTreeDto.getEntityCode();
+        String logResult = functionTreeDto.getLogResult();
+        String treeJson = functionTreeDto.getTreeJson();
+        if (entityCode == null) {
+            log.warn("Entity[entityCode={}] can't be empty.",
+                    entityCode
+            );
+            return false;
+        }
+
+        String metric = String.format("functionTree#%s", entityCode);
+        String stringValue = JSON.toJSONString(functionTreeDto);
+        PutBody putBody = PutBody.builder()
+                .metric(metric)
+                .timestamp(functionTreeDto.getMillis())
+                .value(stringValue)
+                .tags(Tags.builder().entityCode(entityCode).build())
+                .build();
+
+        String putBodyStr;
+        try {
+            putBodyStr = objectMapper.writeValueAsString(putBody);
+        } catch (JsonProcessingException e) {
+            log.error("entityCode [{}] stringValue [{}] serialize error",
+                    entityCode, stringValue, e);
+
+            throw CommonException.error(String.format("entityCode [%s] stringValue [{}] serialize error",
+                    entityCode, stringValue));
+        }
+
+        log.info("The url to request opentsdb is[url={}] the content is[content={}].", putUrl, putBodyStr);
+
+        String response = HttpUtil.post(putUrl, putBodyStr);
+
+        if (StrUtil.isNotBlank(response)) {
+            Map<String, Object> responseMap;
+            try {
+                responseMap = objectMapper.readValue(response, new TypeReference<>() {
+                });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
+
+            String error = "error";
+            if (responseMap.containsKey(error)) {
+                log.error("Request openTSDB error[detailsMsg={}].", responseMap.get(error));
+
+                Map<String, String> errorMap = Convert.toMap(String.class, String.class, responseMap.get(error));
+
+                String message = "message";
+                if (errorMap.containsKey(message)) {
+                    String errorMessage = errorMap.get(message);
+
+                    log.error("Request openTSDB error[msg={}]", errorMessage);
+
+                    throw CommonException.error("Request openTSDB error");
+                }
+
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * 通过实体code查询功能树
+     *
+     * @param entityCode
+     * @return
+     */
+    @Override
+    public FunctionTreeDto getFunctionTree(String entityCode) {
+        String metric = String.format("functionTree#%s", entityCode);
+
+        List<QueryCondition> conditions = Lists.newArrayList();
+        QueryCondition queryCondition = QueryCondition.builder()
+                .metric(metric)
+                .build();
+        conditions.add(queryCondition);
+
+        // 获取当前时间的秒
+        long end = System.currentTimeMillis() / 1000L;
+        // 计算三天前的时间的秒
+        long start = end - 3 * 24 * 60 * 60;
+        QueryBody queryBody = QueryBody.builder()
+                .start(start)
+                .end(end)
+                .showTSUIDs(true)
+                .msResolution(false)
+                .queries(conditions).build();
+
+        //发送请求
+        String responseStr = "";
+        try {
+            String requestBodyStr = objectMapper.writeValueAsString(queryBody);
+
+            log.info("The url to request opentsdb is[url={}] the content is[content={}].", queryUrl, requestBodyStr);
+            responseStr = HttpUtil.post(queryUrl, requestBodyStr);
+        } catch (JsonProcessingException e) {
+            log.error("从opentsdb中获取数据失败", e);
+        }
+
+        //处理请求结果
+        FunctionTreeDto functionTreeDto = new FunctionTreeDto();
+        if (StrUtil.isNotBlank(responseStr)) {
+            try {
+                functionTreeDto = objectMapper.readValue(responseStr, new TypeReference<>() {
+                });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return functionTreeDto;
     }
 
 }
