@@ -2,6 +2,7 @@ package com.zb.kl.eventrouting;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -53,29 +54,40 @@ public class IgniteChannel implements IEventChannel {
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
+        log.info("此处被执行过~~~~~~~~~~~~~~~~~,发送事件到渠道中start！！！");
         Map eventData = getDtEventMap(dtEvent);
+        log.info("此处被执行过~~~~~~~~~~~~~~~~~,发送有序消息开始!!!");
         message.sendOrdered(dtEvent.getTopic(), eventData, SEND_TIMEOUT);
+        log.info("此处被执行过~~~~~~~~~~~~~~~~~,发送有序消息结束!!!");
     }
 
     public Map getDtEventMap(DtEvent dtEvent) throws Exception {
+        log.info("此处被执行过~~~~~~~~~~~~~~~~~,获取事件映射！！！");
         Map eventData = BeanUtil.copyProperties(dtEvent, Map.class, "eventData");
         if (null != dtEvent.getEventData()) {
             eventData.put("eventData", JSONUtilities.writeJSON(dtEvent.getEventData().toJSON()));
         }
+        log.info("此处被执行过~~~~~~~~~~~~~~~~~,获取事件映射数据为:{}", JSONObject.toJSONString(eventData));
         return eventData;
     }
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent, ClusterGroup clusterGroup) throws Exception {
+        log.info("此处被执行过+++++++++++++++++++++++++,发送事件到渠道中start，dtEvent:{},clusterGroup:{}",dtEvent,clusterGroup);
         if(clusterGroup == null){
+            log.info("此处被执行过+++++++++++++++++++++++++,发送事件到渠道中，其中集群分组为空!!!");
             sendEventToChannel(dtEvent);
             return;
         }
+        log.info("此处被执行过+++++++++++++++++++++++++,发送事件到渠道中，其中集群分组不为空!!!");
         IgniteMessaging assignMessage = ignite.message(clusterGroup);
         if(assignMessage == null){
+            log.info("此处被执行过+++++++++++++++++++++++++,发送事件到渠道中，分配消息为空!!!");
             assignMessage = message;
         }
+        log.info("此处被执行过+++++++++++++++++++++++++,发送事件到渠道中，分配消息不为空!!!");
         assignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
+        log.info("此处被执行过+++++++++++++++++++++++++,发送事件到渠道中end！！！");
     }
 
     // discard 数字模型上的订阅逻辑废弃
