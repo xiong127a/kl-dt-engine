@@ -1,12 +1,12 @@
 package com.zb.kl.rag;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-
 import java.util.*;
 
 /**
@@ -59,40 +59,53 @@ public class FunctionTreeTest {
                     }
 
                     /**
-                     * pathsJsonArray=[[[{"x":0.016666666666666666,"y":0.12407407407407407,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","type":"mouseEvent","timestamp":1748423795.3751278,"id":0,"tag":0}],[]],[[{"type":"software","timestamp":1748423798.8319223,"id":1,"hwnd":0.0,"softName":"AliMail.exe","position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703],"className":"Chrome_WidgetWin_1","winName":"阿里邮箱","tag":2}],[{"x":0.109375,"y":0.10277777777777777,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"写邮件","type":"mouseEvent","timestamp":1748423798.8319223,"id":2,"tag":2},{"x":0.1859375,"y":0.09351851851851851,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"events15.log-待补充-0","type":"mouseEvent","timestamp":1748423808.103801,"id":29,"tag":2},{"x":0.06302083333333333,"y":0.18425925925925926,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"主题输入框","type":"mouseEvent","timestamp":1748423809.3589463,"id":31,"tag":2},{"x":0.08645833333333333,"y":0.22777777777777777,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"添加附件","type":"mouseEvent","timestamp":1748423826.6554704,"id":64,"tag":2},{"x":0.049479166666666664,"y":0.38981481481481484,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"账号密码.txt","type":"mouseEvent","timestamp":1748423828.679623,"id":66,"tag":2},{"x":0.11510416666666666,"y":0.4074074074074074,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"账号密码.txt","type":"mouseEvent","timestamp":1748423830.0960317,"id":68,"tag":2},{"x":0.18697916666666667,"y":0.28703703703703703,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"events15.log-待补充-1","type":"mouseEvent","timestamp":1748423833.5201116,"id":70,"tag":2},{"x":0.1421875,"y":0.4444444444444444,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"内容输入框","type":"mouseEvent","timestamp":1748423835.0232904,"id":72,"tag":2},{"x":0.128125,"y":0.4361111111111111,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"发送","type":"mouseEvent","timestamp":1748423843.0877962,"id":95,"tag":2},{"x":0.03229166666666667,"y":0.9268518518518518,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"events15.log-待补充-2","type":"mouseEvent","timestamp":1748423844.6242921,"id":97,"tag":2}]]]
+                     * pathsJsonArray=[{"software":[{"hwnd":0.0,"softName":"Explorer.EXE","position":[0.0,0.0,1.0,1.0],"className":"Progman","winName":"Program Manager","type":"software","timestamp":1748482538.364413,"id":0,"tag":1}],"path":[{"type":"mouseEvent","timestamp":1748482540.2678738,"id":5,"x":0.025,"y":0.1259259259259259,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":1},{"type":"mouseEvent","timestamp":1748482589.9881423,"id":80,"x":0.022916666666666665,"y":0.21574074074074073,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"回收站","tag":78},{"type":"mouseEvent","timestamp":1748482595.0033252,"id":82,"x":0.16302083333333334,"y":0.6851851851851852,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"host.txt","tag":78},{"type":"mouseEvent","timestamp":1748482603.8602183,"id":85,"x":0.5463541666666667,"y":0.5685185185185185,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"是","tag":78},{"type":"mouseEvent","timestamp":1748482607.4602377,"id":87,"x":0.9875,"y":0.012962962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"关闭","tag":78},{"type":"mouseEvent","timestamp":1748482610.700112,"id":88,"x":0.025,"y":0.1287037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":78}]},{"software":[{"hwnd":0.0,"softName":"Explorer.EXE","position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703],"className":"CabinetWClass","winName":"回收站","type":"software","timestamp":1748482595.0033252,"id":81,"tag":78}],"path":[{"type":"mouseEvent","timestamp":1748482589.9881423,"id":80,"x":0.022916666666666665,"y":0.21574074074074073,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"回收站","tag":78},{"type":"mouseEvent","timestamp":1748482595.0033252,"id":82,"x":0.16302083333333334,"y":0.6851851851851852,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"host.txt","tag":78},{"type":"mouseEvent","timestamp":1748482603.8602183,"id":85,"x":0.5463541666666667,"y":0.5685185185185185,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"是","tag":78},{"type":"mouseEvent","timestamp":1748482607.4602377,"id":87,"x":0.9875,"y":0.012962962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"关闭","tag":78},{"type":"mouseEvent","timestamp":1748482610.700112,"id":88,"x":0.025,"y":0.1287037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":78}]},{"software":[{"hwnd":0.0,"softName":"Explorer.EXE","position":[0.37083333333333335,0.36018518518518516,0.6291666666666667,0.6018518518518519],"className":"#32770","winName":"删除文件","type":"software","timestamp":1748482603.8602183,"id":84,"tag":78}],"path":[{"type":"mouseEvent","timestamp":1748482589.9881423,"id":80,"x":0.022916666666666665,"y":0.21574074074074073,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"回收站","tag":78},{"type":"mouseEvent","timestamp":1748482595.0033252,"id":82,"x":0.16302083333333334,"y":0.6851851851851852,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"host.txt","tag":78},{"type":"mouseEvent","timestamp":1748482603.8602183,"id":85,"x":0.5463541666666667,"y":0.5685185185185185,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"是","tag":78},{"type":"mouseEvent","timestamp":1748482607.4602377,"id":87,"x":0.9875,"y":0.012962962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"关闭","tag":78},{"type":"mouseEvent","timestamp":1748482610.700112,"id":88,"x":0.025,"y":0.1287037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":78}]},{"software":[{"hwnd":0.0,"softName":"Explorer.EXE","position":[0.0,0.0,1.0,1.0],"className":"Progman","winName":"Program Manager","type":"software","timestamp":1748482538.364413,"id":0,"tag":1}],"path":[{"type":"mouseEvent","timestamp":1748482540.2678738,"id":5,"x":0.025,"y":0.1259259259259259,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":1},{"type":"mouseEvent","timestamp":1748482589.9881423,"id":80,"x":0.022916666666666665,"y":0.21574074074074073,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"回收站","tag":78},{"type":"mouseEvent","timestamp":1748482595.0033252,"id":82,"x":0.16302083333333334,"y":0.6851851851851852,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"host.txt","tag":78},{"type":"mouseEvent","timestamp":1748482603.8602183,"id":85,"x":0.5463541666666667,"y":0.5685185185185185,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"是","tag":78},{"type":"mouseEvent","timestamp":1748482607.4602377,"id":87,"x":0.9875,"y":0.012962962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"关闭","tag":78},{"type":"mouseEvent","timestamp":1748482610.700112,"id":88,"x":0.025,"y":0.1287037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":78}]},{"software":[{"hwnd":0.0,"softName":"AliMail.exe","position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703],"className":"Chrome_WidgetWin_1","winName":"阿里邮箱","type":"software","timestamp":1748482544.6276956,"id":6,"tag":7}],"path":[{"type":"mouseEvent","timestamp":1748482545.9321609,"id":9,"x":0.06510416666666667,"y":0.1037037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"写邮件","tag":7},{"type":"mouseEvent","timestamp":1748482548.2837207,"id":11,"x":0.09375,"y":0.1037037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"收件人输入框","tag":7},{"type":"mouseEvent","timestamp":1748482562.2280207,"id":40,"x":0.08854166666666667,"y":0.17592592592592593,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"主题输入框","tag":7},{"type":"mouseEvent","timestamp":1748482569.6918845,"id":59,"x":0.1109375,"y":0.35462962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"内容输入框","tag":7},{"type":"mouseEvent","timestamp":1748482619.4279163,"id":92,"x":0.215625,"y":0.18055555555555555,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"发送","tag":90}]},{"software":[{"hwnd":0.0,"softName":"Explorer.EXE","position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703],"className":"CabinetWClass","winName":"回收站","type":"software","timestamp":1748482595.0033252,"id":81,"tag":78}],"path":[{"type":"mouseEvent","timestamp":1748482589.9881423,"id":80,"x":0.022916666666666665,"y":0.21574074074074073,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"回收站","tag":78},{"type":"mouseEvent","timestamp":1748482595.0033252,"id":82,"x":0.16302083333333334,"y":0.6851851851851852,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"host.txt","tag":78},{"type":"mouseEvent","timestamp":1748482603.8602183,"id":85,"x":0.5463541666666667,"y":0.5685185185185185,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"是","tag":78},{"type":"mouseEvent","timestamp":1748482607.4602377,"id":87,"x":0.9875,"y":0.012962962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"关闭","tag":78},{"type":"mouseEvent","timestamp":1748482610.700112,"id":88,"x":0.025,"y":0.1287037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":78}]},{"software":[{"hwnd":0.0,"softName":"Explorer.EXE","position":[0.37083333333333335,0.36018518518518516,0.6291666666666667,0.6018518518518519],"className":"#32770","winName":"删除文件","type":"software","timestamp":1748482603.8602183,"id":84,"tag":78}],"path":[{"type":"mouseEvent","timestamp":1748482589.9881423,"id":80,"x":0.022916666666666665,"y":0.21574074074074073,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"回收站","tag":78},{"type":"mouseEvent","timestamp":1748482595.0033252,"id":82,"x":0.16302083333333334,"y":0.6851851851851852,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"host.txt","tag":78},{"type":"mouseEvent","timestamp":1748482603.8602183,"id":85,"x":0.5463541666666667,"y":0.5685185185185185,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"是","tag":78},{"type":"mouseEvent","timestamp":1748482607.4602377,"id":87,"x":0.9875,"y":0.012962962962962963,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"single","cont":"关闭","tag":78},{"type":"mouseEvent","timestamp":1748482610.700112,"id":88,"x":0.025,"y":0.1287037037037037,"scrollNum":0.0,"button":"Button.left","action":"released","clickType":"double","cont":"阿里邮箱","tag":78}]}]
                      */
                     JSONArray pathsJsonArray = data.getJSONArray("paths");
 
                     // 遍历 pathsJsonArray
                     for (int j = 0; j < pathsJsonArray.size(); j++) {
-                        JSONArray softwareJsonArray = pathsJsonArray.getJSONArray(j);
+                        JSONObject pathsElement = pathsJsonArray.getJSONObject(j);
 
-                        // 获取软件信息（根节点）
-                        JSONArray softwareNameJsonArray = softwareJsonArray.getJSONArray(0);
-                        JSONObject softwareNameJsonObject = softwareNameJsonArray.getJSONObject(0);
+                        JSONArray softwareJsonArray = pathsElement.getJSONArray("software");
+                        JSONObject softwareJsonObject = (JSONObject) softwareJsonArray.get(0);
 
                         //如果没有软件名的直接过滤掉
-                        if (!softwareNameJsonObject.containsKey("winName")){
+                        if (!softwareJsonObject.containsKey("winName")){
                             continue;
                         }
 
                         // 创建根节点
                         Map<String, Object> rootNode = new HashMap<>();
-                        rootNode.put("id", softwareNameJsonObject.getInteger("id"));
+                        rootNode.put("id", softwareJsonObject.getInteger("id"));
                         rootNode.put("pid", 0); // 根节点的父ID为0
-                        rootNode.put("label", softwareNameJsonObject.getString("winName"));
+                        rootNode.put("label", softwareJsonObject.getString("winName"));
+                        //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
+                        rootNode.put("position", softwareJsonObject.getString("position"));
                         rootNode.put("children", new ArrayList<>());
 
                         // 获取软件操作步骤（子节点）
-                        JSONArray softwareStepJsonArray = softwareJsonArray.getJSONArray(1);
+                        JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
                         // 创建子节点并添加到根节点的 children 列表中
                         List<Map<String, Object>> childrenList = new ArrayList<>();
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
                             Map<String, Object> childNode = new HashMap<>();
                             childNode.put("id", stepJsonObject.getInteger("id"));
-                            childNode.put("pid", softwareNameJsonObject.getInteger("id")); // 子节点的父ID为软件的ID
+                            childNode.put("pid", stepJsonObject.get("id")); // 子节点的父ID为软件的ID
                             childNode.put("label", stepJsonObject.getString("cont"));
+                            childNode.put("type", stepJsonObject.get("type"));
+                            childNode.put("x", stepJsonObject.get("x"));
+                            childNode.put("y", stepJsonObject.get("y"));
+                            childNode.put("scrollNum", stepJsonObject.get("scrollNum"));
+                            childNode.put("button", stepJsonObject.get("button"));
+                            childNode.put("action", stepJsonObject.get("action"));
+                            childNode.put("clickType", stepJsonObject.get("clickType"));
+                            //键盘输入内容,不是标记的参数
+                            if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))){
+                                childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
+                            }
+                            childNode.put("timestamp", stepJsonObject.get("timestamp"));
                             childrenList.add(childNode);
                         }
 
@@ -106,9 +119,12 @@ public class FunctionTreeTest {
             }
         } catch (Exception e) {
             System.err.println("Failed to parse JSON: " + e.getMessage());
-            e.printStackTrace();
         }
 
+        /**
+         * 前端要的结构如下
+         * [{"children":[{"button":"Button.left","x":0.0921875,"y":0.10185185185185185,"action":"released","pid":6,"id":6,"label":"写邮件","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420544.196681},{"button":"Button.left","x":0.0921875,"y":0.17962962962962965,"action":"released","pid":33,"id":33,"label":"收件人输入框","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420560.1814533},{"button":"Button.left","x":0.10104166666666667,"y":0.4111111111111111,"action":"released","pid":50,"id":50,"label":"内容输入框","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420569.6604572},{"button":"Button.left","x":0.10104166666666667,"y":0.4111111111111111,"action":"released","pid":59,"id":59,"label":"发送按钮","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420572.436713}],"pid":0,"id":1,"label":"阿里邮箱","position":"[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]"}]
+         */
         return result;
     }
 
