@@ -25,7 +25,7 @@ public class CacheOperationController {
     private ObjectMapper objectMapper;
 
     /*************************************** STRING  START***************************************************/
-    @Operation(summary = "添加String类型的缓存，value为String类型，value放到请求体中")
+    @Operation(summary = "添加String类型的缓存，value为String类型，value放到请求体中，可用于添加孪生体定义信息")
     @PostMapping(value = "/addKStrVStrCache")
     public Response<Void> addKStrVStrCache(@RequestParam("key") String key, @RequestBody String value) {
         igniteCacheAble.addValue(key, value);
