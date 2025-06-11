@@ -1,4 +1,4 @@
-# 演示环境
+# MagiaAgent演示环境
 spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
