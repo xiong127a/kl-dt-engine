@@ -1,0 +1,259 @@
+# 演示环境
+spring:
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      auto-commit: true
+      idle-timeout: 30000
+      pool-name: HikariCP
+      max-lifetime: 900000
+      connection-timeout: 10000
+      connection-test-query: SELECT 1
+      validation-timeout: 1000
+    dynamic: # 多数据源配置
+      primary: xxl
+      datasource:
+        # SQLite配置
+        xxl:
+          url: jdbc:sqlite:C:/MagicAgent/data/sqlite_job.db?journal_mode=WAL
+          driver-class-name: org.sqlite.JDBC
+          username:
+          password:
+        master:
+          url: jdbc:mysql://192.168.7.69:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: root
+          password: Jd2019@123
+        schedule:
+          url: jdbc:mysql://192.168.5.163:3306/kl_dt_scheduler?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          username: kunlun
+          password: Jd2019
+        igniteBuilder:
+          url: jdbc:ignite:thin://192.168.7.110/BUILDER
+          driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
+          username:
+          password:
+          #懒加载,ignite需要先启动
+          lazy: true
+
+  kafka:
+    bootstrap-servers: 192.168.7.71:9092
+    producer:
+      retries: 3
+      acks: 1
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      enable-auto-commit: true
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-commit-interval: 2000
+      auto-offset-reset: latest
+      group-id: base-group
+      max-poll-records: 500
+    listener:
+      type: batch
+
+  redis:
+    cluster:
+      nodes: 192.168.7.68:6379,192.168.7.68:6380,192.168.7.68:6381
+    jedis:
+      pool:
+        enabled: true
+        max-active: 100
+        max-idle: 20
+        min-idle: 5
+    lettuce:
+      pool:
+        max-active: 300
+        max-wait: -1ms
+        max-idle: 10
+        min-idle: 5
+    password: zb@123
+    timeout: 3000
+
+  mvc:
+    servlet:
+      load-on-startup: 0
+    static-path-pattern: /static/**
+  web:
+    resources:
+      static-locations:
+        - classpath:/META-INF/resources/  # 确保 Swagger 资源路径被包含
+        - classpath:/resources/
+        - classpath:/static/
+
+  ### freemarker
+  freemarker:
+    templateLoaderPath: classpath:/templates/
+    suffix: .ftl
+    charset: UTF-8
+    request-context-attribute: request
+    settings:
+      number_format: 0.##########
+      new_builtin_class_resolver: safer
+
+  ### xxl-job, email
+    ### xxl-job, email
+  mail:
+    host: smtp.qq.com
+    port: 25
+    username: xxx@qq.com
+    from: xxx@qq.com
+    password: xxx
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+
+  sqlite:
+    filePath: C:\MagicAgent\data
+    dbName: sqlite_job.db
+
+### xxl-job, access token
+xxl:
+  job:
+    accessToken: default_token
+    ### xxl-job, access token
+    timeout: 600
+    ### xxl-job, i18n (default is zh_CN, and you can choose "zh_CN", "zh_TC" and "en")
+    i18n: zh_CN
+    ## xxl-job, triggerpool max size
+    triggerpool:
+      fast:
+        max: 200
+      slow:
+        max: 100
+    ### xxl-job, log retention days
+    logretentiondays: 30
+    admin:
+      addresses: http://127.0.0.1:${server.port}${server.servlet.context-path}
+      accessToken: default_token
+      timeout: 600
+    executor:
+      appname: executor-local
+      address:
+      ip:
+      port: 9999
+      logpath: C:/MagicAgent/data/applogs/xxl-job/jobhandler
+      logretentiondays: 30
+  scheduled:
+    used:
+      group: 2
+      account: admin
+      executorHandler: agentJobHandler
+
+### actuator
+management:
+  server:
+    base-path: /actuator
+  health:
+    mail:
+      enabled: false
+
+logging:
+  config: classpath:logback-spring.xml
+
+#swagger 开关（生产系统请关闭）
+swagger-show: true
+
+minio:
+  endpoint: http://192.168.7.78:9000
+  endpointNginx: http://192.168.7.78:9000
+  accessKey: OPS
+  secretKey: OPS@1234
+  secure: false
+  bucketName: digital-twin-icon
+  objectStorageBucketName: digital-twin-icon
+  backupBucketName: digital-twin-backup
+
+download_url: http://192.168.7.110:9999/kl-dt-models/ability/imageUrl/
+
+# 数字线程相关
+digitaltwin:
+  # 网关地址
+  gatewayUrl: http://192.168.7.110:8081/kl-dt-gateway
+
+# zk注册中心
+zookeeper:
+  curator:
+    ip: demo-zk1:2181,demo-zk2:2181,demo-zk3:2181
+    sessionTimeOut: 50000
+    sleepMsBetweenRetry: 1000
+    maxRetries: 3
+    namespace: kl-dt-engine-local
+    connectionTimeoutMs: 50000
+
+# ignite配置
+ignite:
+  # 持久化数据存放目录
+  workDirectory: C:/MagicAgent/server/igniteWorkDirDemo
+  zkDiscoverySpi:
+    # zookeeper集群地址
+    zkConnectionString: demo-zk1:2181,demo-zk2:2181,demo-zk3:2181
+    # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
+    zkNamespace: /ignite-local
+    # session超时时间,ms
+    sessionTimeout: 30000
+    # 加入超时时间,ms
+    joinTimeout: 10000
+  tcpCommunicationSpi:
+    #NIO连接数,不设置时默认为CPU核数
+    selectorsCount: 8
+  # 数据区域
+  dataRegion:
+    # 数据区域名称
+    name: engine
+    # 初始内存大小,单位byte,1G=1024*1024*1024
+    initialSize: 107374182
+    # 最大内存大小,单位byte,2G=2*1024*1024*1024
+    maxSize: 214748364
+    # 设置是否持久化到磁盘
+    persistenceEnabled: true
+  edge:
+    # 边缘端模式
+    executeModel: edge
+    workDirectory:  C:/MagicAgent/server/ignite/edge-engine-demo
+    zkDiscoverySpi:
+      zkNamespace: /ignite
+
+
+persistence:
+  openTSDB:
+    url:
+      put: http://192.168.7.110:4242/api/put
+      query: http://192.168.7.110:4242/api/query
+# Nebula Graph图数据库
+nebula:
+  userName: root
+  password: nebula
+  hostAddresses: 192.168.7.110:9669,192.168.7.111:9669,192.168.7.112:9669
+  minConnsSize: 5
+  maxConnSize: 10
+  timeout: 300000
+  idleTime: 180000
+  # 能力中心code，固定的一个
+  abilityCenterCode: kl_ability_center_local
+  abilityCenterName: 能力中心_默认
+
+zb:
+  datasource:
+    multi: igniteBuilder
+    logSql: true
+    igniteBuilder:
+      primary: true
+      driverClassName: org.apache.ignite.IgniteJdbcThinDriver
+      url: jdbc:ignite:thin://192.168.7.110,192.168.7.111,192.168.7.112/BUILDER
+      username:
+      password:
+
+job-admin:
+  enable: true
