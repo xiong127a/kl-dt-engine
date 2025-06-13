@@ -1,5 +1,6 @@
 package com.zb.kl.rag;
 
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
@@ -7,8 +8,6 @@ import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 
@@ -225,7 +224,7 @@ public class FunctionTreeTest {
 
                         // 每组元素的根节点
                         Map<String, Object> rootNode = new HashMap<>();
-                        rootNode.put("id", softwareJsonObject.getInteger("id"));
+                        rootNode.put("id", IdUtil.fastSimpleUUID());
                         rootNode.put("pid", -1); // 根节点的父ID为0
                         rootNode.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
@@ -241,8 +240,7 @@ public class FunctionTreeTest {
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
                             Map<String, Object> childNode = new HashMap<>();
-                            childNode.put("id", stepJsonObject.getInteger("id"));
-                            childNode.put("pid", stepJsonObject.get("id")); // 子节点的父ID为软件的ID
+                            childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
                             childNode.put("type", stepJsonObject.get("type"));
                             childNode.put("x", stepJsonObject.get("x"));
@@ -262,6 +260,7 @@ public class FunctionTreeTest {
                                 if (!previousChildNode.containsKey("children")) {
                                     previousChildNode.put("children", new ArrayList<>());
                                 }
+                                childNode.put("pid", previousChildNode.get("id"));//父节点id
                                 ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
                             } else {
                                 rootNode.put("children", new ArrayList<>());
