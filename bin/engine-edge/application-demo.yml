@@ -1,4 +1,4 @@
-# 边缘端启动配置
+# MagiaAgent演示环境
 spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
@@ -22,17 +22,17 @@ spring:
           username:
           password:
         master:
-          url: jdbc:mysql://192.168.5.163:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
+          url: jdbc:mysql://192.168.7.69:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
-          username: kunlun
-          password: Jd2019
+          username: root
+          password: Jd2019@123
         schedule:
           url: jdbc:mysql://192.168.5.163:3306/kl_dt_scheduler?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
           driver-class-name: com.mysql.cj.jdbc.Driver
           username: kunlun
           password: Jd2019
         igniteBuilder:
-          url: jdbc:ignite:thin://192.168.6.104/BUILDER
+          url: jdbc:ignite:thin://192.168.7.110/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
@@ -40,7 +40,7 @@ spring:
           lazy: true
 
   kafka:
-    bootstrap-servers: 192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092
+    bootstrap-servers: 192.168.7.71:9092
     producer:
       retries: 3
       acks: 1
@@ -56,6 +56,24 @@ spring:
       max-poll-records: 500
     listener:
       type: batch
+
+  redis:
+    cluster:
+      nodes: 192.168.7.68:6379,192.168.7.68:6380,192.168.7.68:6381
+    jedis:
+      pool:
+        enabled: true
+        max-active: 100
+        max-idle: 20
+        min-idle: 5
+    lettuce:
+      pool:
+        max-active: 300
+        max-wait: -1ms
+        max-idle: 10
+        min-idle: 5
+    password: zb@123
+    timeout: 3000
 
   mvc:
     servlet:
@@ -79,6 +97,7 @@ spring:
       new_builtin_class_resolver: safer
 
   ### xxl-job, email
+    ### xxl-job, email
   mail:
     host: smtp.qq.com
     port: 25
@@ -99,20 +118,12 @@ spring:
     filePath: C:\MagicAgent\data
     dbName: sqlite_job.db
 
-springdoc:
-  api-docs:
-    enabled: true # 开启OpenApi接口
-    path: /v3/api-docs  # 自定义路径，默认为 "/v3/api-docs"
-  swagger-ui:
-    enabled: true # 开启swagger界面，依赖OpenApi，需要OpenApi同时开启
-    path: /swagger-ui.html # 自定义路径，默认为"/swagger-ui/index.html"
-
 ### xxl-job, access token
 xxl:
   job:
     accessToken: default_token
     ### xxl-job, access token
-    timeout: 3
+    timeout: 600
     ### xxl-job, i18n (default is zh_CN, and you can choose "zh_CN", "zh_TC" and "en")
     i18n: zh_CN
     ## xxl-job, triggerpool max size
@@ -126,7 +137,7 @@ xxl:
     admin:
       addresses: http://127.0.0.1:${server.port}${server.servlet.context-path}
       accessToken: default_token
-      timeout: 3
+      timeout: 600
     executor:
       appname: executor-local
       address:
@@ -136,7 +147,7 @@ xxl:
       logretentiondays: 30
   scheduled:
     used:
-      group: 5
+      group: 2
       account: admin
       executorHandler: agentJobHandler
 
@@ -155,26 +166,26 @@ logging:
 swagger-show: true
 
 minio:
-  endpoint: http://192.168.5.224 # http://192.168.1.44
-  endpointNginx: http://192.168.5.224 # http://192.168.1.44
-  accessKey: root
-  secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
+  endpoint: http://192.168.7.78:9000
+  endpointNginx: http://192.168.7.78:9000
+  accessKey: OPS
+  secretKey: OPS@1234
   secure: false
   bucketName: digital-twin-icon
   objectStorageBucketName: digital-twin-icon
   backupBucketName: digital-twin-backup
 
-download_url: http://192.168.6.86:9999/kl-dt-models/ability/imageUrl/
+download_url: http://192.168.7.110:9999/kl-dt-models/ability/imageUrl/
 
 # 数字线程相关
 digitaltwin:
   # 网关地址
-  gatewayUrl: http://192.168.6.104:8081/kl-dt-gateway
+  gatewayUrl: http://192.168.7.110:8081/kl-dt-gateway
 
 # zk注册中心
 zookeeper:
   curator:
-    ip: 192.168.6.104:2181,192.168.6.87:2181,192.168.6.86:2181
+    ip: demo-zk1:2181,demo-zk2:2181,demo-zk3:2181
     sessionTimeOut: 50000
     sleepMsBetweenRetry: 1000
     maxRetries: 3
@@ -184,10 +195,10 @@ zookeeper:
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: C:/MagicAgent/server/igniteWorkDir
+  workDirectory: C:/MagicAgent/server/igniteWorkDirDemo
   zkDiscoverySpi:
     # zookeeper集群地址
-    zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
+    zkConnectionString: demo-zk1:2181,demo-zk2:2181,demo-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite-local
     # session超时时间,ms
@@ -210,7 +221,7 @@ ignite:
   edge:
     # 边缘端模式
     executeModel: edge
-    workDirectory:  C:/MagicAgent/server/ignite/edge-engine
+    workDirectory:  C:/MagicAgent/server/ignite/edge-engine-demo
     zkDiscoverySpi:
       zkNamespace: /ignite
 
@@ -218,13 +229,13 @@ ignite:
 persistence:
   openTSDB:
     url:
-      put: http://192.168.6.86:4242/api/put
-      query: http://192.168.6.86:4242/api/query
+      put: http://192.168.7.110:4242/api/put
+      query: http://192.168.7.110:4242/api/query
 # Nebula Graph图数据库
 nebula:
   userName: root
   password: nebula
-  hostAddresses: 192.168.1.88:9669,192.168.1.89:9669,192.168.1.90:9669
+  hostAddresses: 192.168.7.110:9669,192.168.7.111:9669,192.168.7.112:9669
   minConnsSize: 5
   maxConnSize: 10
   timeout: 300000
@@ -240,10 +251,9 @@ zb:
     igniteBuilder:
       primary: true
       driverClassName: org.apache.ignite.IgniteJdbcThinDriver
-      url: jdbc:ignite:thin://192.168.6.104,192.168.6.87,192.168.6.86/BUILDER
+      url: jdbc:ignite:thin://192.168.7.110,192.168.7.111,192.168.7.112/BUILDER
       username:
       password:
 
-# 启用xxljob
 job-admin:
   enable: true

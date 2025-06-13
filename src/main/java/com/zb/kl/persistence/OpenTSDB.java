@@ -549,7 +549,6 @@ public class OpenTSDB implements TSDBPersistence {
         private Tags tags;
     }
 
-
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
@@ -564,6 +563,17 @@ public class OpenTSDB implements TSDBPersistence {
         private boolean showTSUIDs;
 
         private List<QueryCondition> queries;
+    }
+
+
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    @Data
+    static class QueryLastBody {
+        //private boolean showTSUIDs;
+        private List<QueryCondition> queries;
+        private boolean resolveNames; // 新增字段，用于解析名称
     }
 
     @NoArgsConstructor
@@ -834,6 +844,7 @@ public class OpenTSDB implements TSDBPersistence {
     public FunctionTreeDto getFunctionTree(String entityCode) {
         String metric = String.format("functionTree#%s", entityCode);
 
+        //查询所有时间段内的数据
         List<QueryCondition> conditions = Lists.newArrayList();
         QueryCondition queryCondition = QueryCondition.builder()
                 .metric(metric)
@@ -842,8 +853,8 @@ public class OpenTSDB implements TSDBPersistence {
 
         // 获取当前时间的秒
         long end = System.currentTimeMillis() / 1000L;
-        // 计算三天前的时间的秒
-        long start = end - 3 * 24 * 60 * 60;
+        // 开始时间设置为2025-01-01 00:00:00
+        long start = 1735675200L;
         QueryBody queryBody = QueryBody.builder()
                 .start(start)
                 .end(end)
@@ -851,7 +862,7 @@ public class OpenTSDB implements TSDBPersistence {
                 .msResolution(false)
                 .queries(conditions).build();
 
-        //发送请求
+        // 发送请求
         String responseStr = "";
         try {
             String requestBodyStr = objectMapper.writeValueAsString(queryBody);
@@ -862,17 +873,38 @@ public class OpenTSDB implements TSDBPersistence {
             log.error("从opentsdb中获取数据失败", e);
         }
 
-        //处理请求结果
-        FunctionTreeDto functionTreeDto = new FunctionTreeDto();
+        // 处理请求结果
+        List<Map<String, Object>> responseList = new ArrayList<>();
         if (StrUtil.isNotBlank(responseStr)) {
             try {
-                functionTreeDto = objectMapper.readValue(responseStr, new TypeReference<>() {
+                responseList = objectMapper.readValue(responseStr, new TypeReference<>() {
                 });
             } catch (JsonProcessingException e) {
                 throw new RuntimeException(e);
             }
         }
-        return functionTreeDto;
+
+        if (CollUtil.isNotEmpty(responseList)) {
+            // 取排序后列表的第一条数据，即时间戳最大的数据
+            Map<String, Object> latestData = responseList.get(0);
+            Map<String, Object> dps = (Map<String, Object>) latestData.get("dps");
+
+            // 修改：对 dps 按时间戳倒序排序，取第一条数据
+            String latestTimestamp = dps.entrySet().stream()
+                    .max(Map.Entry.comparingByKey())
+                    .map(Map.Entry::getKey)
+                    .orElse(null);
+
+            if (latestTimestamp != null) {
+                Object latestValue = dps.get(latestTimestamp);
+
+                FunctionTreeDto functionTreeDto = JSON.parseObject(latestValue.toString(), FunctionTreeDto.class);
+
+                return functionTreeDto;
+            }
+        }
+
+        return null;
     }
 
 }
