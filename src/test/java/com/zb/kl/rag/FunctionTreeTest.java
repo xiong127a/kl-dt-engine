@@ -8,6 +8,7 @@ import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 
@@ -190,13 +191,18 @@ public class FunctionTreeTest {
             JSONObject responseObj = JSON.parseObject(responseStr);
             if (responseObj != null && responseObj.containsKey("data")) {
                 JSONArray dataArray = responseObj.getJSONArray("data");
+                //需要入库的节点
+                List<FunctionTree> functionTreeList = new ArrayList<>();
 
                 // 构建树结构
                 Map<String, Object> tree = new HashMap<>();
-                tree.put("id", -1);
+                tree.put("pid", -1);
+                tree.put("id", 0);
                 tree.put("label", "根节点");
                 List<Map<String, Object>> treeList = new ArrayList<>();
                 tree.put("children", treeList);
+                //功能树表要存的数据
+                this.buildFunctionTree(functionTreeList, tree);
 
 
                 for (int i = 0; i < dataArray.size(); i++) {
@@ -225,13 +231,16 @@ public class FunctionTreeTest {
                         // 每组元素的根节点
                         Map<String, Object> rootNode = new HashMap<>();
                         rootNode.put("id", IdUtil.fastSimpleUUID());
-                        rootNode.put("pid", -1); // 根节点的父ID为0
+                        rootNode.put("pid", 0); // 根节点的父ID为0
                         rootNode.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
-                        rootNode.put("position", softwareJsonObject.getString("position"));
-                        rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
+                        //rootNode.put("position", softwareJsonObject.getString("position"));
+                        //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
                         rootNode.put("softName", softwareJsonObject.getString("softName"));
-                        rootNode.put("timestamp", softwareJsonObject.getString("timestamp"));
+                        //rootNode.put("timestamp", softwareJsonObject.getString("timestamp"));
+
+                        //功能树表要存的数据
+                        this.buildFunctionTree(functionTreeList, rootNode);
 
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
@@ -242,10 +251,10 @@ public class FunctionTreeTest {
                             Map<String, Object> childNode = new HashMap<>();
                             childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
-                            childNode.put("type", stepJsonObject.get("type"));
-                            childNode.put("x", stepJsonObject.get("x"));
+                            childNode.put("type", stepJsonObject.get("type"));//mouseEvent、keyEvent
+                            /*childNode.put("x", stepJsonObject.get("x"));
                             childNode.put("y", stepJsonObject.get("y"));
-                            childNode.put("scrollNum", stepJsonObject.get("scrollNum"));
+                            childNode.put("scrollNum", stepJsonObject.get("scrollNum"));*/
                             childNode.put("button", stepJsonObject.get("button"));
                             childNode.put("action", stepJsonObject.get("action"));
                             childNode.put("clickType", stepJsonObject.get("clickType"));
@@ -253,7 +262,7 @@ public class FunctionTreeTest {
                             if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))) {
                                 childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
                             }
-                            childNode.put("timestamp", stepJsonObject.get("timestamp"));
+                            //childNode.put("timestamp", stepJsonObject.get("timestamp"));
 
                             // 将当前节点添加到上一个节点的 children 中
                             if (previousChildNode != null) {
@@ -262,7 +271,10 @@ public class FunctionTreeTest {
                                 }
                                 childNode.put("pid", previousChildNode.get("id"));//父节点id
                                 ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
+                                //功能树表要存的数据
+                                this.buildFunctionTree(functionTreeList, childNode);
                             } else {
+                                //第一次添加时，将根节点的 children 列表设为空列表
                                 rootNode.put("children", new ArrayList<>());
                                 ((List<Map<String, Object>>) rootNode.get("children")).add(childNode);
                             }
@@ -280,12 +292,37 @@ public class FunctionTreeTest {
                  * {"children":[{"hwnd":"0.0","softName":"chrome.exe","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","x":0.7427083333333333,"y":0.33240740740740743,"action":"released","pid":76,"id":76,"label":"导出数据","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722408.0040095}],"x":0.75,"y":0.287962962962963,"action":"released","pid":74,"id":74,"label":"导出","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722406.6676462}],"x":0.296875,"y":0.23055555555555557,"action":"released","pid":72,"id":72,"label":"任务","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722402.4376647}],"x":0.396875,"y":0.17685185185185184,"action":"released","pid":70,"id":70,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722399.1125412}],"x":0.17447916666666666,"y":0.37777777777777777,"action":"released","pid":33,"id":33,"label":"MagicAgentV1.0.8","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722366.4338155}],"x":0.39791666666666664,"y":0.17685185185185184,"action":"released","pid":29,"id":29,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722361.867691}],"x":0.509375,"y":0.6388888888888888,"action":"released","pid":27,"id":27,"label":"登录","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722358.9694872}],"pid":-1,"id":0,"label":"用户登录 - 方舟 - Google Chrome","position":"[-0.0046875,-0.008333333333333333,1.0046875,0.9527777777777777]","timestamp":"1749722344.3990734"}],"id":-1,"label":"根节点"}
                  */
                 String functionTree = JSON.toJSONString(tree);
-                log.info("functionTree:{}", JSON.toJSON(functionTree));
+
+                log.info("===========================functionTreeList={}", JSON.toJSON(functionTreeList));
+                log.info("==========================tree={}", JSON.toJSON(functionTree));
 
             }
         } catch (Exception e) {
         }
 
+    }
+
+    /**
+     * 功能树表要插入的数据
+     * @param functionTreeList
+     * @param tree
+     * @return
+     */
+    private void buildFunctionTree(List<FunctionTree> functionTreeList, Map<String, Object> tree) {
+        FunctionTree functionTree = FunctionTree.builder()
+                .Attr_pid(String.valueOf(tree.get("pid")))
+                .Attr_functionId(String.valueOf(tree.get("id")))
+                .Attr_name(String.valueOf(tree.get("label")))
+                .Attr_functionType("0")//类型:0-点击文字;1-点击图片,目前只有文字
+                //.Attr_functionalPath("")
+                .Attr_description("0")
+                //.Attr_icon("")
+                //.Attr_picture("")
+                //.Attr_content("")
+                .createTime(new Date())
+                .updateTime(new Date())
+                .build();
+        functionTreeList.add(functionTree);
     }
 
 }
