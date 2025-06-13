@@ -2,6 +2,7 @@ package com.zb.kl.webservice.service.impl;
 
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
@@ -487,6 +488,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     try {
                         String data = item.toString();
                         data += "\n";
+                        log.info("此处被执行过+++++++++++++++++++++++++,订阅消息！！！，消息内容为:{}", JSONObject.toJSONString(data));
 //                        System.out.println(data);
                         response.getWriter().write(data);
                         response.getWriter().flush();
