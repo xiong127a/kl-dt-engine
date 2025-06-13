@@ -151,8 +151,7 @@ public class TwinEntityMixServiceImpl implements TwinEntityMixService {
 
             DataSet addEntityDataSet = digitalTwinEntityService.addOrganizationEntity(baseInfo.getEntityName(), baseInfo.getEntityCode(),
                     baseInfo.getTwinCode(), baseInfo.getTwinName(), baseInfo.getOrganizationId(), baseInfo.getDescription(),
-                    baseInfo.getAbilityCode(), baseInfo.getEntityType(), baseInfo.getRelationCode(), baseInfo.getRelationName(),
-                    baseInfo.getPrimaryEntityCode(), baseInfo.getSecondaryEntityCode());
+                    baseInfo.getAbilityCode(), baseInfo.getEntityType(), baseInfo.getPrimaryEntityCode(), baseInfo.getSecondaryEntityCode(), null, null);
 
             KVCollection firstRow = addEntityDataSet.getFirstRow();
             String entityId = firstRow.getStringValue("message");
