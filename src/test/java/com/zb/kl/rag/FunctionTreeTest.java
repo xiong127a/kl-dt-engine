@@ -1,5 +1,6 @@
 package com.zb.kl.rag;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
@@ -8,7 +9,12 @@ import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.google.common.collect.Maps;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.FunctionTree;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Test;
 
@@ -156,6 +162,11 @@ public class FunctionTreeTest {
     @Test
     public void test2() throws IOException {
         try {
+
+            // TODO 测试实体code
+            String entityCode = "ENTITY_MAGIC_1927180123242049536";
+
+
             /**
              * 调用算法(覃祥坤)接口生成功能树
              */
@@ -293,6 +304,9 @@ public class FunctionTreeTest {
                  */
                 String functionTree = JSON.toJSONString(tree);
 
+                //入数据表
+                this.insertFunctionTree(entityCode, functionTreeList);
+
                 log.info("===========================functionTreeList={}", JSON.toJSON(functionTreeList));
                 log.info("==========================tree={}", JSON.toJSON(functionTree));
 
@@ -319,10 +333,39 @@ public class FunctionTreeTest {
                 //.Attr_icon("")
                 //.Attr_picture("")
                 //.Attr_content("")
-                .createTime(new Date())
-                .updateTime(new Date())
                 .build();
         functionTreeList.add(functionTree);
+    }
+
+
+    private void insertFunctionTree(String entityCode, List<FunctionTree> functionTreeList) {
+        try {
+            Map<String, Object> requestMap = Maps.newHashMap();
+            requestMap.put("propCode", "PROP_functionTree");
+            requestMap.put("dataJson", JSON.toJSON(functionTreeList));
+
+            /**
+             * 保存数据表
+             * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/addDataTable
+             */
+            // TODO
+            String gatewayUrl = "http://192.168.6.86:8000/kl-dt-gateway";
+            String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/addDataTable",
+                    //SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                    gatewayUrl,
+                    "17060192942944",
+                    entityCode);
+
+            String responseStr = HttpUtilities.postWithTrace(url, JSON.toJSONString(requestMap));
+            Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+
+            if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
+                log.error("addDataTable error [ResponseStr={}].", responseStr);
+            }
+        } catch (Exception e) {
+            log.error("addDataTable error [e={}].", e);
+        }
+
     }
 
 }
