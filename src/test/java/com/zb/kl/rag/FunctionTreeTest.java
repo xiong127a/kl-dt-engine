@@ -170,7 +170,12 @@ public class FunctionTreeTest {
             /**
              * 调用算法(覃祥坤)接口生成功能树
              */
-            String logPath = "http://192.168.5.224/digital-twin-multimedia/EF365AFEF0024AD697DB920B91FBBD8B.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=root%2F20250613%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250613T014454Z&X-Amz-Expires=302400&X-Amz-SignedHeaders=host&X-Amz-Signature=8fb8d39bc096bc0c27309a37db2e5fcd213a9f0d923345565cc2474de1b829b1";
+            //String logPath = "http://192.168.5.224/digital-twin-multimedia/EF365AFEF0024AD697DB920B91FBBD8B.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=root%2F20250613%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250613T014454Z&X-Amz-Expires=302400&X-Amz-SignedHeaders=host&X-Amz-Signature=8fb8d39bc096bc0c27309a37db2e5fcd213a9f0d923345565cc2474de1b829b1";
+            //event16.log
+            String logPath = "http://192.168.5.224/digital-twin-multimedia/251BFA99526A4417B636F15FCA2EC950.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=root%2F20250613%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250613T034347Z&X-Amz-Expires=302400&X-Amz-SignedHeaders=host&X-Amz-Signature=b70fa2d556a2aed3a5dcb42774ca4734abea8605cc9bc3a456234e46d599d0dc";
+
+
+
             String url = null;
             String requestBody = null;
             HttpResponse response = null;
