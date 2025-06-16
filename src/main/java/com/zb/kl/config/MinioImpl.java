@@ -205,7 +205,7 @@ public class MinioImpl implements MinioAble {
      * @return
      * @throws Exception
      */
-    public MinIoUploadResDTO upload(InputStream inputStream, String bucketName, String directory, String contentType, String originalFileName) throws Exception {
+    public MinIoUploadResDTO uploadInputStream(InputStream inputStream, String bucketName, String directory, String contentType, String originalFileName) throws Exception {
         this.makeBucket(bucketName);
         directory = Optional.ofNullable(directory).orElse("");
         String minFileName = directory + minFileName(Objects.requireNonNull(originalFileName));

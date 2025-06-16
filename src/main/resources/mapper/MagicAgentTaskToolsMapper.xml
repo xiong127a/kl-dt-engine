@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zb.kl.kldtskeleton.mapper.MagicAgentTaskToolsMapper">
+
+    <select id="selectByToolCodesAndUserId" resultType="com.zb.kl.kldtcommons.entity.MagicAgentTaskTools">
+        SELECT * FROM BUILDER.MAGIC_AGENT_USER_TOOLS WHERE TOOL_CODE IN
+        <foreach item='toolCode' index='index' collection='toolCodes' open='(' separator=',' close=')'>
+            #{toolCode}
+        </foreach>
+        AND USER_ID = #{userId}
+    </select>
+
+    <!-- 根据实体编码和用户ID查询工具列表 -->
+    <select id="selectByEntityCodeAndUserId" resultType="com.zb.kl.kldtcommons.entity.MagicAgentTaskTools">
+        SELECT * FROM BUILDER.MAGIC_AGENT_TASK_TOOLS
+        WHERE ENTITY_CODE = #{entityCode}
+        <if test="userId != null">
+        AND USER_ID = #{userId}
+        </if>
+    </select>
+
+    <update id="updateByToolCode">
+        UPDATE BUILDER.MAGIC_AGENT_TASK_TOOLS
+        <set>
+            <if test="toolState != null">
+                TOOL_STATE = #{toolState},
+            </if>
+            <if test="toolName != null">
+                TOOL_NAME = #{toolName},
+            </if>
+            <if test="toolDesc != null">
+                TOOL_DESC = #{toolDesc},
+            </if>
+            UPDATE_TIME = SYSDATE
+        </set>
+        WHERE TOOL_CODE = #{toolCode}
+    </update>
+
+    <delete id="deleteByToolCodes">
+        DELETE FROM BUILDER.MAGIC_AGENT_TASK_TOOLS WHERE TOOL_CODE IN
+        <foreach item='toolCode' index='index' collection='toolCodes' open='(' separator=',' close=')'>
+            #{toolCode}
+        </foreach>
+    </delete>
+
+</mapper>
