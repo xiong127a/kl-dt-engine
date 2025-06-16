@@ -123,8 +123,17 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(twinEntityQuery.getAbilityCode(), 1, null);
                 // 获取organizationId节点下所有子节点
                 Set<String> idSet = new HashSet<>();
-                buildChileTreeByRelation(twinEntityQuery.getOrganizationId(), list, idSet);
-                idSet.add(twinEntityQuery.getOrganizationId());
+                String organizationId = twinEntityQuery.getOrganizationId();
+                if (!organizationId.contains(",")){
+                    buildChileTreeByRelation(twinEntityQuery.getOrganizationId(), list, idSet);
+                    idSet.add(organizationId);
+                }else {
+                    Arrays.stream(organizationId.split(",")).forEach(id -> {
+                        buildChileTreeByRelation(id, list, idSet);
+                        idSet.add(id);
+                    });
+                }
+
                 twinEntity.setOrgIds(new ArrayList<>(idSet));
             }
             relationEntityList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
