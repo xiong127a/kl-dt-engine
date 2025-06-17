@@ -2,6 +2,7 @@ package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
@@ -10,15 +11,16 @@ import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentTaskToolsMapper;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
+import com.zb.kl.kldtskeleton.utils.PageUtils;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -106,8 +108,17 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     @Override
-    public PageInfo<MagicAgentTaskTools> findToolsPageByEntiyCodeAndUserId(String entityCode, String userId, Long pageNo, Long pageSize) {
-        return null;
+    public PageInfo<MagicAgentTaskTools> findTasksPageByEntiyCodeAndUserId(String entityCode, String userId, Long pageNo, Long pageSize) {
+        LambdaQueryWrapper<MagicAgentTaskTools> wrapper = new LambdaQueryWrapper<>();
+        // 通过toolCodes、userId查询
+        wrapper.eq(MagicAgentTaskTools::getEntityCode, entityCode)
+                .eq(MagicAgentTaskTools::getUserId, userId);
+
+        Page<MagicAgentTaskTools> pageResult = this.page(new Page<>(pageNo, pageSize), wrapper);
+
+        List<MagicAgentTaskTools> voList = pageResult.getRecords();
+
+        return PageUtils.getPageList(voList, pageNo, pageSize);
     }
 
     @Override
