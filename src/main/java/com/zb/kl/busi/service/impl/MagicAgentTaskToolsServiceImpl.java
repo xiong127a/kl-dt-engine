@@ -131,4 +131,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         return APIResponse.success("删除成功！");
     }
 
+    /**
+     * @param magicAgentTaskTools
+     * @return
+     */
+    @Override
+    public Boolean updateTaskStatus(MagicAgentTaskTools magicAgentTaskTools) {
+        return MagicAgentTaskToolsMapper.updateById(magicAgentTaskTools) > 0;
+    }
+
 }
