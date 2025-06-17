@@ -46,10 +46,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     public APIResponse saveTask(MagicAgentTaskTools magicAgentTaskTools) {
         String minFileUrl = "";
         try {
-            magicAgentTaskTools.setId(UUID.randomUUID().toString());
-            magicAgentTaskTools.setCreateTime(new Date());
-            magicAgentTaskTools.setToolState("1");//新建时为启用
-            magicAgentTaskTools.setTaskState("1");//任务状态:1-分解中;2-已完成;3-失败
             /**
              * 自定义工具的code为空时，自动生成
              * 对于山哥智能体是没有code的，自己生成一个
@@ -78,7 +74,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (!file.exists()) {
                 return APIResponse.failure(-1, "日志文件不存在！");
             }
-            //文件名：events16.lo
+            //文件名：events16.log
             String fileName = file.getName();
 
             try (InputStream inputStream = new FileInputStream(file)) {
