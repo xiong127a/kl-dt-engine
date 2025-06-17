@@ -36,10 +36,10 @@
         WHERE TOOL_CODE = #{toolCode}
     </update>
 
-    <delete id="deleteByToolCodes">
-        DELETE FROM BUILDER.MAGIC_AGENT_TASK_TOOLS WHERE TOOL_CODE IN
-        <foreach item='toolCode' index='index' collection='toolCodes' open='(' separator=',' close=')'>
-            #{toolCode}
+    <delete id="deleteByIds">
+        DELETE FROM BUILDER.MAGIC_AGENT_TASK_TOOLS WHERE ID IN
+        <foreach item='id' index='index' collection='idList' open='(' separator=',' close=')'>
+            #{id}
         </foreach>
     </delete>
 

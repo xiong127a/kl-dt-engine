@@ -31,7 +31,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
     private final MagicAgentTaskToolsMapper MagicAgentTaskToolsMapper;
     @Resource
-    //private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
     MinioAble minioComponent;
     @Value("${minio.bucketName}")
     private String bucketName;
@@ -121,9 +120,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         return PageUtils.getPageList(voList, pageNo, pageSize);
     }
 
+    /**
+     * @param entityCode
+     * @param idList
+     * @return
+     */
     @Override
-    public APIResponse deleteMagicAgentTaskToolsByToolCodes(List<String> toolCodes) {
-        MagicAgentTaskToolsMapper.deleteByToolCodes(toolCodes);
+    public APIResponse<String> deleteTaskByIds(String entityCode, List<String> idList) {
+        MagicAgentTaskToolsMapper.deleteByIds(idList);
         return APIResponse.success("删除成功！");
     }
 
