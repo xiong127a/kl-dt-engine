@@ -164,12 +164,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
+     * @param abilityCode
      * @param entityCode
      * @param logPath
      * @return
      */
     @Override
-    public APIResponse<String> generateFunctionTree(String entityCode, String logPath){
+    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath){
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto functionTreeDto = null;
@@ -319,7 +320,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 String functionTree = JSON.toJSONString(tree);
 
                 //入数据表
-                this.insertFunctionTree(entityCode, functionTreeList);
+                this.insertDataTable(abilityCode, entityCode, functionTreeList);
 
                 // TODO 入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
@@ -349,10 +350,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 将功能树节点保存到数据表
      *
+     * @param abilityCode
      * @param entityCode
      * @param functionTreeList
      */
-    private void insertFunctionTree(String entityCode, List<FunctionTree> functionTreeList) {
+    private void insertDataTable(String abilityCode, String entityCode, List<FunctionTree> functionTreeList) {
         try {
             Map<String, Object> requestMap = Maps.newHashMap();
             requestMap.put("propCode", "PROP_functionTree");
@@ -364,7 +366,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
              */
             String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/addDataTable",
                     SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
-                    ThreadLocalUtil.getAbilityCode(),
+                    abilityCode,
                     entityCode);
 
             String responseStr = HttpUtilities.postWithTrace(url, JSON.toJSONString(requestMap));
