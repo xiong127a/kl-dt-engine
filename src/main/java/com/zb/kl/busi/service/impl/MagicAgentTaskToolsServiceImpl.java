@@ -385,6 +385,72 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
+     * 根据任务id删除数据表
+     *
+     * @param abilityCode
+     * @param entityCode
+     * @param taskId
+     * @return
+     */
+    @Override
+    public APIResponse<String> deleteDataTables(String abilityCode, String entityCode, String taskId) {
+        try {
+            Map<String, Object> requestMap = Maps.newHashMap();
+            requestMap.put("propCode", "PROP_functionTree");
+            requestMap.put("field", "ATTR_TASK_ID");
+            requestMap.put("value", taskId);
+
+            /**
+             * 删除数据表
+             * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/dataTableDelete
+             */
+            String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/dataTableDelete",
+                    SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                    abilityCode,
+                    entityCode);
+
+            String responseStr = HttpUtilities.postWithTrace(url, JSON.toJSONString(requestMap));
+            Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+
+            if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
+                log.error("deleteDataTables PROP_functionTree error [ResponseStr={}].", responseStr);
+                return APIResponse.failure(-1, String.format("删除数据表PROP_functionTree失败,原因=%s", responseStr));
+            }
+        } catch (Exception e) {
+            log.error("deleteDataTables PROP_functionTree error [e={}].", e);
+            return APIResponse.failure(-1, String.format("删除数据表PROP_functionTree异常,原因=%s", e));
+        }
+
+        try {
+            Map<String, Object> requestMap = Maps.newHashMap();
+            requestMap.put("propCode", "PROP_functionParam");
+            requestMap.put("field", "ATTR_TASK_ID");
+            requestMap.put("value", taskId);
+
+            /**
+             * 删除数据表
+             * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/dataTableDelete
+             */
+            String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/dataTableDelete",
+                    SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                    abilityCode,
+                    entityCode);
+
+            String responseStr = HttpUtilities.postWithTrace(url, JSON.toJSONString(requestMap));
+            Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+
+            if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
+                log.error("deleteDataTables PROP_functionTree error [ResponseStr={}].", responseStr);
+                return APIResponse.failure(-1, String.format("删除数据表PROP_functionParam失败,原因=%s", responseStr));
+            }
+        } catch (Exception e) {
+            log.error("deleteDataTables PROP_functionTree error [e={}].", e);
+            return APIResponse.failure(-1, String.format("删除数据表PROP_functionParam异常,原因=%s", e));
+        }
+        return APIResponse.success("删除数据表成功！");
+    }
+
+    /**
      * 功能树表要插入的数据
      *
      * @param functionTreeList
