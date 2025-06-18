@@ -156,6 +156,7 @@ minio:
   secretKey: 1234qwer #ENC(HygbFzaZ59NmL81vEXbceNXuU2fLGAf3)
   secure: false
   bucketName: digital-twin-icon
+  multimediaBucketName: digital-twin-multimedia
   objectStorageBucketName: digital-twin-icon
   backupBucketName: digital-twin-backup
 

@@ -45,7 +45,7 @@ public class MinioImpl implements MinioAble {
     /**
      * 默认过期时间(分钟)
      */
-    private final static Integer DEFAULT_EXPIRY = 60;
+    private final static Integer DEFAULT_EXPIRY = 60 * 24 * 7;
 
     /**
      * 检查存储桶是否存在

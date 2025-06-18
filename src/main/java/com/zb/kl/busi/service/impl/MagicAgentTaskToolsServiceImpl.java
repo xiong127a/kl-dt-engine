@@ -32,7 +32,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     private final MagicAgentTaskToolsMapper MagicAgentTaskToolsMapper;
     @Resource
     MinioAble minioComponent;
-    @Value("${minio.bucketName}")
+    @Value("${minio.multimediaBucketName}")
     private String bucketName;
 
     @Override
