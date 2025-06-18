@@ -15,7 +15,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
@@ -157,8 +156,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     @Override
-    public Boolean updateTaskStatus(MagicAgentTaskTools magicAgentTaskTools) {
-        return MagicAgentTaskToolsMapper.updateById(magicAgentTaskTools) > 0;
+    public APIResponse<String> updateTaskById(MagicAgentTaskTools magicAgentTaskTools) {
+        if(MagicAgentTaskToolsMapper.updateById(magicAgentTaskTools) > 0){
+            return APIResponse.success("更新成功！");
+        }
+        return APIResponse.success("更新失败！");
     }
 
     /**
@@ -167,9 +169,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     @Override
-    public APIResponse<String> generateFunctionTree(
-            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
+    public APIResponse<String> generateFunctionTree(String entityCode, String logPath){
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto functionTreeDto = null;
