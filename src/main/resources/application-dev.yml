@@ -57,23 +57,24 @@ spring:
   #    password: Gh@5792022
   #    timeout: 1000
 
-  redis:
-    cluster:
-      nodes: 192.168.5.160:6379,192.168.5.161:6379,192.168.5.162:6379,192.168.5.160:6380,192.168.5.161:6380,192.168.5.162:6380
-    jedis:
-      pool:
-        enabled: true
-        max-active: 100
-        max-idle: 20
-        min-idle: 5
-    lettuce:
-      pool:
-        max-active: 300
-        max-wait: -1ms
-        max-idle: 10
-        min-idle: 5
-    password: zb@123
-    timeout: 3000
+  data:
+    redis:
+      cluster:
+        nodes: 192.168.5.160:6379,192.168.5.161:6379,192.168.5.162:6379,192.168.5.160:6380,192.168.5.161:6380,192.168.5.162:6380
+      jedis:
+        pool:
+          enabled: true
+          max-active: 100
+          max-idle: 20
+          min-idle: 5
+      lettuce:
+        pool:
+          max-active: 300
+          max-wait: -1ms
+          max-idle: 10
+          min-idle: 5
+      password: zb@123
+      timeout: 3000
 
 #swagger 开关（生产系统请关闭）
 swagger-show: true
@@ -173,5 +174,11 @@ zb:
 logging:
   config: classpath:logback-spring.xml
 
+# 是否开启MCP服务器
 mcp:
   enable: true
+
+# RAG功能
+rag:
+  # 根据山哥工具生成功能树接口(刘岩)
+  generateFunctionTreePyUrl: http://192.168.1.161:8135/zb_log_merge/
