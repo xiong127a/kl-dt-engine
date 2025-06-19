@@ -4,8 +4,8 @@ import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
+import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -13,7 +13,6 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
@@ -22,7 +21,6 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
-import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
@@ -34,7 +32,6 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
-import com.zb.kl.busi.service.DigitalTwinApiService;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -69,10 +66,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
 
-    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
     @Resource
     private IgniteCacheAble igniteCacheAble;
     @Resource
@@ -81,7 +74,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     @DS("igniteBuilder")
     @Override
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
-        DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("Current engine has no [{}] digitalTwin", twinCode);
 
@@ -264,7 +257,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     return Response.failure("Lack twinCode !");
                 }
                 String twinCode = twinCodeObj.toString();
-                DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 if (null == digitalTwin) {
                     log.error("Current engine has no [{}] digitalTwin", twinCode);
                     return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
@@ -341,7 +334,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     @Override
     public Object invokeModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode, String function) throws Exception {
-        DigitalTwin digitalTwin = digitalTwinManager.getEntity(twinCode);
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             return Response.failure(String.format("当前孪生体实例[编码=%s]不存在", twinCode));
         }
