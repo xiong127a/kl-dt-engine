@@ -226,9 +226,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             JSONObject responseObj = JSON.parseObject(responseStr);
             if (responseObj != null && responseObj.containsKey("data")) {
                 JSONArray dataArray = responseObj.getJSONArray("data");
-                //需要入库的节点
-                List<FunctionTree> functionTreeList = new ArrayList<>();
-
                 // 构建树结构
                 Map<String, Object> tree = new HashMap<>();
                 tree.put("id", "0");
@@ -236,7 +233,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 List<Map<String, Object>> treeList = new ArrayList<>();
                 tree.put("children", treeList);
                 //功能树表要存的数据
-                this.buildFunctionTree(functionTreeList, tree, taskId);
+                //this.buildFunctionTree(functionTreeList, tree, taskId);
 
 
                 for (int i = 0; i < dataArray.size(); i++) {
@@ -274,7 +271,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         rootNode.put("description", softwareJsonObject.getString("description"));//描述
 
                         //功能树表要存的数据
-                        this.buildFunctionTree(functionTreeList, rootNode, taskId);
+                        //this.buildFunctionTree(functionTreeList, rootNode, taskId);
 
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
@@ -306,7 +303,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                                 childNode.put("pid", previousChildNode.get("id"));//父节点id
                                 ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
                                 //功能树表要存的数据
-                                this.buildFunctionTree(functionTreeList, childNode, taskId);
+                                //this.buildFunctionTree(functionTreeList, childNode, taskId);
                             } else {
                                 //第一次添加时，将根节点的 children 列表设为空列表
                                 rootNode.put("children", new ArrayList<>());
@@ -330,7 +327,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
 
                 /**
-                 * 如果有旧树,需要考虑合并
+                 * 如果有旧树,需要将树合并
                  */
                 if (oldFunctionTreeDto != null){
                     String oldFunctionTree = oldFunctionTreeDto.getTreeJson();
@@ -343,8 +340,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     log.info("================合并后的树={}", JSON.toJSON(functionTree));
                 }
 
-                //入数据表,ignite
-                this.insertDataTable(abilityCode, entityCode, functionTreeList);
+                /**
+                 * 将功能树节点和参数入数据表,ignite
+                 */
+                this.insertDataTable(abilityCode, entityCode, functionTree, taskId);
 
                 //入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
@@ -460,12 +459,17 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 将功能树节点保存到数据表
      *
+     * @param functionTreeList
      * @param abilityCode
      * @param entityCode
-     * @param functionTreeList
+     * @param functionTreeJson 功能树json
+     * @param taskId
      */
-    private void insertDataTable(String abilityCode, String entityCode, List<FunctionTree> functionTreeList) {
+    private void insertDataTable(String abilityCode, String entityCode, String functionTreeJson, String taskId) {
         try {
+            //功能树表要存的数据
+            List<FunctionTree> functionTreeList = this.buildFunctionTree(functionTreeJson, taskId);
+
             Map<String, Object> requestMap = Maps.newHashMap();
             requestMap.put("propCode", "PROP_functionTree");
             requestMap.put("dataJson", JSON.toJSON(functionTreeList));
@@ -561,25 +565,58 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * 功能树表要插入的数据
      *
      * @param functionTreeList
-     * @param tree
+     * @param functionTree
      * @param taskId
      * @return
      */
-    private void buildFunctionTree(List<FunctionTree> functionTreeList, Map<String, Object> tree, String taskId) {
+    private List<FunctionTree> buildFunctionTree(String functionTreeJson, String taskId) {
+        List<FunctionTree> functionTreeList = new ArrayList<>();
+        Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
+
+        // 解析根节点下的所有子节点
+        List<Map<String, Object>> rootChildren = (List<Map<String, Object>>) tree.get("children");
+        if (rootChildren != null && !rootChildren.isEmpty()) {
+            for (Map<String, Object> rootNode : rootChildren) {
+                parseAndBuildFunctionTree(rootNode, functionTreeList, taskId);
+            }
+        }
+
+        return functionTreeList;
+    }
+
+    /**
+     * 遍历 JSON 树结构并转换为 FunctionTree 列表
+     *
+     * @param node           当前处理的 JSON 节点
+     * @param functionTreeList 用来存储生成的 FunctionTree 对象
+     * @param taskId         当前任务 ID
+     */
+    private void parseAndBuildFunctionTree(Map<String, Object> node, List<FunctionTree> functionTreeList, String taskId) {
+        // 提取当前节点的信息
+        String id = String.valueOf(node.get("id"));
+        String pid = String.valueOf(node.get("pid"));
+        String label = String.valueOf(node.get("label"));
+        String description = String.valueOf(node.getOrDefault("description", ""));
+
+        // 构建 FunctionTree 对象并添加到列表中
         FunctionTree functionTree = FunctionTree.builder()
-                .Attr_pid(String.valueOf(tree.get("pid")))
-                .Attr_functionId(String.valueOf(tree.get("id")))
-                .Attr_name(String.valueOf(tree.get("label")))
-                .Attr_functionType("1")//类型:1-点击文字;2-点击图片
-                .Attr_description(String.valueOf(tree.get("description")))//描述
-                //.Attr_functionalPath("")
-                .Attr_description("0")
+                .Attr_pid(pid)
+                .Attr_functionId(id)
+                .Attr_name(label)
+                .Attr_functionType("1") // 类型:1-点击文字;2-点击图片
+                .Attr_description(description)
                 .Attr_task_id(taskId)
-                //.Attr_icon("")
-                //.Attr_picture("")
-                //.Attr_content("")
                 .build();
         functionTreeList.add(functionTree);
+
+        // 如果存在子节点，则递归处理
+        List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+        if (children != null && !children.isEmpty()) {
+            for (Map<String, Object> childNode : children) {
+                parseAndBuildFunctionTree(childNode, functionTreeList, taskId); // 递归调用
+            }
+        }
     }
+
 
 }
