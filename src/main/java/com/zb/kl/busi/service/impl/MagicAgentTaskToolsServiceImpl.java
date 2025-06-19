@@ -57,10 +57,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     private TSDBPersistence tsdbPersistence;
 
     @Override
-    public Boolean checkToolExistsByEntityCodeAndToolName(String entityCode, String toolName) {
+    public Boolean checkTaskExistsByEntityCodeAndTaskName(String entityCode, String taskName) {
         LambdaQueryWrapper<MagicAgentTaskTools> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(MagicAgentTaskTools::getEntityCode, entityCode)
-                .eq(MagicAgentTaskTools::getToolName, toolName);
+                .eq(MagicAgentTaskTools::getTaskState, taskName);
         return count(wrapper) > 0;
     }
 
@@ -326,6 +326,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                  * {"children":[{"hwnd":"0.0","softName":"chrome.exe","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","x":0.7427083333333333,"y":0.33240740740740743,"action":"released","pid":76,"id":76,"label":"导出数据","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722408.0040095}],"x":0.75,"y":0.287962962962963,"action":"released","pid":74,"id":74,"label":"导出","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722406.6676462}],"x":0.296875,"y":0.23055555555555557,"action":"released","pid":72,"id":72,"label":"任务","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722402.4376647}],"x":0.396875,"y":0.17685185185185184,"action":"released","pid":70,"id":70,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722399.1125412}],"x":0.17447916666666666,"y":0.37777777777777777,"action":"released","pid":33,"id":33,"label":"MagicAgentV1.0.8","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722366.4338155}],"x":0.39791666666666664,"y":0.17685185185185184,"action":"released","pid":29,"id":29,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722361.867691}],"x":0.509375,"y":0.6388888888888888,"action":"released","pid":27,"id":27,"label":"登录","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722358.9694872}],"pid":-1,"id":0,"label":"用户登录 - 方舟 - Google Chrome","position":"[-0.0046875,-0.008333333333333333,1.0046875,0.9527777777777777]","timestamp":"1749722344.3990734"}],"id":"0","label":"根节点"}
                  */
                 String functionTree = JSON.toJSONString(tree);
+                log.info("================本次生成的树={}", JSON.toJSON(functionTree));
 
 
                 /**
@@ -339,10 +340,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     // 调用合并方法生成新的树
                     Map<String, Object> mergedTree = mergeTrees(oldTree, newTree);
                     functionTree = JSON.toJSONString(mergedTree);
-
+                    log.info("================合并后的树={}", JSON.toJSON(functionTree));
                 }
 
-                //入数据表
+                //入数据表,ignite
                 this.insertDataTable(abilityCode, entityCode, functionTreeList);
 
                 //入时序库
@@ -357,9 +358,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     log.error("The entity[entityCode={}] failed to save time series data.",
                             ThreadLocalUtil.getEntityCode());
                 }
-
-                log.info("functionTreeList={}", JSON.toJSON(functionTreeList));
-                log.info("functionTree={}", JSON.toJSON(functionTree));
 
             }
         } catch (Exception e) {
