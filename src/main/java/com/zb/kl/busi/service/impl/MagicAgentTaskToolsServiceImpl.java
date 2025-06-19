@@ -168,11 +168,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @param abilityCode
      * @param entityCode
      * @param logPath
-     * @param magicAgentTaskTools
+     * @param taskId MAGIC_AGENT_TASK_TOOLS表id
      * @return
      */
     @Override
-    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, MagicAgentTaskTools magicAgentTaskTools){
+    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId){
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto functionTreeDto = null;
@@ -227,8 +227,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 JSONArray dataArray = responseObj.getJSONArray("data");
                 //需要入库的节点
                 List<FunctionTree> functionTreeList = new ArrayList<>();
-                //MAGIC_AGENT_TASK_TOOLS表id
-                String taskId = magicAgentTaskTools.getId();
 
                 // 构建树结构
                 Map<String, Object> tree = new HashMap<>();
