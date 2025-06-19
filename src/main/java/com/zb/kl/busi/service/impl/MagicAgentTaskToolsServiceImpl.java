@@ -282,6 +282,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         Map<String, Object> previousChildNode = null; // 用于保存上一个子节点
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
+                            //cont为空时表示未识别到内容,不处理None
+                            if (!stepJsonObject.containsKey("cont") || StrUtil.isEmpty(stepJsonObject.getString("cont"))
+                                || "None".equalsIgnoreCase(stepJsonObject.getString("cont"))){
+                                continue;
+                            }
                             Map<String, Object> childNode = new HashMap<>();
                             childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
