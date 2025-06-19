@@ -11,12 +11,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.LLMChatService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMChat;
-import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
-import com.zb.kl.kldtskeleton.mapper.LLMConfigurationMapper;
 import com.zb.kl.model.LLMConfigurationVo;
 import com.zb.kl.persistence.OpenTSDB;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +39,7 @@ public class LLMChatServiceImpl implements LLMChatService {
     @Resource
     private LLMChatMapper llmChatMapper;
     @Resource
-    private LLMConfigurationMapper llmConfigurationMapper;
+    private DigitalTwinEntityConfigMapper entityConfigMapper;
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Resource
@@ -133,7 +133,7 @@ public class LLMChatServiceImpl implements LLMChatService {
 
     @Override
     public Boolean updateLLMConfiguration(LLMConfigurationVo vo) {
-        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityId(vo.getEntityId());
+        DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityId(vo.getEntityId());
         DigitalTwinEntity entity = digitalTwinEntityMapper.selectById(vo.getEntityId());
         DateTime dateTime = DateUtil.date();
         if(llmConfiguration == null){
@@ -143,11 +143,11 @@ public class LLMChatServiceImpl implements LLMChatService {
             data.add(data0);
             JSONObject dataSet = JSON.parseObject(getDataSet());
             dataSet.put("data", data);
-            llmConfiguration = new LLMConfiguration().setId(idWorker.nextId() + "").setEntityId(vo.getEntityId()).setEntityCode(entity.getEntityCode()).setSettingInfo(dataSet.toJSONString()).setCreateTime(dateTime).setUpdateTime(dateTime);
-            return llmConfigurationMapper.insert(llmConfiguration) > 0;
+            llmConfiguration = new DigitalTwinEntityConfig().setId(idWorker.nextId() + "").setEntityId(vo.getEntityId()).setEntityCode(entity.getEntityCode()).setConfigInfo(dataSet.toJSONString()).setCreateTime(dateTime).setUpdateTime(dateTime);
+            return entityConfigMapper.insert(llmConfiguration) > 0;
         }
         JSONObject dataSet;
-        String settingInfo = llmConfiguration.getSettingInfo();
+        String settingInfo = llmConfiguration.getConfigInfo();
         if(StrUtil.isEmpty(settingInfo)){
             dataSet = JSON.parseObject(getDataSet());
         }else{
@@ -162,8 +162,8 @@ public class LLMChatServiceImpl implements LLMChatService {
         }
         data0 = data.getJSONObject(0);
         setDataSet(data0, vo);
-        llmConfiguration.setSettingInfo(dataSet.toJSONString());
-        return llmConfigurationMapper.updateById(llmConfiguration) > 0;
+        llmConfiguration.setConfigInfo(dataSet.toJSONString());
+        return entityConfigMapper.updateById(llmConfiguration) > 0;
     }
 
     public void setDataSet(JSONObject data0, LLMConfigurationVo vo) {

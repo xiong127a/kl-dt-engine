@@ -1,5 +1,6 @@
 package com.zb.kl.util;
 
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -18,6 +19,7 @@ import java.util.Set;
 @Slf4j
 @Component
 public class IgniteCacheUtil2 implements IgniteCacheAble {
+    private static final String keyPrefix = "##";
 
     @Override
     public boolean delKey(String key) {
@@ -146,7 +148,7 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
 
     @Override
     public boolean containKey(String key, String hashKey) {
-        return null != getHashValue(key,hashKey);
+        return null != getHashValue(key, hashKey);
     }
 
     @Override
@@ -245,5 +247,158 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         return stringCacheObjectValue.get(key);
     }
 
+    @Override
+    public <K1, V> void addValue(String key, K1 key1, V hashValue) {
+        key = keyPrefix + key;
+        Map<K1, Set<V>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
+
+        if (null == map) {
+            map = hashMapIgniteCache.get(key);
+
+            map.put(key1, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            hashMapIgniteCache.put(key, map);
+        } else if (!map.containsKey(key1)) {
+            map.put(key1, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            hashMapIgniteCache.put(key, map);
+        } else {
+            Set<V> vs = map.get(key1);
+            if (null == vs) {
+                map.put(key1, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            } else {
+                map.get(key1).add(hashValue);
+            }
+            hashMapIgniteCache.put(key, map);
+        }
+    }
+
+    @Override
+    public <K1, V> Set<V> getValue(String key) {
+        key = keyPrefix + key;
+        Map<K1, Set<V>> map = hashMapIgniteCache.get(key);
+        if (map == null || map.isEmpty()) {
+            return null;
+        } else {
+            Set<V> set = Sets.newHashSet();
+            for (Set<V> value : map.values()) {
+                set.addAll(value);
+            }
+            return set;
+        }
+    }
+
+    @Override
+    public <K1> boolean delKey(String key, K1 key1) {
+        key = keyPrefix + key;
+        Map<K1, Set<?>> map = hashMapIgniteCache.get(key);
+
+        if (null == map) {
+            log.warn("Ignite cache key [{}] is null.", key);
+
+            return false;
+        }
+
+        if (!map.containsKey(key1)) {
+            log.warn("Ignite cache don't contain key [{}] hashKey [{}]", key, key1);
+
+            return false;
+        }
+
+        map.remove(key1);
+
+        if (map.isEmpty()) {
+            hashMapIgniteCache.remove(key);
+        } else {
+            hashMapIgniteCache.put(key, map);
+        }
+
+        return true;
+    }
+
+
+    @Override
+    public <K1, K2, V> void addValue(String key, K1 key1, K2 key2, V hashValue) {
+        Map<K1, Map<K2, Set<V>>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
+
+        if (null == map) {
+            map = hashMapIgniteCache.get(key);
+
+            Map<K2, Set<V>> innerMap = Maps.newHashMap();
+            innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            map.put(key1, innerMap);
+            hashMapIgniteCache.put(key, map);
+        } else if (!map.containsKey(key1)) {
+            Map<K2, Set<V>> innerMap = Maps.newHashMap();
+            innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            map.put(key1, innerMap);
+            hashMapIgniteCache.put(key, map);
+        } else if (!map.get(key1).containsKey(key2)) {
+            map.get(key1).put(key2, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            hashMapIgniteCache.put(key, map);
+        } else {
+            Set<V> v = map.get(key1).get(key2);
+            if (v == null) {
+                v = Sets.newHashSet();
+                v.add(hashValue);
+                map.get(key1).put(key2, v);
+            } else {
+                v.add(hashValue);
+            }
+
+            hashMapIgniteCache.put(key, map);
+        }
+    }
+
+    @Override
+    public <K1, K2, V> Set<V> getValue(String key, K1 key1) {
+        Map<K1, Map<K2, Set<V>>> map = hashMapIgniteCache.get(key);
+        if (map == null || !map.containsKey(key1)) {
+            return null;
+        } else {
+            Set<V> set = Sets.newHashSet();
+            map.get(key1).values().forEach(set::addAll);
+
+            return set;
+        }
+    }
+
+    @Override
+    public <K1, K2> boolean delKey(String key, K1 key1, K2 key2) {
+        Map<K1, Map<K2, Set<?>>> map = hashMapIgniteCache.get(key);
+
+        if (null == map) {
+            log.warn("Ignite cache key [{}] is null.", key);
+
+            return false;
+        }
+
+        if (!map.containsKey(key1)) {
+            log.warn("Ignite cache don't contain key [{}] hashKey [{}]", key, key1);
+
+            return false;
+        }
+
+        if (!map.get(key1).containsKey(key2)) {
+            log.warn("Ignite cache don't contain key [{}] hashKey [{}] hashKey2 [{}]", key, key1, key2);
+            return false;
+        }
+        // Map<孪生体实例地址，孪生体订阅者列表>
+        Map<K2, Set<?>> k2ListMap = map.get(key1);
+        if (null == k2ListMap || k2ListMap.isEmpty()) {
+            map.remove(key1);
+            if (map.isEmpty()) {
+                hashMapIgniteCache.remove(key);
+                return true;
+            }
+        }else {
+            k2ListMap.remove(key2);
+            if (k2ListMap.isEmpty()){
+                hashMapIgniteCache.remove(key);
+                return true;
+            }
+        }
+        hashMapIgniteCache.put(key, map);
+
+        return true;
+    }
 }
 

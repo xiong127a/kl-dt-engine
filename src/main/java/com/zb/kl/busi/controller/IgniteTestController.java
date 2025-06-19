@@ -14,7 +14,6 @@ import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
-import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -25,7 +24,6 @@ import com.zb.kl.kldtskeleton.llm.QAUnit;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
-import com.zb.kl.kldtskeleton.mapper.LLMConfigurationMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -276,20 +274,20 @@ public class IgniteTestController {
     }
 
     @Resource
-    private LLMConfigurationMapper llmConfigurationMapper;
+    private DigitalTwinEntityConfigMapper llmConfigurationMapper;
     @Resource
     private DigitalTwinEntityConfigMapper  digitalTwinEntityConfigMapper;
     @GetMapping(value = "/oldConfigToNewConfig")
     public void oldConfigToNewConfig() throws Exception {
-        List<LLMConfiguration> list = llmConfigurationMapper.selectList(new LambdaQueryWrapper<>());
+        List<DigitalTwinEntityConfig> list = llmConfigurationMapper.selectList(new LambdaQueryWrapper<>());
         if(list.isEmpty()){
             return;
         }
-        for(LLMConfiguration configuration : list){
-            if(configuration.getSettingInfo() == null || configuration.getSettingInfo().isEmpty()){
+        for(DigitalTwinEntityConfig configuration : list){
+            if(configuration.getConfigInfo() == null || configuration.getConfigInfo().isEmpty()){
                 continue;
             }
-            org.json.JSONObject json = new org.json.JSONObject(configuration.getSettingInfo());
+            org.json.JSONObject json = new org.json.JSONObject(configuration.getConfigInfo());
             DataSet dataSet = DataSet.fromJSON(json);
             KVCollection row = dataSet.getFirstRow();
             if(row == null){

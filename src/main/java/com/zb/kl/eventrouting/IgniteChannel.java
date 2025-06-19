@@ -5,7 +5,6 @@ import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -50,7 +49,7 @@ public class IgniteChannel implements IEventChannel {
 
     private final Map<String, SubscribeEventPredicate> predicateMap = Maps.newHashMap();
 
-    private final Map<String, IgniteBiPredicate<UUID, Map<Object, Object>>> topicPredicateMap = Maps.newHashMap();
+    private final Map<String,Map <String,IgniteBiPredicate<UUID, Map<Object, Object>>>> topicPredicateMap = Maps.newHashMap();
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
@@ -134,13 +133,17 @@ public class IgniteChannel implements IEventChannel {
     }
 
     @Override
-    public void cancelSubscribe(String topic) {
-        IgniteBiPredicate<UUID, Map<Object, Object>> predicate = topicPredicateMap.get(topic);
+    public void cancelSubscribe(String topic,DigitalTwin digitalTwin) {
+        Map<String, IgniteBiPredicate<UUID, Map<Object, Object>>> map = topicPredicateMap.get(topic);
 
+        if (map == null){
+            log.error("Topic[{}] not subscribe message.", topic);
+            return;
+        }
+        IgniteBiPredicate<UUID, Map<Object, Object>> predicate = map.get(String.valueOf(System.identityHashCode(digitalTwin)));
         if (null == predicate) {
             log.error("Topic[{}] not subscribe message.", topic);
-
-            throw CommonException.error(String.format("Topic[%s] not subscribe message.", topic));
+            return;
         }
 
         message.stopLocalListen(topic, predicate);
@@ -158,7 +161,14 @@ public class IgniteChannel implements IEventChannel {
 
         message.localListen(topic, predicate);
 
-        topicPredicateMap.put(topic, predicate);
+        Map<String, IgniteBiPredicate<UUID, Map<Object, Object>>> map = topicPredicateMap.get(topic);
+        if (map != null){
+            map.put(String.valueOf(System.identityHashCode(digitalTwin)), predicate);
+        }else {
+            map = Maps.newHashMap();
+            map.put(String.valueOf(System.identityHashCode(digitalTwin)), predicate);
+        }
+        topicPredicateMap.put(topic, map);
 
         log.info("Digital twin [twinCode={}] subscribe [topic={}] completed.", digitalTwin.getCode(), topic);
     }

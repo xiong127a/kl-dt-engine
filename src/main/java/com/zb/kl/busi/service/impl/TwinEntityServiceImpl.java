@@ -69,7 +69,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityAliasMapper aliasMapper;
 
     @Resource
-    private LLMConfigurationMapper llmConfigurationMapper;
+    private DigitalTwinEntityConfigMapper entityConfigMapper;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -476,9 +476,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             twinEntity.setAliasList(aliasList);
         }
         // 获取LLM配置信息
-        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityId(twinEntity.getId());
+        DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityId(twinEntity.getId());
         if(llmConfiguration != null){
-            String settingInfo = llmConfiguration.getSettingInfo();
+            String settingInfo = llmConfiguration.getConfigInfo();
             if(StrUtil.isNotEmpty(settingInfo)){
                 JSONObject obj = JSON.parseObject(settingInfo);
                 JSONArray array = obj.getJSONArray("data");

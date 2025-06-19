@@ -1,8 +1,8 @@
 package com.zb.kl.test;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateTime;
 import com.google.common.collect.Sets;
+import com.zb.kl.TestApplication;
 import com.zb.kl.handlers.JavaScriptErrorReporter;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -13,15 +13,14 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
-import com.zb.kl.kldtskeleton.llm.Message;
-import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.Test;
 import org.mozilla.javascript.Context;
 
 import java.sql.Timestamp;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -32,7 +31,10 @@ import java.util.Set;
  **/
 
 @Slf4j
-public class MainTest {
+public class MainTest extends TestApplication {
+    @Resource
+    private IgniteCacheAble igniteCache;
+
     public static void test() throws Exception {
         DataSet dataSet = new DataSet();
         DataSchemaDefinition schema = DataSchemaDefinitionFactory.getBuildInDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
@@ -44,22 +46,30 @@ public class MainTest {
 
     }
 
+
+    @Test
+    public void test1() throws Exception {
+        igniteCache.addValue("test", "test", "test1", "test1");
+        igniteCache.addValue("test", "test", "test1", "test1");
+        igniteCache.addValue("test", "test", "t", "test2");
+        Set<String> value = igniteCache.getValue("test", "test");
+        System.out.println(value);
+        igniteCache.delKey("test", "test", "test1");
+        Set<String> value2 = igniteCache.getValue("test", "test");
+        System.out.println(value2);
+
+        igniteCache.addValue("test", "test", "set1");
+        igniteCache.addValue("test", "test", "set2");
+        igniteCache.addValue("test", "t", "set2");
+        Set<String> set = igniteCache.getValue("test");
+        System.out.println(set);
+        igniteCache.delKey("test", "test");
+        Set<String> set2 = igniteCache.getValue("test");
+        System.out.println(set2);
+
+    }
     public static void main(String[] args) {
-        QASingle qaSingle = new QASingle();
-        qaSingle.addMessage(new Message().setRole("1"));
-        qaSingle.addMessage(new Message().setRole("2"));
-        qaSingle.addMessage(new Message().setRole("3"));
-
-        List<Message> messages = qaSingle.getMessages();
-        List<Message> target = BeanUtil.copyToList(messages, Message.class);
-
-        Collections.reverse(target);
-        for (Message message : target) {
-            log.info("{}", message.getRole());
-        }
-        qaSingle.getMessages().forEach(message -> {
-            log.info("{}", message.getRole());
-        });
+        System.out.println(1);
     }
     public static void testCompilation(final String script) throws Exception {
         Context localContext = Context.enter();
