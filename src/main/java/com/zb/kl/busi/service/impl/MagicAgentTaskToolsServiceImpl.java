@@ -131,7 +131,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         LambdaQueryWrapper<MagicAgentTaskTools> wrapper = new LambdaQueryWrapper<>();
         // 通过toolCodes、userId查询
         wrapper.eq(MagicAgentTaskTools::getEntityCode, entityCode)
-                .eq(MagicAgentTaskTools::getUserId, userId);
+                .eq(MagicAgentTaskTools::getUserId, userId)
+                .orderByDesc(MagicAgentTaskTools::getCreateTime);
 
         Page<MagicAgentTaskTools> pageResult = this.page(new Page<>(pageNo, pageSize), wrapper);
 
@@ -330,7 +331,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 //入数据表
                 this.insertDataTable(abilityCode, entityCode, functionTreeList);
 
-                // TODO 入时序库
+                //入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
                 try {
                     tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()

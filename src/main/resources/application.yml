@@ -2,6 +2,11 @@ spring:
   profiles:
     active: local
   jackson:
+    # 设置Date类型字段日期时间格式
+    date-format: yyyy-MM-dd HH:mm:ss
+    # 设置时区为 GMT+8（北京时间）
+    time-zone: GMT+8
+    # 设置序列化策略：不序列化 null 值字段
     default-property-inclusion: non_null
   datasource:
     druid: # Druid 【监控】相关的全局配置
