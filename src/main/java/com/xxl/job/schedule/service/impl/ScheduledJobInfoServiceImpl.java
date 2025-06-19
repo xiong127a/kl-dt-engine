@@ -1,18 +1,14 @@
 package com.xxl.job.schedule.service.impl;
 
-import cn.hutool.core.date.DateTime;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.cron.CronUtil;
 import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.cronutils.builder.CronBuilder;
@@ -31,7 +27,7 @@ import com.xxl.job.schedule.model.*;
 import com.xxl.job.schedule.service.IScheduledJobInfoService;
 import com.zb.kl.common.ResponseCode;
 import com.zb.kl.exception.CommonException;
-import com.zb.kl.webservice.service.DigitalTwinApiService;
+import com.zb.kl.busi.service.DigitalTwinApiService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

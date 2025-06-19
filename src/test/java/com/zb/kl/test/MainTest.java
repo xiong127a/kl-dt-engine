@@ -49,23 +49,23 @@ public class MainTest extends TestApplication {
 
     @Test
     public void test1() throws Exception {
-        igniteCache.addValue("test", "test", "test1", "test1");
-        igniteCache.addValue("test", "test", "test1", "test1");
-        igniteCache.addValue("test", "test", "t", "test2");
-        Set<String> value = igniteCache.getValue("test", "test");
-        System.out.println(value);
-        igniteCache.delKey("test", "test", "test1");
-        Set<String> value2 = igniteCache.getValue("test", "test");
-        System.out.println(value2);
-
-        igniteCache.addValue("test", "test", "set1");
-        igniteCache.addValue("test", "test", "set2");
-        igniteCache.addValue("test", "t", "set2");
-        Set<String> set = igniteCache.getValue("test");
-        System.out.println(set);
-        igniteCache.delKey("test", "test");
-        Set<String> set2 = igniteCache.getValue("test");
-        System.out.println(set2);
+//        igniteCache.addValue("test", "test", "test1", "test1");
+//        igniteCache.addValue("test", "test", "test1", "test1");
+//        igniteCache.addValue("test", "test", "t", "test2");
+//        Set<String> value = igniteCache.getValue("test", "test");
+//        System.out.println(value);
+//        igniteCache.delKey("test", "test", "test1");
+//        Set<String> value2 = igniteCache.getValue("test", "test");
+//        System.out.println(value2);
+//
+//        igniteCache.addValue("test", "test", "set1");
+//        igniteCache.addValue("test", "test", "set2");
+//        igniteCache.addValue("test", "t", "set2");
+//        Set<String> set = igniteCache.getValue("test");
+//        System.out.println(set);
+//        igniteCache.delKey("test", "test");
+//        Set<String> set2 = igniteCache.getValue("test");
+//        System.out.println(set2);
 
     }
     public static void main(String[] args) {

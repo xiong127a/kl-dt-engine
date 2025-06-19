@@ -3,6 +3,7 @@ package com.zb.kl.util;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
@@ -248,24 +249,25 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     }
 
     @Override
-    public <K1, V> void addValue(String key, K1 key1, V hashValue) {
+    public <K1> void addValue(String key, K1 key1, SubscriptionDefinition subscription) {
         key = keyPrefix + key;
-        Map<K1, Set<V>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
+        Map<K1, Set<SubscriptionDefinition>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
 
         if (null == map) {
             map = hashMapIgniteCache.get(key);
 
-            map.put(key1, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            map.put(key1, Sets.newHashSet(Lists.newArrayList(subscription)));
             hashMapIgniteCache.put(key, map);
         } else if (!map.containsKey(key1)) {
-            map.put(key1, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            map.put(key1, Sets.newHashSet(Lists.newArrayList(subscription)));
             hashMapIgniteCache.put(key, map);
         } else {
-            Set<V> vs = map.get(key1);
+            Set<SubscriptionDefinition> vs = map.get(key1);
             if (null == vs) {
-                map.put(key1, Sets.newHashSet(Lists.newArrayList(hashValue)));
+                map.put(key1, Sets.newHashSet(Lists.newArrayList(subscription)));
             } else {
-                map.get(key1).add(hashValue);
+                vs.stream().filter(subscriptionDefinition -> subscriptionDefinition.getCode().equals(subscription.getCode())).findAny().ifPresent(vs::remove);
+                vs.add(subscription);
             }
             hashMapIgniteCache.put(key, map);
         }
@@ -316,32 +318,33 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
 
 
     @Override
-    public <K1, K2, V> void addValue(String key, K1 key1, K2 key2, V hashValue) {
-        Map<K1, Map<K2, Set<V>>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
+    public <K1, K2> void addValue(String key, K1 key1, K2 key2, SubscriptionDefinition subscription) {
+        Map<K1, Map<K2, Set<SubscriptionDefinition>>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
 
         if (null == map) {
             map = hashMapIgniteCache.get(key);
 
-            Map<K2, Set<V>> innerMap = Maps.newHashMap();
-            innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            Map<K2, Set<SubscriptionDefinition>> innerMap = Maps.newHashMap();
+            innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(subscription)));
             map.put(key1, innerMap);
             hashMapIgniteCache.put(key, map);
         } else if (!map.containsKey(key1)) {
-            Map<K2, Set<V>> innerMap = Maps.newHashMap();
-            innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            Map<K2, Set<SubscriptionDefinition>> innerMap = Maps.newHashMap();
+            innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(subscription)));
             map.put(key1, innerMap);
             hashMapIgniteCache.put(key, map);
         } else if (!map.get(key1).containsKey(key2)) {
-            map.get(key1).put(key2, Sets.newHashSet(Lists.newArrayList(hashValue)));
+            map.get(key1).put(key2, Sets.newHashSet(Lists.newArrayList(subscription)));
             hashMapIgniteCache.put(key, map);
         } else {
-            Set<V> v = map.get(key1).get(key2);
+            Set<SubscriptionDefinition> v = map.get(key1).get(key2);
             if (v == null) {
                 v = Sets.newHashSet();
-                v.add(hashValue);
+                v.add(subscription);
                 map.get(key1).put(key2, v);
             } else {
-                v.add(hashValue);
+                v.stream().filter(v1 -> v1.getCode().equals(subscription.getCode())).findAny().ifPresent(v::remove);
+                v.add(subscription);
             }
 
             hashMapIgniteCache.put(key, map);
@@ -389,9 +392,9 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
                 hashMapIgniteCache.remove(key);
                 return true;
             }
-        }else {
+        } else {
             k2ListMap.remove(key2);
-            if (k2ListMap.isEmpty()){
+            if (k2ListMap.isEmpty()) {
                 hashMapIgniteCache.remove(key);
                 return true;
             }

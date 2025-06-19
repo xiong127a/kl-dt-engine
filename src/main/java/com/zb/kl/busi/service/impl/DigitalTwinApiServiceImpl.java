@@ -1,4 +1,4 @@
-package com.zb.kl.webservice.service.impl;
+package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSON;
@@ -34,7 +34,7 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
-import com.zb.kl.webservice.service.DigitalTwinApiService;
+import com.zb.kl.busi.service.DigitalTwinApiService;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;

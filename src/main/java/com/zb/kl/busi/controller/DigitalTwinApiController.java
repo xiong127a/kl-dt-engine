@@ -1,11 +1,11 @@
-package com.zb.kl.webservice;
+package com.zb.kl.busi.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.util.ResponseToJsonUtil;
-import com.zb.kl.webservice.service.DigitalTwinApiService;
+import com.zb.kl.busi.service.DigitalTwinApiService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -57,10 +57,10 @@ public class DigitalTwinApiController {
                     @Parameter(name = "Debug", description = "是否调试模式"),
                     @Parameter(name = "Accept", description = "接收消息头类型", example = "text/event-stream")
             })
-    @PostMapping("/dt/api/entity/{DigitalTwin}/Services/{ServiceCode}")
+    @PostMapping("/dt/api/entity/{twinCode}/Services/{serviceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params,
-                                           @PathVariable("DigitalTwin") String twinCode,
-                                           @PathVariable("ServiceCode") String serviceCode,
+                                           @PathVariable("twinCode") String twinCode,
+                                           @PathVariable("serviceCode") String serviceCode,
                                            @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
                                            @RequestHeader(name = "Debug", required = false) String debug,
                                            @RequestHeader(name = "Accept", required = false) String accept,
@@ -147,13 +147,13 @@ public class DigitalTwinApiController {
     @Operation(summary = "资源服务接口", description = "执行资源服务接口",
             parameters = {
                     @Parameter(name = "params", description = "服务执行参数", required = true),
-                    @Parameter(name = "Resource", description = "资源名称", required = true),
+                    @Parameter(name = "resourceName", description = "资源名称", required = true),
                     @Parameter(name = "serviceCode", description = "服务编码", required = true),
                     @Parameter(name = "traceId", description = "追踪id")
             })
-    @PostMapping("/dt/api/resource/{Resource}/Services/{serviceCode}")
+    @PostMapping("/dt/api/resource/{resourceName}/Services/{serviceCode}")
     public Object invokeResourceService(@RequestBody Map<String, Object> params,
-                                        @PathVariable("Resource") String resourceName,
+                                        @PathVariable("resourceName") String resourceName,
                                         @PathVariable("serviceCode") String serviceCode,
                                         @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
         try {
@@ -184,13 +184,13 @@ public class DigitalTwinApiController {
     @Operation(summary = "数据源服务接口", description = "执行数据源服务接口",
             parameters = {
                     @Parameter(name = "params", description = "服务执行参数", required = true),
-                    @Parameter(name = "DataSourceInstanceId", description = "数据源实例id", required = true),
+                    @Parameter(name = "datasourceInstanceId", description = "数据源实例id", required = true),
                     @Parameter(name = "serviceCode", description = "服务编码", required = true),
                     @Parameter(name = "traceId", description = "追踪id")
             })
-    @PostMapping("/dt/api/datasource/{DataSourceInstanceId}/Services/{serviceCode}")
+    @PostMapping("/dt/api/datasource/{datasourceInstanceId}/Services/{serviceCode}")
     public Object invokeDataSourceService(@RequestBody Map<String, Object> params,
-                                          @PathVariable("DataSourceInstanceId") String datasourceInstanceId,
+                                          @PathVariable("datasourceInstanceId") String datasourceInstanceId,
                                           @PathVariable("serviceCode") String serviceCode,
                                           @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId) {
         try {
