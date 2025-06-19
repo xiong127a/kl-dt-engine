@@ -38,6 +38,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -172,12 +173,12 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     @Override
-    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId){
+    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId) {
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
-            FunctionTreeDto functionTreeDto = null;
+            FunctionTreeDto oldFunctionTreeDto = null;
             try {
-                functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
+                oldFunctionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
             } catch (Exception e) {
                 log.error("The entity[entityCode={}] failed to save time series data.",
                         ThreadLocalUtil.getEntityCode());
@@ -322,9 +323,24 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
                 /**
                  * 前端要的功能树结构如下
-                 * {"children":[{"hwnd":"0.0","softName":"chrome.exe","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","x":0.7427083333333333,"y":0.33240740740740743,"action":"released","pid":76,"id":76,"label":"导出数据","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722408.0040095}],"x":0.75,"y":0.287962962962963,"action":"released","pid":74,"id":74,"label":"导出","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722406.6676462}],"x":0.296875,"y":0.23055555555555557,"action":"released","pid":72,"id":72,"label":"任务","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722402.4376647}],"x":0.396875,"y":0.17685185185185184,"action":"released","pid":70,"id":70,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722399.1125412}],"x":0.17447916666666666,"y":0.37777777777777777,"action":"released","pid":33,"id":33,"label":"MagicAgentV1.0.8","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722366.4338155}],"x":0.39791666666666664,"y":0.17685185185185184,"action":"released","pid":29,"id":29,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722361.867691}],"x":0.509375,"y":0.6388888888888888,"action":"released","pid":27,"id":27,"label":"登录","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722358.9694872}],"pid":-1,"id":0,"label":"用户登录 - 方舟 - Google Chrome","position":"[-0.0046875,-0.008333333333333333,1.0046875,0.9527777777777777]","timestamp":"1749722344.3990734"}],"id":-1,"label":"根节点"}
+                 * {"children":[{"hwnd":"0.0","softName":"chrome.exe","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","x":0.7427083333333333,"y":0.33240740740740743,"action":"released","pid":76,"id":76,"label":"导出数据","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722408.0040095}],"x":0.75,"y":0.287962962962963,"action":"released","pid":74,"id":74,"label":"导出","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722406.6676462}],"x":0.296875,"y":0.23055555555555557,"action":"released","pid":72,"id":72,"label":"任务","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722402.4376647}],"x":0.396875,"y":0.17685185185185184,"action":"released","pid":70,"id":70,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722399.1125412}],"x":0.17447916666666666,"y":0.37777777777777777,"action":"released","pid":33,"id":33,"label":"MagicAgentV1.0.8","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722366.4338155}],"x":0.39791666666666664,"y":0.17685185185185184,"action":"released","pid":29,"id":29,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722361.867691}],"x":0.509375,"y":0.6388888888888888,"action":"released","pid":27,"id":27,"label":"登录","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722358.9694872}],"pid":-1,"id":0,"label":"用户登录 - 方舟 - Google Chrome","position":"[-0.0046875,-0.008333333333333333,1.0046875,0.9527777777777777]","timestamp":"1749722344.3990734"}],"id":"0","label":"根节点"}
                  */
                 String functionTree = JSON.toJSONString(tree);
+
+
+                /**
+                 * 如果有旧树,需要考虑合并
+                 */
+                if (oldFunctionTreeDto != null){
+                    String oldFunctionTree = oldFunctionTreeDto.getTreeJson();
+                    Map<String, Object> oldTree = JSON.parseObject(oldFunctionTree, Map.class);
+                    Map<String, Object> newTree = JSON.parseObject(functionTree, Map.class);
+
+                    // 调用合并方法生成新的树
+                    Map<String, Object> mergedTree = mergeTrees(oldTree, newTree);
+                    functionTree = JSON.toJSONString(mergedTree);
+
+                }
 
                 //入数据表
                 this.insertDataTable(abilityCode, entityCode, functionTreeList);
@@ -353,6 +369,95 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
         return APIResponse.success(String.format("生成功能树成功！"));
     }
+
+    /**
+     * 合并旧树和新树
+     *
+     * @param oldTree 旧树
+     * @param newTree 新树
+     * @return 合并后的树
+     */
+    private Map<String, Object> mergeTrees(Map<String, Object> oldTree, Map<String, Object> newTree) {
+        // 获取旧树的子节点列表
+        List<Map<String, Object>> oldChildren = (List<Map<String, Object>>) oldTree.get("children");
+        // 获取新树的子节点列表
+        List<Map<String, Object>> newChildren = (List<Map<String, Object>>) newTree.get("children");
+
+        // 如果旧树没有子节点，直接返回新树
+        if (oldChildren == null || oldChildren.isEmpty()) {
+            return newTree;
+        }
+
+        // 如果新树没有子节点，直接返回旧树
+        if (newChildren == null || newChildren.isEmpty()) {
+            return oldTree;
+        }
+
+        // 将旧树的子节点按 label 构建成 map
+        Map<String, Map<String, Object>> oldChildMap = oldChildren.stream()
+                .collect(Collectors.toMap(
+                        child -> (String) child.get("label"),
+                        child -> child
+                ));
+
+        // 遍历新树的子节点
+        for (Map<String, Object> newChild : newChildren) {
+            String newLabel = (String) newChild.get("label");
+            // 如果旧树中存在相同 label 的子节点，则递归合并
+            if (oldChildMap.containsKey(newLabel)) {
+                mergeTreeNodes(oldChildMap.get(newLabel), newChild);
+            } else {
+                // 如果不存在，则将新子节点添加到旧树中
+                oldChildren.add(newChild);
+            }
+        }
+
+        return oldTree;
+    }
+
+    /**
+     * 递归合并两个节点的子节点
+     *
+     * @param oldNode 旧节点
+     * @param newNode 新节点
+     */
+    private void mergeTreeNodes(Map<String, Object> oldNode, Map<String, Object> newNode) {
+        // 获取旧节点的子节点列表
+        List<Map<String, Object>> oldChildren = (List<Map<String, Object>>) oldNode.get("children");
+        // 获取新节点的子节点列表
+        List<Map<String, Object>> newChildren = (List<Map<String, Object>>) newNode.get("children");
+
+        // 如果新节点没有子节点，无需合并，直接返回
+        if (newChildren == null || newChildren.isEmpty()) {
+            return;
+        }
+
+        // 如果旧节点没有子节点，直接将新节点的子节点赋值给旧节点
+        if (oldChildren == null || oldChildren.isEmpty()) {
+            oldNode.put("children", new ArrayList<>(newChildren));
+            return;
+        }
+
+        // 将旧节点的子节点按 label 构建成 map
+        Map<String, Map<String, Object>> oldChildMap = oldChildren.stream()
+                .collect(Collectors.toMap(
+                        child -> (String) child.get("label"),
+                        child -> child
+                ));
+
+        // 遍历新节点的子节点
+        for (Map<String, Object> newChild : newChildren) {
+            String newLabel = (String) newChild.get("label");
+            // 如果旧节点中存在相同 label 的子节点，则递归合并
+            if (oldChildMap.containsKey(newLabel)) {
+                mergeTreeNodes(oldChildMap.get(newLabel), newChild);
+            } else {
+                // 如果不存在，则将新子节点添加到旧节点中
+                oldChildren.add(newChild);
+            }
+        }
+    }
+
 
     /**
      * 将功能树节点保存到数据表
