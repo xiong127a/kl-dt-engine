@@ -19,6 +19,12 @@
         </if>
     </select>
 
+    <select id="getFunctionIdList" resultType="java.lang.String">
+        SELECT ATTR_FUNCTIONID
+        FROM BUILDER.SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE
+        WHERE ENTITY_CODE = #{entityCode}
+    </select>
+
     <update id="updateByToolCode">
         UPDATE BUILDER.MAGIC_AGENT_TASK_TOOLS
         <set>

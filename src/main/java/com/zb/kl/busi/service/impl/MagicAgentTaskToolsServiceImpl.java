@@ -45,7 +45,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskToolsMapper, MagicAgentTaskTools> implements IMagicAgentTaskToolsService {
 
-    private final MagicAgentTaskToolsMapper MagicAgentTaskToolsMapper;
+    @Resource
+    MagicAgentTaskToolsMapper magicAgentTaskToolsMapper;
     @Resource
     MinioAble minioComponent;
     @Value("${minio.multimediaBucketName}")
@@ -60,7 +61,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     public Boolean checkTaskExistsByEntityCodeAndTaskName(String entityCode, String taskName) {
         LambdaQueryWrapper<MagicAgentTaskTools> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(MagicAgentTaskTools::getEntityCode, entityCode)
-                .eq(MagicAgentTaskTools::getTaskState, taskName);
+                .eq(MagicAgentTaskTools::getToolName, taskName);
         return count(wrapper) > 0;
     }
 
@@ -149,7 +150,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     @Override
     public APIResponse<String> deleteTaskByIds(String entityCode, List<String> idList) {
-        MagicAgentTaskToolsMapper.deleteByIds(idList);
+        magicAgentTaskToolsMapper.deleteByIds(idList);
         return APIResponse.success("删除成功！");
     }
 
@@ -159,7 +160,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     @Override
     public APIResponse<String> updateTaskById(MagicAgentTaskTools magicAgentTaskTools) {
-        if(MagicAgentTaskToolsMapper.updateById(magicAgentTaskTools) > 0){
+        if(magicAgentTaskToolsMapper.updateById(magicAgentTaskTools) > 0){
             return APIResponse.success("更新成功！");
         }
         return APIResponse.success("更新失败！");
@@ -468,7 +469,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     private void insertDataTable(String abilityCode, String entityCode, String functionTreeJson, String taskId) {
         try {
             //功能树表要存的数据
-            List<FunctionTree> functionTreeList = this.buildFunctionTree(functionTreeJson, taskId);
+            List<FunctionTree> functionTreeList = this.buildFunctionTree(entityCode, functionTreeJson, taskId);
 
             Map<String, Object> requestMap = Maps.newHashMap();
             requestMap.put("propCode", "PROP_functionTree");
@@ -566,10 +567,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      *
      * @param functionTreeList
      * @param functionTree
+     * @param entityCode
      * @param taskId
      * @return
      */
-    private List<FunctionTree> buildFunctionTree(String functionTreeJson, String taskId) {
+    private List<FunctionTree> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
+        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中数据,合并后的树中有这些id的排除,不要重复插入
+        List<String> functionIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
+
         List<FunctionTree> functionTreeList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
