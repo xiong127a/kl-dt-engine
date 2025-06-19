@@ -290,6 +290,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             childNode.put("label", stepJsonObject.getString("cont"));
                             childNode.put("functionType", "1");//类型:1-点击文字;2-点击图片
                             childNode.put("icon", stepJsonObject.getString("icon"));
+                            childNode.put("description", stepJsonObject.getString("description"));//描述
                             // 键盘输入内容,不是标记的参数
                             if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))) {
                                 childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
@@ -573,7 +574,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     private List<FunctionTree> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
         //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中数据,合并后的树中有这些id的排除,不要重复插入
-        List<String> functionIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
+        List<String> existIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
 
         List<FunctionTree> functionTreeList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
@@ -582,7 +583,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<Map<String, Object>> rootChildren = (List<Map<String, Object>>) tree.get("children");
         if (rootChildren != null && !rootChildren.isEmpty()) {
             for (Map<String, Object> rootNode : rootChildren) {
-                parseAndBuildFunctionTree(rootNode, functionTreeList, taskId);
+                parseAndBuildFunctionTree(rootNode, functionTreeList, taskId, existIdList);
             }
         }
 
@@ -592,16 +593,25 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 遍历 JSON 树结构并转换为 FunctionTree 列表
      *
-     * @param node           当前处理的 JSON 节点
+     * @param node             当前处理的 JSON 节点
      * @param functionTreeList 用来存储生成的 FunctionTree 对象
-     * @param taskId         当前任务 ID
+     * @param taskId           当前任务 ID
+     * @param existIdList      已存在的功能节点 ID 列表（用于去重）
      */
-    private void parseAndBuildFunctionTree(Map<String, Object> node, List<FunctionTree> functionTreeList, String taskId) {
+    private void parseAndBuildFunctionTree(Map<String, Object> node,
+                                           List<FunctionTree> functionTreeList,
+                                           String taskId,
+                                           List<String> existIdList) {
         // 提取当前节点的信息
         String id = String.valueOf(node.get("id"));
         String pid = String.valueOf(node.get("pid"));
         String label = String.valueOf(node.get("label"));
         String description = String.valueOf(node.getOrDefault("description", ""));
+
+        // 如果该 id 已存在，则跳过
+        if (existIdList != null && existIdList.contains(id)) {
+            return;
+        }
 
         // 构建 FunctionTree 对象并添加到列表中
         FunctionTree functionTree = FunctionTree.builder()
@@ -618,10 +628,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
         if (children != null && !children.isEmpty()) {
             for (Map<String, Object> childNode : children) {
-                parseAndBuildFunctionTree(childNode, functionTreeList, taskId); // 递归调用
+                parseAndBuildFunctionTree(childNode, functionTreeList, taskId, existIdList); // 递归调用
             }
         }
     }
-
 
 }
