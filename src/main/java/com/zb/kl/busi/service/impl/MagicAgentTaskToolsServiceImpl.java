@@ -95,7 +95,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             // 创建文件对象
             File file = new File(filePath);
             if (!file.exists()) {
-                return APIResponse.failure(-1, "log日志文件不存在！");
+                return APIResponse.failure(-1, "log日志文件不存在！请检查filePath=" + filePath);
             }
             //文件名：events16.log
             String fileName = file.getName();
@@ -163,7 +163,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         if(magicAgentTaskToolsMapper.updateById(magicAgentTaskTools) > 0){
             return APIResponse.success("更新成功！");
         }
-        return APIResponse.success("更新失败！");
+        return APIResponse.failure(-1, "更新失败！");
     }
 
     /**
