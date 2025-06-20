@@ -493,13 +493,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     entityCode);
 
             String responseStr = HttpUtilities.postWithTrace(url, JSON.toJSONString(requestMap));
+            log.info("功能树入数据表addDataTable response [ResponseStr={}].", responseStr);
             Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
 
             if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
                 log.error("addDataTable error [ResponseStr={}].", responseStr);
             }
         } catch (Exception e) {
-            log.error("addDataTable error [e={}].", e);
+            log.error("功能树入数据表addDataTable error [e={}].", e);
         }
 
     }
