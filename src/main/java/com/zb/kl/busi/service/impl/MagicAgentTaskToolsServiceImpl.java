@@ -359,6 +359,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 } catch (Exception e) {
                     log.error("The entity[entityCode={}] failed to save time series data.",
                             ThreadLocalUtil.getEntityCode());
+                    return APIResponse.failure(-1, "树节点存opentsdb失败,e={}" + e.toString());
                 }
 
                 return APIResponse.success(functionTree);
@@ -408,7 +409,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (oldChildMap.containsKey(newLabel)) {
                 mergeTreeNodes(oldChildMap.get(newLabel), newChild);
             } else {
-                // 如果不存在，则将新子节点添加到旧树中
+                // 如果不存在，则将新子节点添加到旧树中，同时将旧树的pid更新
+                String pid = String.valueOf(oldTree.get("id"));
+                newChild.put("pid", pid);
                 oldChildren.add(newChild);
             }
         }
@@ -454,6 +457,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 mergeTreeNodes(oldChildMap.get(newLabel), newChild);
             } else {
                 // 如果不存在，则将新子节点添加到旧节点中
+                String pid = String.valueOf(oldNode.get("id"));
+                newChild.put("pid", pid);
                 oldChildren.add(newChild);
             }
         }
