@@ -475,17 +475,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
             twinEntity.setAliasList(aliasList);
         }
-        // 获取LLM配置信息
-        DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityId(twinEntity.getId());
-        if(llmConfiguration != null){
-            String settingInfo = llmConfiguration.getConfigInfo();
-            if(StrUtil.isNotEmpty(settingInfo)){
-                JSONObject obj = JSON.parseObject(settingInfo);
-                JSONArray array = obj.getJSONArray("data");
-                JSONObject data = array.getJSONObject(0);
-                twinEntity.setSettingInfo(data);
-            }
-        }
         return twinEntity;
     }
 
