@@ -591,11 +591,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<Map<String, Object>> rootChildren = (List<Map<String, Object>>) tree.get("children");
         if (rootChildren != null && !rootChildren.isEmpty()) {
             for (Map<String, Object> rootNode : rootChildren) {
-                // 跳过已保存过的节点，继续处理下一个
-                String id = (String) rootNode.get("id");
-                if (existIdList != null && existIdList.contains(id)) {
-                    continue;
-                }
                 parseAndBuildFunctionTree(rootNode, functionTreeList, taskId, existIdList);
             }
         }
@@ -620,6 +615,17 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         String pid = String.valueOf(node.get("pid"));
         String label = String.valueOf(node.get("label"));
         String description = String.valueOf(node.getOrDefault("description", ""));
+
+        // 跳过库里已存在的节点，但继续处理其子节点
+        if (existIdList != null && existIdList.contains(id)) {
+            List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+            if (children != null && !children.isEmpty()) {
+                for (Map<String, Object> child : children) {
+                    parseAndBuildFunctionTree(child, functionTreeList, taskId, existIdList);
+                }
+            }
+            return;
+        }
 
         // 构建 FunctionTree 对象并添加到列表中
         FunctionTree functionTree = FunctionTree.builder()
