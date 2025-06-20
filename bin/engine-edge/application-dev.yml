@@ -249,3 +249,8 @@ job-admin:
 #开启MCP服务
 mcp:
   enable: true
+
+# RAG功能
+rag:
+  # 根据山哥工具生成功能树接口(刘岩)
+  generateFunctionTreePyUrl: http://192.168.1.161:8135/zb_log_merge/
