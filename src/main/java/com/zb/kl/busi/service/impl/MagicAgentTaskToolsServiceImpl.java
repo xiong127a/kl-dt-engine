@@ -309,6 +309,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             } else {
                                 //第一次添加时，将根节点的 children 列表设为空列表
                                 rootNode.put("children", new ArrayList<>());
+                                childNode.put("pid", rootNode.get("id"));//父节点id
                                 ((List<Map<String, Object>>) rootNode.get("children")).add(childNode);
                             }
 
