@@ -409,6 +409,27 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         return true;
     }
 
+    @Override
+    public Set<String> eventSubScanKeys(String keyPrefix) {
+        Set<String> result = Sets.newHashSet();
+
+        IgniteBiPredicate<String, Object> igniteBiPredicate = (o, o2) -> o.startsWith(keyPrefix);
+
+        try (QueryCursor<Cache.Entry<String, Object>> cursor = nonPersistentIgniteInstance.query(new ScanQuery<>(igniteBiPredicate))) {
+            cursor.forEach(stringStringEntry -> result.add(stringStringEntry.getKey()));
+        }catch (Exception e){
+            log.error("eventSubScanKeys error", e);
+            throw e;
+        }
+
+        return result;
+    }
+
+    @Override
+    public Object eventSubGetObjValue(String key) {
+        return nonPersistentIgniteInstance.get(key);
+    }
+
     // =============== 特殊方法 不适用其他业务 ==================
 }
 
