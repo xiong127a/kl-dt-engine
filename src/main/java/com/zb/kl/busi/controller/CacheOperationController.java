@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -184,4 +185,46 @@ public class CacheOperationController {
     }
 
     /************************************* COMMON OPERATION END *******************************************/
+    /************************************* COMMON OPERATION END *******************************************/
+
+    @Operation(summary = "事件-订阅映射使用，根据key前缀模糊查询缓存，可以查询任意类型缓存")
+    @GetMapping(value = "/getEventSubCacheDim")
+    public Response<Object> getEventSubCacheDim(@RequestParam("keyPrefix") String keyPrefix) {
+        Map<String, Object> result = Maps.newHashMap();
+
+        for (String key : igniteCacheAble.eventSubScanKeys(keyPrefix)) {
+
+            Object value = igniteCacheAble.eventSubGetObjValue(key);
+            if (value instanceof Map<?, ?> map) {
+                //TODO map value 为null时，返回数据为空
+                Map<String, Object> m = (Map<String, Object>) map;
+
+                for (Map.Entry<String, Object> entry : m.entrySet()) {
+                    if (null == entry.getValue()) {
+                        entry.setValue("Placeholder mark");
+                    }
+                }
+
+                result.put(key, m);
+
+                continue;
+            }
+
+            result.put(key, value);
+        }
+
+        return Response.success(result);
+    }
+
+    @Operation(summary = "事件-订阅映射使用，添加映射到缓存")
+    @GetMapping(value = "/addEventSubCache")
+    public Response<Object> addEventSubCache(@RequestParam("key") String key,
+                                             @RequestParam("key1") String key1,
+                                             @RequestParam("key2") String key2) {
+        igniteCacheAble.addValue(key, key1, key2, new SubscriptionDefinition());
+        return Response.success();
+    }
+
+    /************************************* COMMON OPERATION END *******************************************/
+
 }
