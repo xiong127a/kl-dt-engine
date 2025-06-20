@@ -62,10 +62,11 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     private final IgniteCache<String, String> stringCache;
 
     public IgniteCacheUtil2(Ignite ignite) {
-        this.stringCacheObjectValue = ignite.getOrCreateCache("engineCache");
-        this.stringCache = ignite.getOrCreateCache("engineCache");
-        this.setCache = ignite.getOrCreateCache("engineCache");
-        this.hashMapIgniteCache = ignite.getOrCreateCache("engineCache");
+        this.stringCacheObjectValue = ignite.cache("engineCache");
+        this.stringCache = ignite.cache("engineCache");
+        this.setCache = ignite.cache("engineCache");
+        this.hashMapIgniteCache = ignite.cache("engineCache");
+        this.nonPersistentIgniteInstance = ignite.cache("inMemoryCache");
     }
 
     @Override
@@ -248,19 +249,23 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         return stringCacheObjectValue.get(key);
     }
 
+    // =============== 特殊方法 不适用其他业务 ==================
+
+    private IgniteCache<String, Map> nonPersistentIgniteInstance;
+
     @Override
     public <K1> void addValue(String key, K1 key1, SubscriptionDefinition subscription) {
         key = keyPrefix + key;
-        Map<K1, Set<SubscriptionDefinition>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
+        Map<K1, Set<SubscriptionDefinition>> map = nonPersistentIgniteInstance.getAndPutIfAbsent(key, Maps.newHashMap());
 
         if (null == map) {
-            map = hashMapIgniteCache.get(key);
+            map = nonPersistentIgniteInstance.get(key);
 
             map.put(key1, Sets.newHashSet(Lists.newArrayList(subscription)));
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         } else if (!map.containsKey(key1)) {
             map.put(key1, Sets.newHashSet(Lists.newArrayList(subscription)));
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         } else {
             Set<SubscriptionDefinition> vs = map.get(key1);
             if (null == vs) {
@@ -269,14 +274,14 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
                 vs.stream().filter(subscriptionDefinition -> subscriptionDefinition.getCode().equals(subscription.getCode())).findAny().ifPresent(vs::remove);
                 vs.add(subscription);
             }
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         }
     }
 
     @Override
     public <K1, V> Set<V> getValue(String key) {
         key = keyPrefix + key;
-        Map<K1, Set<V>> map = hashMapIgniteCache.get(key);
+        Map<K1, Set<V>> map = nonPersistentIgniteInstance.get(key);
         if (map == null || map.isEmpty()) {
             return null;
         } else {
@@ -291,7 +296,7 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
     @Override
     public <K1> boolean delKey(String key, K1 key1) {
         key = keyPrefix + key;
-        Map<K1, Set<?>> map = hashMapIgniteCache.get(key);
+        Map<K1, Set<?>> map = nonPersistentIgniteInstance.get(key);
 
         if (null == map) {
             log.warn("Ignite cache key [{}] is null.", key);
@@ -308,9 +313,9 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         map.remove(key1);
 
         if (map.isEmpty()) {
-            hashMapIgniteCache.remove(key);
+            nonPersistentIgniteInstance.remove(key);
         } else {
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         }
 
         return true;
@@ -319,23 +324,23 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
 
     @Override
     public <K1, K2> void addValue(String key, K1 key1, K2 key2, SubscriptionDefinition subscription) {
-        Map<K1, Map<K2, Set<SubscriptionDefinition>>> map = hashMapIgniteCache.getAndPutIfAbsent(key, Maps.newHashMap());
+        Map<K1, Map<K2, Set<SubscriptionDefinition>>> map = nonPersistentIgniteInstance.getAndPutIfAbsent(key, Maps.newHashMap());
 
         if (null == map) {
-            map = hashMapIgniteCache.get(key);
+            map = nonPersistentIgniteInstance.get(key);
 
             Map<K2, Set<SubscriptionDefinition>> innerMap = Maps.newHashMap();
             innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(subscription)));
             map.put(key1, innerMap);
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         } else if (!map.containsKey(key1)) {
             Map<K2, Set<SubscriptionDefinition>> innerMap = Maps.newHashMap();
             innerMap.put(key2, Sets.newHashSet(Lists.newArrayList(subscription)));
             map.put(key1, innerMap);
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         } else if (!map.get(key1).containsKey(key2)) {
             map.get(key1).put(key2, Sets.newHashSet(Lists.newArrayList(subscription)));
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         } else {
             Set<SubscriptionDefinition> v = map.get(key1).get(key2);
             if (v == null) {
@@ -347,13 +352,13 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
                 v.add(subscription);
             }
 
-            hashMapIgniteCache.put(key, map);
+            nonPersistentIgniteInstance.put(key, map);
         }
     }
 
     @Override
     public <K1, K2, V> Set<V> getValue(String key, K1 key1) {
-        Map<K1, Map<K2, Set<V>>> map = hashMapIgniteCache.get(key);
+        Map<K1, Map<K2, Set<V>>> map = nonPersistentIgniteInstance.get(key);
         if (map == null || !map.containsKey(key1)) {
             return null;
         } else {
@@ -366,7 +371,7 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
 
     @Override
     public <K1, K2> boolean delKey(String key, K1 key1, K2 key2) {
-        Map<K1, Map<K2, Set<?>>> map = hashMapIgniteCache.get(key);
+        Map<K1, Map<K2, Set<?>>> map = nonPersistentIgniteInstance.get(key);
 
         if (null == map) {
             log.warn("Ignite cache key [{}] is null.", key);
@@ -389,19 +394,21 @@ public class IgniteCacheUtil2 implements IgniteCacheAble {
         if (null == k2ListMap || k2ListMap.isEmpty()) {
             map.remove(key1);
             if (map.isEmpty()) {
-                hashMapIgniteCache.remove(key);
+                nonPersistentIgniteInstance.remove(key);
                 return true;
             }
         } else {
             k2ListMap.remove(key2);
             if (k2ListMap.isEmpty()) {
-                hashMapIgniteCache.remove(key);
+                nonPersistentIgniteInstance.remove(key);
                 return true;
             }
         }
-        hashMapIgniteCache.put(key, map);
+        nonPersistentIgniteInstance.put(key, map);
 
         return true;
     }
+
+    // =============== 特殊方法 不适用其他业务 ==================
 }
 

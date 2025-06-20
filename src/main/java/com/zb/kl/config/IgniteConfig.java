@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import jakarta.annotation.Resource;
 import lombok.Data;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.IgniteCache;
@@ -73,14 +72,13 @@ public class IgniteConfig {
 
     private Ignite ignite;
 
-    @SneakyThrows
     @Order(Ordered.HIGHEST_PRECEDENCE)
     @Bean
-    public Ignite igniteInstance() {
+    public Ignite igniteInstance() throws Exception {
         try {
             log.info("The ignite instance initialize start...");
 
-            if ("edge".equals(executeModel)){
+            if ("edge".equals(executeModel)) {
                 Ignite start = Ignition.start(getEdgeIgniteConfiguration());
                 this.ignite = start;
                 return start;
@@ -111,9 +109,9 @@ public class IgniteConfig {
 //            ignite.cluster().baselineAutoAdjustTimeout(300000);//ms
 
             // 创建redis缓存
-            ignite.getOrCreateCache(getRedisCacheConfiguration("redisCache"));
+            // ignite.getOrCreateCache(getRedisCacheConfiguration("redisCache"));
             //创建数据库模式BUILDER
-            ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
+            // ignite.getOrCreateCache(getDBCacheConfiguration("BUILDER"));
 
 //        List<String> cacheNames = new ArrayList<>();
 //        cacheNames.add("redisCache");
@@ -125,7 +123,7 @@ public class IgniteConfig {
 
             this.ignite = ignite;
             return ignite;
-        }catch (Exception e){
+        } catch (Exception e) {
             log.error("Ignite instance initialization failed.", e);
             throw e;
         }
@@ -228,18 +226,24 @@ public class IgniteConfig {
 
         // 设置数据存储配置
         DataStorageConfiguration dsCfg = new DataStorageConfiguration()
+                .setDataRegionConfigurations(getInMemoryDataRegionConfiguration())
                 .setDefaultDataRegionConfiguration(getDataRegionConfiguration());
+
+        // 设置缓存配置
+        cfg.setCacheConfiguration(getRedisCacheConfiguration("engineCache"), getInMemoryConfiguration(), getDBCacheConfiguration("BUILDER"));
+
         //WAL 段的大小设置为了 512MB。然而，如果你不设置 setWalSegmentSize，Ignite 将继续使用默认的 256MB 大小。这个默认值是在 Ignite 的内部配置中设定的
         //dsCfg.setWalSegmentSize(512 * 1024 * 1024);
         //设置WAL模式，FSYNC, LOG_ONLY, BACKGROUND, 和 NONE，默认是FSYNC,这意味着每次事务提交或数据更改时，相关的日志记录都会被同步到磁盘，以确保数据的持久性和一致性
         dsCfg.setWalMode(WALMode.FSYNC);
-        /*.setStoragePath(igniteWorkDir+"\\dateStorage")
-        .setWalArchivePath(igniteWorkDir+"\\walArchive");*/
-        cfg.setDataStorageConfiguration(dsCfg);
 
         //设置ignite数据存储区域
         //cfg.setWorkDirectory("D:\\server\\igniteWorkDir");
         cfg.setWorkDirectory(igniteWorkDir);
+
+        /*.setStoragePath(igniteWorkDir+"\\dateStorage")
+        .setWalArchivePath(igniteWorkDir+"\\walArchive");*/
+        cfg.setDataStorageConfiguration(dsCfg);
 
         /**
          * metricsLogFrequency：单位ms，控制指标被记录到日志中的频率。默认情况下，Ignite每隔一段时间（默认是30秒）
@@ -276,13 +280,26 @@ public class IgniteConfig {
     }
 
     /**
+     * 配置非持久化数据区域
+     * @return
+     */
+    private DataRegionConfiguration getInMemoryDataRegionConfiguration() {
+        return new DataRegionConfiguration()
+                //数据区域名称
+                .setName("inMemoryRegion")
+                .setInitialSize(50L * 1024 * 1024)  // 50MB初始大小
+                .setMaxSize(500L * 1024 * 1024) // 500MB最大大小
+                .setPersistenceEnabled(false); // 禁用持久化
+    }
+
+    /**
      * 数据库缓存配置
      * @return
      */
     private CacheConfiguration<Object, Object> getDBCacheConfiguration(String cacheName) {
         return new CacheConfiguration<>(cacheName)
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
-                .setDataRegionName("engine")
+                .setDataRegionName(dataRegionName)
                 //数据库
                 .setSqlSchema("BUILDER")
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
@@ -299,13 +316,13 @@ public class IgniteConfig {
     }
 
     /**
-     * redis缓存配置
+     * redis缓存配置（持久化缓存配置）
      * @return
      */
     private CacheConfiguration<Object, Object> getRedisCacheConfiguration(String cacheName) {
         return new CacheConfiguration<>(cacheName)
                 // 设置数据区域名称,指定缓存数据将被存储在该命名的数据区域中。
-                .setDataRegionName("engine")
+                .setDataRegionName(dataRegionName)
                 // 设置缓存模式为分区模式。在这种模式下，数据被分割成多个分区，每个分区可以被存储在不同的节点上。
                 .setCacheMode(CacheMode.PARTITIONED)
                 // 设置原子性模式，如ATOMIC（原子性）或TRANSACTIONAL（事务性）
@@ -316,5 +333,13 @@ public class IgniteConfig {
                 .setWriteSynchronizationMode(CacheWriteSynchronizationMode.PRIMARY_SYNC);
     }
 
+    /**
+     * 缓存配置（非持久化缓存配置）
+     * @return
+     */
+    private CacheConfiguration<Object, Object> getInMemoryConfiguration() {
+        return new CacheConfiguration<>("inMemoryCache")
+                .setDataRegionName("inMemoryRegion");  // 关联非持久化数据区域
+    }
 
 }
