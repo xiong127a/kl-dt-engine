@@ -360,13 +360,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             ThreadLocalUtil.getEntityCode());
                 }
 
+                return APIResponse.success(functionTree);
             }
         } catch (Exception e) {
             log.error("generateFunctionTree entityCode={},logPath={} error={}", entityCode, logPath, e);
             return APIResponse.failure(-1, String.format("generateFunctionTree异常,原因=%s", e));
         }
 
-        return APIResponse.success(String.format("生成功能树成功！"));
+        return APIResponse.success();
     }
 
     /**
