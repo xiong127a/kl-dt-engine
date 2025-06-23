@@ -528,8 +528,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         // 构建查询语句
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        if (result.isEmpty()){
+            return;
+        }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("pid"))) {
+        if (node == null || "0".equals(node.get("ATTR_PID"))) {
             // 终止条件：没有父节点或 pid=0
             String name = String.valueOf(node.get("ATTR_NAME"));
             if (StrUtil.isNotEmpty(name)){
