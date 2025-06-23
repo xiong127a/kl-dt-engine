@@ -15,6 +15,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
+import com.zb.kl.kldtcommons.jdbckl.KLJdbc;
+import com.zb.kl.kldtcommons.jdbckl.handler.ResultSetHandler;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
@@ -504,6 +506,42 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             log.error("功能树入数据表addDataTable error [e={}].", e);
         }
 
+    }
+
+    /**
+     * 根据 功能id(functionId) 获取当前节点到根节点的路径 name->name->name
+     */
+    @Override
+    public String getFunctionPath(String id) {
+        List<String> pathNames = new ArrayList<>();
+        buildPath(id, pathNames);
+        Collections.reverse(pathNames); // 反转顺序，使根在前
+        return String.join("->", pathNames);
+    }
+
+    /**
+     * 递归构建路径
+     */
+    private void buildPath(String id, List<String> pathNames) {
+        // 表名
+        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        // 构建查询语句
+        String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        Map<String, Object> node = result.get(0);
+        if (node == null || "0".equals(node.get("pid"))) {
+            // 终止条件：没有父节点或 pid=0
+            String name = String.valueOf(node.get("ATTR_NAME"));
+            if (StrUtil.isNotEmpty(name)){
+                pathNames.add(name);
+            }
+            return;
+        }
+        String name = String.valueOf(node.get("ATTR_NAME"));
+        if (StrUtil.isNotEmpty(name)){
+            pathNames.add(name);
+        }
+        buildPath(String.valueOf(node.get("ATTR_PID")), pathNames);
     }
 
     /**
