@@ -642,13 +642,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<FunctionTree> functionTreeList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
-        // 解析根节点下的所有子节点
-        List<Map<String, Object>> rootChildren = (List<Map<String, Object>>) tree.get("children");
-        if (rootChildren != null && !rootChildren.isEmpty()) {
-            for (Map<String, Object> rootNode : rootChildren) {
-                parseAndBuildFunctionTree(rootNode, functionTreeList, taskId, existIdList);
-            }
-        }
+        parseAndBuildFunctionTree(tree, functionTreeList, taskId, existIdList);
 
         return functionTreeList;
     }
