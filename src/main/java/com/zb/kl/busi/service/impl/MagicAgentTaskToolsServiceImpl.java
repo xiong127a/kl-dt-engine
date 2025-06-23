@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
@@ -189,9 +190,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 log.error("The entity[entityCode={}] failed to save time series data.",
                         ThreadLocalUtil.getEntityCode());
             }
-            //String lastlogResult = functionTreeDto != null ? String.valueOf(functionTreeDto.getLogResult()) : "[]";
-            // TODO 测试,目前还没合并树功能,旧树先传空
-            String lastlogResult = "[]";
 
             /**
              * 调用算法(覃祥坤)接口生成功能树
@@ -200,7 +198,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             HttpResponse response = null;
             try {
                 //logPath需要将/转义为//
-                requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), lastlogResult);
+                requestBody = String.format("{\"log_list\":[\"%s\"],\"software\":{\"name\":\"%s\",\"description\":\"%s\"}}",
+                        logPath.replace("\\", "\\\\"), softwareName, softwareDesc);
                 HttpRequest httpRequest = HttpUtil.createPost(generateFunctionTreePyUrl)
                         .header("Content-Type", "application/json")
                         .timeout(300000) // 修改为5分钟超时时间
@@ -233,15 +232,17 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (responseObj != null && responseObj.containsKey("data")) {
                 JSONArray dataArray = responseObj.getJSONArray("data");
                 // 构建树结构
-                Map<String, Object> tree = new HashMap<>();
+                /*Map<String, Object> tree = new HashMap<>();
                 tree.put("id", "0");
                 tree.put("label", "根节点");
                 List<Map<String, Object>> treeList = new ArrayList<>();
-                tree.put("children", treeList);
-                //功能树表要存的数据
-                //this.buildFunctionTree(functionTreeList, tree, taskId);
+                tree.put("children", treeList);*/
 
+                // 最终生成的树
+                Map<String, Object> tree = new HashMap<>();
 
+                //标记外层循环
+                outerLoop:
                 for (int i = 0; i < dataArray.size(); i++) {
                     JSONObject data = dataArray.getJSONObject(i);
                     if (data == null || !data.containsKey("paths")) {
@@ -265,19 +266,22 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             continue;
                         }
 
-                        // 每组元素的根节点
-                        Map<String, Object> rootNode = new HashMap<>();
-                        rootNode.put("id", IdUtil.fastSimpleUUID());
-                        rootNode.put("pid", "0");
-                        rootNode.put("label", softwareJsonObject.getString("winName"));
+                        //是否和目标系统是同一软件,1-是;0-否
+                        String isEqual = softwareJsonObject.getString("is_equal");
+                        if ("0".equals(isEqual)){
+                            log.info("录制的软件和软件名不同:is_equal={},winName={}", isEqual, softwareJsonObject.getString("winName"));
+                            //跳出dataArray循环
+                            break outerLoop;
+                        }
+
+                        tree.put("id", IdUtil.fastSimpleUUID());
+                        tree.put("pid", "0");
+                        tree.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
-                        rootNode.put("softName", softwareJsonObject.getString("softName"));
-                        rootNode.put("description", softwareJsonObject.getString("description"));//描述
-
-                        //功能树表要存的数据
-                        //this.buildFunctionTree(functionTreeList, rootNode, taskId);
+                        tree.put("softName", softwareJsonObject.getString("softName"));
+                        tree.put("description", softwareJsonObject.getString("description"));//描述
 
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
@@ -309,21 +313,24 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                                 }
                                 childNode.put("pid", previousChildNode.get("id"));//父节点id
                                 ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
-                                //功能树表要存的数据
-                                //this.buildFunctionTree(functionTreeList, childNode, taskId);
                             } else {
                                 //第一次添加时，将根节点的 children 列表设为空列表
-                                rootNode.put("children", new ArrayList<>());
-                                childNode.put("pid", rootNode.get("id"));//父节点id
-                                ((List<Map<String, Object>>) rootNode.get("children")).add(childNode);
+                                tree.put("children", new ArrayList<>());
+                                childNode.put("pid", tree.get("id"));//父节点id
+                                ((List<Map<String, Object>>) tree.get("children")).add(childNode);
                             }
 
                             // 更新上一个节点为当前节点
                             previousChildNode = childNode;
                         }
 
-                        treeList.add(rootNode);
+                        //treeList.add(rootNode);
                     }
+                }
+
+                if(CollUtil.isEmpty(tree)){
+                    log.info("日志未解析成树,直接返回");
+                    return APIResponse.failure(-1, "日志未解析成树,直接返回");
                 }
 
                 /**
