@@ -328,9 +328,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     }
                 }
 
-                if(CollUtil.isEmpty(tree)){
-                    log.info("日志未解析成树,直接返回");
-                    return APIResponse.failure(-1, "日志未解析成树,直接返回");
+                //没有旧树 且 当前log未生成树时
+                if((oldFunctionTreeDto == null || StrUtil.isEmpty(oldFunctionTreeDto.getTreeJson()))
+                        && CollUtil.isEmpty(tree)){
+                    log.info("没有旧树且当前日志未解析成树,不处理");
+                    return APIResponse.failure(-1, "没有旧树且当前日志未解析成树,不处理");
                 }
 
                 /**
