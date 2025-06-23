@@ -187,9 +187,9 @@ ignite:
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
     zkNamespace: /ignite-local
     # session超时时间,ms
-    sessionTimeout: 30000
+    sessionTimeout: 300000
     # 加入超时时间,ms
-    joinTimeout: 10000
+    joinTimeout: 100000
   tcpCommunicationSpi:
     #NIO连接数,不设置时默认为CPU核数
     selectorsCount: 8
@@ -250,4 +250,4 @@ mcp:
 # RAG功能
 rag:
   # 根据山哥工具生成功能树接口(刘岩)
-  generateFunctionTreePyUrl: http://192.168.1.161:8135/zb_log_merge/
+  generateFunctionTreePyUrl: http://192.168.1.161:8135/parse_logs/

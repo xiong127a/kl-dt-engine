@@ -183,4 +183,4 @@ mcp:
 # RAG功能
 rag:
   # 根据山哥工具生成功能树接口(刘岩)
-  generateFunctionTreePyUrl: http://XXXXXXX:8135/zb_log_merge/
+  generateFunctionTreePyUrl: http://XXXXXXX:8135/parse_logs/

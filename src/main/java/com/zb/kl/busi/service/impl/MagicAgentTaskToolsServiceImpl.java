@@ -53,7 +53,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     MinioAble minioComponent;
     @Value("${minio.multimediaBucketName}")
     private String bucketName;
-    //http://192.168.1.161:8135/zb_log_merge/
+    //http://192.168.1.161:8135/parse_logs/
     @Value("${rag.generateFunctionTreePyUrl}")
     private String generateFunctionTreePyUrl;
     @Resource
@@ -172,11 +172,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @param abilityCode
      * @param entityCode
      * @param logPath
-     * @param taskId MAGIC_AGENT_TASK_TOOLS表id
+     * @param taskId       MAGIC_AGENT_TASK_TOOLS表id
+     * @param userId
+     * @param softwareName
+     * @param softwareDesc
      * @return
      */
     @Override
-    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId) {
+    public APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId, String userId, String softwareName, String softwareDesc) {
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto oldFunctionTreeDto = null;
@@ -348,7 +351,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 /**
                  * 将功能树节点和参数入数据表,ignite
                  */
-                this.insertDataTable(abilityCode, entityCode, functionTree, taskId);
+                this.insertDataTable(abilityCode, entityCode, functionTree, taskId, userId);
 
                 //入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
@@ -475,8 +478,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @param entityCode
      * @param functionTreeJson 功能树json
      * @param taskId
+     * @param userId
      */
-    private void insertDataTable(String abilityCode, String entityCode, String functionTreeJson, String taskId) {
+    private void insertDataTable(String abilityCode, String entityCode, String functionTreeJson, String taskId, String userId) {
         try {
             //功能树表要存的数据
             List<FunctionTree> functionTreeList = this.buildFunctionTree(entityCode, functionTreeJson, taskId);
