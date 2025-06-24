@@ -82,7 +82,7 @@ public class IgniteChannel implements IEventChannel {
         }
         assignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
 
-        log.info("Send event message[{}] to Topic[{}]", JSONObject.toJSONString(eventData), dtEvent.getTopic());
+        log.info("Send event message[{}] to Topic[{}]", JSONObject.toJSONString(getDtEventMap(dtEvent)), dtEvent.getTopic());
     }
 
     // discard 数字模型上的订阅逻辑废弃
