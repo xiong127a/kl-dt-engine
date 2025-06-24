@@ -207,18 +207,18 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 log.info("调用算法接口,url:{},requestBody:{}", generateFunctionTreePyUrl, requestBody);
                 response = httpRequest.execute();
             } catch (Exception e) {
-                log.error("调用算法接口失败,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, response);
-                return APIResponse.failure(-1, String.format("调用算法接口失败,原因%s", response));
+                log.error("调用算法接口异常,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, e);
+                return APIResponse.failure(-1, String.format("调用算法接口异常,入参=%s,原因=%s", requestBody, e));
             }
 
             if (response.getStatus() != 200){
                 log.error("调用算法接口失败,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, response);
-                return APIResponse.failure(-1, String.format("调用算法接口失败,原因%s", response));
+                return APIResponse.failure(-1, String.format("调用算法接口失败,入参=%s,原因=%s", requestBody, response));
             }
 
             // 获取响应内容
             String responseStr = response.body();
-            log.info("调用算法解析树成功,响应:{}", responseStr);
+            log.info("调用算法解析树成功,入参={},响应={}", requestBody, responseStr);
 
             // 前后有双引号时删除
             responseStr = responseStr.replaceAll("^\"|\"$", "");
@@ -243,6 +243,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 // 最终生成的树
                 Map<String, Object> tree = new HashMap<>();
 
+                //解析日志的消息
+                StringBuffer parseLogMsg = new StringBuffer();
                 //标记外层循环
                 outerLoop:
                 for (int i = 0; i < dataArray.size(); i++) {
@@ -272,8 +274,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         String isEqual = softwareJsonObject.getString("is_equal");
                         if ("0".equals(isEqual)){
                             log.info("录制的软件和软件名不同:is_equal={},winName={}", isEqual, softwareJsonObject.getString("winName"));
-                            //跳出dataArray循环
-                            break outerLoop;
+                            parseLogMsg.append(String.format("录制的软件和软件名不同:is_equal=%s,softwareName=%s,winName=%s；", isEqual, softwareName, softwareJsonObject.getString("winName")));
+                            // 跳过当前软件,继续处理下一个软件
+                            continue outerLoop;
                         }
 
                         tree.put("id", IdUtil.fastSimpleUUID());
@@ -334,7 +337,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 if((oldFunctionTreeDto == null || StrUtil.isEmpty(oldFunctionTreeDto.getTreeJson()))
                         && CollUtil.isEmpty(tree)){
                     log.info("没有旧树且当前日志未解析成树,不处理");
-                    return APIResponse.failure(-1, "没有旧树且当前日志未解析成树,不处理");
+                    return APIResponse.failure(-1, "没有旧树且当前日志未解析成树,不处理,处理过程：" + parseLogMsg.toString());
                 }
 
                 /**
