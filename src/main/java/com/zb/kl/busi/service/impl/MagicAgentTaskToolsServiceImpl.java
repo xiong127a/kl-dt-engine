@@ -204,6 +204,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         .header("Content-Type", "application/json")
                         .timeout(300000) // 修改为5分钟超时时间
                         .body(requestBody);
+                log.info("调用算法接口,url:{},requestBody:{}", generateFunctionTreePyUrl, requestBody);
                 response = httpRequest.execute();
             } catch (Exception e) {
                 log.error("调用算法接口失败,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, response);
@@ -217,6 +218,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
             // 获取响应内容
             String responseStr = response.body();
+            log.info("调用算法解析树成功,响应:{}", responseStr);
 
             // 前后有双引号时删除
             responseStr = responseStr.replaceAll("^\"|\"$", "");
