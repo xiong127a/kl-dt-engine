@@ -204,19 +204,21 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         .header("Content-Type", "application/json")
                         .timeout(300000) // 修改为5分钟超时时间
                         .body(requestBody);
+                log.info("调用算法接口,url:{},requestBody:{}", generateFunctionTreePyUrl, requestBody);
                 response = httpRequest.execute();
             } catch (Exception e) {
-                log.error("调用算法接口失败,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, response);
-                return APIResponse.failure(-1, String.format("调用算法接口失败,原因%s", response));
+                log.error("调用算法接口异常,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, e);
+                return APIResponse.failure(-1, String.format("调用算法接口异常,入参=%s,原因=%s", requestBody, e));
             }
 
             if (response.getStatus() != 200){
                 log.error("调用算法接口失败,url:{},requestBody:{},response:{}", generateFunctionTreePyUrl, requestBody, response);
-                return APIResponse.failure(-1, String.format("调用算法接口失败,原因%s", response));
+                return APIResponse.failure(-1, String.format("调用算法接口失败,入参=%s,原因=%s", requestBody, response));
             }
 
             // 获取响应内容
             String responseStr = response.body();
+            log.info("调用算法解析树成功,入参={},响应={}", requestBody, responseStr);
 
             // 前后有双引号时删除
             responseStr = responseStr.replaceAll("^\"|\"$", "");
@@ -241,6 +243,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 // 最终生成的树
                 Map<String, Object> tree = new HashMap<>();
 
+                //解析日志的消息
+                StringBuffer parseLogMsg = new StringBuffer();
                 //标记外层循环
                 outerLoop:
                 for (int i = 0; i < dataArray.size(); i++) {
@@ -270,8 +274,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         String isEqual = softwareJsonObject.getString("is_equal");
                         if ("0".equals(isEqual)){
                             log.info("录制的软件和软件名不同:is_equal={},winName={}", isEqual, softwareJsonObject.getString("winName"));
-                            //跳出dataArray循环
-                            break outerLoop;
+                            parseLogMsg.append(String.format("录制的软件和软件名不同:is_equal=%s,softwareName=%s,winName=%s；", isEqual, softwareName, softwareJsonObject.getString("winName")));
+                            // 跳过当前软件,继续处理下一个软件
+                            continue outerLoop;
                         }
 
                         tree.put("id", IdUtil.fastSimpleUUID());
@@ -332,7 +337,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 if((oldFunctionTreeDto == null || StrUtil.isEmpty(oldFunctionTreeDto.getTreeJson()))
                         && CollUtil.isEmpty(tree)){
                     log.info("没有旧树且当前日志未解析成树,不处理");
-                    return APIResponse.failure(-1, "没有旧树且当前日志未解析成树,不处理");
+                    return APIResponse.failure(-1, "没有旧树且当前日志未解析成树,不处理,处理过程：" + parseLogMsg.toString());
                 }
 
                 /**
@@ -362,7 +367,12 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                  */
                 this.insertDataTable(abilityCode, entityCode, functionTree, taskId, userId);
 
-                //入时序库
+                /**
+                 * 查出叶子节点入向量库
+                 */
+                this.insertVectorDB(abilityCode, entityCode, userId);
+
+                //功能树json入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
                 try {
                     tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
@@ -493,6 +503,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         try {
             //功能树表要存的数据
             List<FunctionTree> functionTreeList = this.buildFunctionTree(entityCode, functionTreeJson, taskId);
+            if (CollUtil.isEmpty(functionTreeList)){
+                return;
+            }
 
             Map<String, Object> requestMap = Maps.newHashMap();
             requestMap.put("propCode", "PROP_functionTree");
@@ -522,14 +535,102 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
-     * 根据 功能id(functionId) 获取当前节点到根节点的路径 name->name->name
+     * 入向量库
+     *
+     * @param functionTreeJson
+     * @param taskId
+     * @param entityCode
+     * @param userId
+     * @return
+     */
+    private void insertVectorDB(String abilityCode, String entityCode, String userId) {
+        try {
+            // 表名
+            String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+            // 根据实体查所有要入向量库的叶子节点
+            String sql = "select * from "+ tableName + " where ATTR_LEAF_FLAG = '1' AND ENTITY_CODE = ?";
+            List<Map<String, Object>> resultList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), entityCode);
+            if (resultList.isEmpty()){
+                return;
+            }
+
+            /*----------------------------------删除向量库中的旧数据-START----------------------------------------*/
+            try {
+                /**
+                 * 保存新数据前先将所有旧数据删除再插入,不判断增量,减少数据不一致
+                 */
+                Map<String, Object> deleteMap = Maps.newHashMap();
+                Map<String, String> deletePramMap = new HashMap<>();
+                deletePramMap.put("entity_code", entityCode);
+                deleteMap.put("operateType", "3");//2-删除
+                deleteMap.put("dataParam", deletePramMap);
+                String deleteUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
+                        SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                        abilityCode,
+                        entityCode);
+                log.info("删除向量库数据开始[url={}, request={}].", deleteUrl, deleteMap);
+                //deleteResponseStr格式：{"code":0,"msg":"请求成功！","data":{"schema":[{"code":"result","dataType":"STRING","name":"result","description":"","ordinal":0}],"data":[{"result":"{\"code\":200,\"data\":{\"result\":\"created\",\"created\":true,\"id\":6.2001524721036841E18,\"table\":\"entity_tree_node\",\"status\":201},\"message\":\"操作成功\"}"}]}}
+                String deleteResponseStr = HttpUtilities.postWithTrace(deleteUrl, JSON.toJSONString(deleteMap));
+                log.info("删除向量库数据结束[url={}, response={}].", deleteUrl, deleteResponseStr);
+                /*----------------------------------删除向量库中的旧数据-END----------------------------------------*/
+            } catch (Exception e) {
+                log.error("删除向量库数据异常[e={}].", e);
+            }
+
+            /*----------------------------------插入向量库-START----------------------------------------*/
+            try {
+                for (Map<String, Object> dataMap : resultList) {
+                    /**
+                     * 将叶子节点到根节点的描述接拼起来,中间用；连接，用于RAG召回
+                     * 如:点击进入写邮件主页面；在抄送栏输入邮箱地址；在收件人栏输入邮箱地址；输入邮件主题为test02；在指定位置输入测试内容test02；点击发送邮件按钮
+                     */
+                    String functionPathDesc = getFunctionPathDesc(String.valueOf(dataMap.get("ATTR_FUNCTIONID")));
+
+                    //叶子节点入向量库
+                    //dataParam格式：{"ability_code":"170601929429123","twin_code":"Software","entity_code":"ENTITY_SOFTWARE_1749728068384123","user_id":"","node_id":"1749728068384123","node_describe":}
+                    Map<String, Object> insertPramMap = Maps.newHashMap();
+                    insertPramMap.put("ability_code", abilityCode);
+                    insertPramMap.put("twin_code", "Software");
+                    insertPramMap.put("entity_code", entityCode);
+                    insertPramMap.put("user_id", userId);
+                    insertPramMap.put("node_id", dataMap.get("ATTR_FUNCTIONID"));
+                    insertPramMap.put("node_describe", functionPathDesc);
+
+                    /**
+                     * 入向量库
+                     * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/SERV_manticoreSearch
+                     */
+                    Map<String, Object> insertMap = Maps.newHashMap();
+                    insertMap.put("operateType", "2");//2-插入
+                    insertMap.put("dataParam", insertPramMap);
+                    String insertUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
+                            SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                            abilityCode,
+                            entityCode);
+                    log.info("插入向量库数据开始[url={}, request={}].", insertUrl, insertMap);
+                    String insertResponseStr = HttpUtilities.postWithTrace(insertUrl, JSON.toJSONString(insertMap));
+                    //Map<String, Object> responseMap = JSON.parseObject(insertResponseStr, Map.class);
+                    log.info("插入向量库数据结束[url={}, response={}].", insertUrl, insertResponseStr);
+                }
+                /*----------------------------------插入向量库-END----------------------------------------*/
+            } catch (Exception e) {
+                log.error("功能树入向量库异常[e={}].", e);
+            }
+
+        } catch (Exception e) {
+            log.error("功能树入数据表addDataTable error [e={}].", e);
+        }
+    }
+
+    /**
+     * 根据 功能id(functionId) 获取当前节点到根节点的名称接拼起来：用户名->密码->登陆->收件人->主题->添加附件->发送
      */
     @Override
     public String getFunctionPath(String id) {
         List<String> pathNames = new ArrayList<>();
         buildPath(id, pathNames);
         Collections.reverse(pathNames); // 反转顺序，使根在前
-        return String.join("->", pathNames);
+        return String.join("/", pathNames);
     }
 
     /**
@@ -561,6 +662,44 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
+     * 根据 功能id(functionId) 获取当前节点到根节点的描述接拼起来：打开浏览器->输入用户名->输入密码->点击登陆->填写收件人->填写主题->发送
+     */
+    public String getFunctionPathDesc(String id) {
+        List<String> pathDesc = new ArrayList<>();
+        buildPathDesc(id, pathDesc);
+        Collections.reverse(pathDesc); // 反转顺序，使根在前
+        return String.join("；", pathDesc);
+    }
+
+    /**
+     * 递归构建路径
+     */
+    private void buildPathDesc(String id, List<String> pathDesc) {
+        // 表名
+        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        // 构建查询语句
+        String sql = "select ATTR_PID,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        if (result.isEmpty()){
+            return;
+        }
+        Map<String, Object> node = result.get(0);
+        if (node == null || "0".equals(node.get("ATTR_PID"))) {
+            // 终止条件：没有父节点或 pid=0
+            String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
+            if (StrUtil.isNotEmpty(description)){
+                pathDesc.add(description);
+            }
+            return;
+        }
+        String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
+        if (StrUtil.isNotEmpty(description)){
+            pathDesc.add(description);
+        }
+        buildPathDesc(String.valueOf(node.get("ATTR_PID")), pathDesc);
+    }
+
+    /**
      * 根据任务id删除数据表
      *
      * @param abilityCode
@@ -577,7 +716,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             requestMap.put("value", taskId);
 
             /**
-             * 删除数据表
+             * 删除数据表数据
              * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/dataTableDelete
              */
             String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/dataTableDelete",
@@ -642,13 +781,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<FunctionTree> functionTreeList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
-        // 解析根节点下的所有子节点
-        List<Map<String, Object>> rootChildren = (List<Map<String, Object>>) tree.get("children");
-        if (rootChildren != null && !rootChildren.isEmpty()) {
-            for (Map<String, Object> rootNode : rootChildren) {
-                parseAndBuildFunctionTree(rootNode, functionTreeList, taskId, existIdList);
-            }
-        }
+        parseAndBuildFunctionTree(tree, functionTreeList, taskId, existIdList);
 
         return functionTreeList;
     }
@@ -699,7 +832,20 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             for (Map<String, Object> childNode : children) {
                 parseAndBuildFunctionTree(childNode, functionTreeList, taskId, existIdList); // 递归调用
             }
+        }else{
+            //叶子节点
+            functionTree.setAttr_leaf_flag("1");
         }
+    }
+
+    /**
+     * @param abilityCode
+     * @param functionIdList
+     * @return
+     */
+    @Override
+    public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
+        return null;
     }
 
 }

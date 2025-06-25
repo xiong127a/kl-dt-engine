@@ -64,6 +64,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
 
+    private static final List<String> NOT_NEED_ENTITY_CODE_SERVICES = List.of("filter", "count");
+
     private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
 
     @Resource
@@ -84,8 +86,10 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
          * 不需要传实体code的场景
          * 边缘端启动时才加载工具智能体
          */
-        if ("filter".equals(serviceCode) || "count".equals(serviceCode)
-                || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin))) {
+        if (NOT_NEED_ENTITY_CODE_SERVICES.contains(serviceCode)
+                || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin))
+                // 如果是软件本体的向量数据库操作-增删改查服务时，不需要传entityCode
+                || (twinCode.equals("Software") && "SERV_manticoreSearch".equals(serviceCode))) {
             Object abilityCodeObj = params.get("abilityCode");
             if (null == abilityCodeObj) {
                 log.error("Lack abilityCode!");
