@@ -43,5 +43,14 @@
     <delete id="deleteByEntityId">
         delete from DIGITAL_TWIN_ENTITY_ALIAS where ENTITY_ID = #{entityId}
     </delete>
+    
+    <select id="listByEntityId" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias">
+        <if test="null != entityIdList and entityIdList.size() > 0">
+            select * from DIGITAL_TWIN_ENTITY_ALIAS where ENTITY_ID in
+            <foreach item="entityId" collection="entityIdList" separator="," open="(" close=")" index="">
+                #{entityId}
+            </foreach>
+        </if>
+    </select>
 
 </mapper>
