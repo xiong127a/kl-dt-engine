@@ -367,6 +367,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                  */
                 this.insertDataTable(abilityCode, entityCode, functionTree, taskId, userId);
 
+                /**
+                 * 查出叶子节点入向量库
+                 */
+                //this.insertVectorDB(abilityCode, entityCode, userId);
+
                 //入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
                 try {
@@ -527,7 +532,92 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
-     * 根据 功能id(functionId) 获取当前节点到根节点的路径 name->name->name
+     * 入向量库
+     *
+     * @param functionTreeJson
+     * @param taskId
+     * @param entityCode
+     * @param userId
+     * @return
+     */
+    private void insertVectorDB(String abilityCode, String entityCode, String userId) {
+        try {
+            // 表名
+            String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+            // 根据实体查所有要入向量库的叶子节点
+            String sql = "select * from "+ tableName + " where ATTR_LEAF_FLAG = '1' AND ENTITY_CODE = ?";
+            List<Map<String, Object>> resultList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), entityCode);
+            if (resultList.isEmpty()){
+                return;
+            }
+
+            /*----------------------------------删除向量库中的旧数据-START----------------------------------------*/
+            try {
+                /**
+                 * 保存新数据前先将所有旧数据删除再插入,不判断增量,减少数据不一致
+                 */
+                Map<String, Object> deleteMap = Maps.newHashMap();
+                Map<String, String> deletePramMap = new HashMap<>();
+                deletePramMap.put("entity_code", entityCode);
+                deleteMap.put("operateTYpe", "3");//2-删除
+                deleteMap.put("dataParam", deletePramMap);
+                String deleteUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
+                        SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                        abilityCode,
+                        entityCode);
+                log.info("删除向量库数据开始[url={}, request={}].", deleteUrl, deleteMap);
+                //deleteResponseStr格式：{"code":0,"msg":"请求成功！","data":{"schema":[{"code":"result","dataType":"STRING","name":"result","description":"","ordinal":0}],"data":[{"result":"{\"code\":200,\"data\":{\"result\":\"created\",\"created\":true,\"id\":6.2001524721036841E18,\"table\":\"entity_tree_node\",\"status\":201},\"message\":\"操作成功\"}"}]}}
+                String deleteResponseStr = HttpUtilities.postWithTrace(deleteUrl, JSON.toJSONString(deleteMap));
+                log.info("删除向量库数据结束[url={}, response={}].", deleteUrl, deleteResponseStr);
+                /*----------------------------------删除向量库中的旧数据-END----------------------------------------*/
+            } catch (Exception e) {
+                log.error("删除向量库数据异常[e={}].", e);
+            }
+
+            /*----------------------------------插入向量库-START----------------------------------------*/
+            try {
+                for (Map<String, Object> dataMap : resultList) {
+                    //TODO 将叶子节点到根节点的描述接拼起来
+                    String description = String.valueOf(dataMap.get("DESCRIPTION"));
+
+                    //叶子节点入向量库
+                    //dataParam格式：{"ability_code":"170601929429123","twin_code":"Software","entity_code":"ENTITY_SOFTWARE_1749728068384123","user_id":"","node_id":"1749728068384123","node_describe":}
+                    Map<String, Object> insertPramMap = Maps.newHashMap();
+                    insertPramMap.put("ability_code", abilityCode);
+                    insertPramMap.put("twin_code", "Software");
+                    insertPramMap.put("entity_code", entityCode);
+                    insertPramMap.put("user_id", userId);
+                    insertPramMap.put("node_id", dataMap.get("ATTR_FUNCTIONID"));
+                    //dataPramMap.put("node_describe", );
+
+                    /**
+                     * 入向量库
+                     * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/SERV_manticoreSearch
+                     */
+                    Map<String, Object> insertMap = Maps.newHashMap();
+                    insertMap.put("operateTYpe", "2");//2-插入
+                    insertMap.put("dataParam", insertPramMap);
+                    String insertUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
+                            SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                            abilityCode,
+                            entityCode);
+                    log.info("删除向量库数据开始[url={}, request={}].", insertUrl, insertMap);
+                    String insertResponseStr = HttpUtilities.postWithTrace(insertUrl, JSON.toJSONString(insertMap));
+                    //Map<String, Object> responseMap = JSON.parseObject(insertResponseStr, Map.class);
+                    log.info("删除向量库数据结束[url={}, response={}].", insertUrl, insertResponseStr);
+                }
+                /*----------------------------------插入向量库-END----------------------------------------*/
+            } catch (Exception e) {
+                log.error("功能树入向量库异常[e={}].", e);
+            }
+
+        } catch (Exception e) {
+            log.error("功能树入数据表addDataTable error [e={}].", e);
+        }
+    }
+
+    /**
+     * 根据 功能id(functionId) 获取当前节点到根节点的名称接拼起来：用户名->密码->登陆->收件人->主题->添加附件->发送
      */
     @Override
     public String getFunctionPath(String id) {
@@ -566,6 +656,44 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
+     * 根据 功能id(functionId) 获取当前节点到根节点的描述接拼起来：打开浏览器->输入用户名->输入密码->点击登陆->填写收件人->填写主题->发送
+     */
+    public String getFunctionPathDesc(String id) {
+        List<String> pathDesc = new ArrayList<>();
+        buildPathDesc(id, pathDesc);
+        Collections.reverse(pathDesc); // 反转顺序，使根在前
+        return String.join("；", pathDesc);
+    }
+
+    /**
+     * 递归构建路径
+     */
+    private void buildPathDesc(String id, List<String> pathDesc) {
+        // 表名
+        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        // 构建查询语句
+        String sql = "select ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        if (result.isEmpty()){
+            return;
+        }
+        Map<String, Object> node = result.get(0);
+        if (node == null || "0".equals(node.get("ATTR_PID"))) {
+            // 终止条件：没有父节点或 pid=0
+            String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
+            if (StrUtil.isNotEmpty(description)){
+                pathDesc.add(description);
+            }
+            return;
+        }
+        String name = String.valueOf(node.get("ATTR_DESCRIPTION"));
+        if (StrUtil.isNotEmpty(name)){
+            pathDesc.add(name);
+        }
+        buildPath(String.valueOf(node.get("ATTR_PID")), pathDesc);
+    }
+
+    /**
      * 根据任务id删除数据表
      *
      * @param abilityCode
@@ -582,7 +710,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             requestMap.put("value", taskId);
 
             /**
-             * 删除数据表
+             * 删除数据表数据
              * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/dataTableDelete
              */
             String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/dataTableDelete",
@@ -698,6 +826,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             for (Map<String, Object> childNode : children) {
                 parseAndBuildFunctionTree(childNode, functionTreeList, taskId, existIdList); // 递归调用
             }
+        }else{
+            //叶子节点
+            functionTree.setAttr_leaf_flag("1");
         }
     }
 
