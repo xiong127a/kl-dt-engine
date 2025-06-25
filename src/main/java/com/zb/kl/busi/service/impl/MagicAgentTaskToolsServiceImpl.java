@@ -278,9 +278,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             // 跳过当前软件,继续处理下一个软件
                             continue outerLoop;
                         }
-
-                        tree.put("id", IdUtil.fastSimpleUUID());
-                        tree.put("pid", "0");
+                        //根节点id为0,pid是空的
+                        tree.put("id", 0);
+                        tree.put("pid", "");
                         tree.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
@@ -845,6 +845,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
+
         return null;
     }
 
