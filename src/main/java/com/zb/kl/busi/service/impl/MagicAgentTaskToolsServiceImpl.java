@@ -630,7 +630,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<String> pathNames = new ArrayList<>();
         buildPath(id, pathNames);
         Collections.reverse(pathNames); // 反转顺序，使根在前
-        return String.join("->", pathNames);
+        return String.join("/", pathNames);
     }
 
     /**
@@ -836,6 +836,16 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             //叶子节点
             functionTree.setAttr_leaf_flag("1");
         }
+    }
+
+    /**
+     * @param abilityCode
+     * @param functionIdList
+     * @return
+     */
+    @Override
+    public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
+        return null;
     }
 
 }
