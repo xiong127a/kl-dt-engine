@@ -38,6 +38,7 @@ import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
+import com.zb.kl.util.ColUtil;
 import com.zb.kl.util.MenuUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -69,9 +70,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityAliasMapper aliasMapper;
 
     @Resource
-    private DigitalTwinEntityConfigMapper entityConfigMapper;
-
-    @Resource
     private IgniteCacheAble igniteCacheAble;
 
     @Resource
@@ -89,7 +87,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Value("${download_url}")
     private String uploadUrl;
 
-    private SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
+    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
 
     @Override
     public PageInfo<DigitalTwinEntity> findPage(TwinEntityQuery twinEntityQuery) {
@@ -102,8 +100,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         long total = 0;
 
-        List<DigitalTwinEntityRelation> relationEntityList = new ArrayList<>();
         List<DigitalTwinEntity> twinEntities = new ArrayList<>();
+        List<String> entityIdList = null;
 
         List<String> idList = null;
         if (StrUtil.isNotEmpty(twinEntityQuery.getAlias())) {
@@ -133,51 +131,84 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                         idSet.add(id);
                     });
                 }
-
                 twinEntity.setOrgIds(new ArrayList<>(idSet));
             }
-            relationEntityList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
-            if (!relationEntityList.isEmpty()) {
+            entityIdList = relationMapper.page(twinEntity, (pageNo - 1) * pageSize, pageSize);
+            if (entityIdList != null && !entityIdList.isEmpty()) {
                 total = relationMapper.countPage(twinEntity);
             }
         }
-        for (DigitalTwinEntityRelation relation : relationEntityList) {
-            DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.selectById(relation.getEntityId());
-            if(digitalTwinEntity == null){
-                // 删除垃圾数据
-                relationMapper.deleteEntityRelation(relation.getEntityCode(), relation.getAbilityCode(), null);
-                aliasMapper.deleteByEntityId(twinEntity.getId());
-                log.error("实体id:{}不存在", relation.getEntityId());
-                continue;
-            }
-            digitalTwinEntity.setId(relation.getEntityId());
-            // 获取组织名称
-            List<DigitalTwinEntityRelation> relationList = relationMapper.getEntityByAbilityCodeAndEntityId(twinEntityQuery.getAbilityCode(), 2, digitalTwinEntity.getId());
-            if(CollUtil.isNotEmpty(relationList)){
-                Set<String> orgIds = relationList.stream().map(DigitalTwinEntityRelation::getOrganizationId).collect(Collectors.toSet());
-                List<String> orgNames = new ArrayList<>(orgIds.size());
-                for(String orgId : orgIds){
-                    DigitalTwinEntity organization = digitalTwinEntityMapper.getById(orgId);
-                    if (organization != null) {
-                        orgNames.add(organization.getEntityName());
+        if(total > 0){
+            // 实体
+            Map<String, DigitalTwinEntity> entityMap = new HashMap<>();
+            Map<String, List<DigitalTwinEntityAlias>> aliasMap = new HashMap<>();
+            List<List<String>> multilayerList = ColUtil.split(entityIdList, 100);
+            if(multilayerList != null && !multilayerList.isEmpty()){
+                for (List<String> list : multilayerList) {
+                    // 实体
+                    List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.entityByIdList(list, null);
+                    if(entityList != null && !entityList.isEmpty()){
+                        entityMap.putAll(entityList.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, entity -> entity)));
+                    }
+                    // 别名
+                    List<DigitalTwinEntityAlias> aliasList = aliasMapper.listByEntityId(list);
+                    if(aliasList != null && !aliasList.isEmpty()){
+                        aliasMap.putAll(aliasList.stream().collect(Collectors.groupingBy(DigitalTwinEntityAlias::getEntityId)));
                     }
                 }
-                digitalTwinEntity.setOrgNames(orgNames);
             }
-            // 是否为管理中心添加
-            digitalTwinEntity.setManageCenterFlag(digitalTwinEntity.getEntityType());
-            // 获取别名
-            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(digitalTwinEntity.getId());
-            if(CollUtil.isNotEmpty(list)){
-                List<Alias> aliasList = new ArrayList<>();
-                for(DigitalTwinEntityAlias alias: list){
-                    aliasList.add(new Alias(alias.getId(), alias.getAlias()));
+            // 组织
+            Map<String, DigitalTwinEntity> orgMap = new HashMap<>();
+            if(!entityMap.isEmpty()){
+                Set<String> orgIdList = new HashSet<>();
+                entityMap.values().forEach(entity -> {
+                    if(entity.getOrganizationId() != null){
+                        String[] idArray = entity.getOrganizationId().split(",");
+                        for(String id : idArray){
+                            if(!id.trim().isEmpty()){
+                                orgIdList.add(id);
+                            }
+                        }
+                    }
+                });
+                List<List<String>> multilayerList1 = ColUtil.split(new ArrayList<>(orgIdList), 100);
+                if(multilayerList1 != null && !multilayerList1.isEmpty()){
+                    for (List<String> list : multilayerList1) {
+                        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.entityByIdList(list, null);
+                        if(entityList != null && !entityList.isEmpty()){
+                            orgMap.putAll(entityList.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, entity -> entity)));
+                        }
+                    }
                 }
-                digitalTwinEntity.setAliasList(aliasList);
             }
-            // 设置图片地址
-            setImageUrl(digitalTwinEntity);
-            twinEntities.add(digitalTwinEntity);
+            List<DigitalTwinEntity> finalTwinEntities = twinEntities;
+            entityMap.values().forEach(entity -> {
+                // 组织名称
+                List<String> orgNames = new ArrayList<>();
+                String[] idArray = entity.getOrganizationId().split(",");
+                for(String id : idArray){
+                    if(!id.trim().isEmpty()){
+                        if(orgMap.get(id) != null){
+                            orgNames.add(orgMap.get(id).getEntityName());
+                        }
+                    }
+                }
+                entity.setOrgNames(orgNames);
+                // 是否为管理中心添加 2-能力中心实体 3-管理中心添加
+                entity.setManageCenterFlag(entity.getEntityType());
+                // 获取别名
+                List<DigitalTwinEntityAlias> aliasList = aliasMap.get(entity.getId());
+                if(aliasList != null && !aliasList.isEmpty()){
+                    List<Alias> aList = new ArrayList<>();
+                    for(DigitalTwinEntityAlias alias: aliasList){
+                        aList.add(new Alias(alias.getId(), alias.getAlias()));
+                    }
+                    entity.setAliasList(aList);
+                }
+                // 设置图片地址
+                setImageUrl(entity);
+                finalTwinEntities.add(entity);
+            });
         }
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
