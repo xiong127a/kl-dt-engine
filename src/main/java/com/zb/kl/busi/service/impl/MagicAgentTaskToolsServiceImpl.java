@@ -370,9 +370,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 /**
                  * 查出叶子节点入向量库
                  */
-                //this.insertVectorDB(abilityCode, entityCode, userId);
+                this.insertVectorDB(abilityCode, entityCode, userId);
 
-                //入时序库
+                //功能树json入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
                 try {
                     tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
@@ -503,6 +503,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         try {
             //功能树表要存的数据
             List<FunctionTree> functionTreeList = this.buildFunctionTree(entityCode, functionTreeJson, taskId);
+            if (CollUtil.isEmpty(functionTreeList)){
+                return;
+            }
 
             Map<String, Object> requestMap = Maps.newHashMap();
             requestMap.put("propCode", "PROP_functionTree");
@@ -559,7 +562,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 Map<String, Object> deleteMap = Maps.newHashMap();
                 Map<String, String> deletePramMap = new HashMap<>();
                 deletePramMap.put("entity_code", entityCode);
-                deleteMap.put("operateTYpe", "3");//2-删除
+                deleteMap.put("operateType", "3");//2-删除
                 deleteMap.put("dataParam", deletePramMap);
                 String deleteUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
                         SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
@@ -577,8 +580,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             /*----------------------------------插入向量库-START----------------------------------------*/
             try {
                 for (Map<String, Object> dataMap : resultList) {
-                    //TODO 将叶子节点到根节点的描述接拼起来
-                    String description = String.valueOf(dataMap.get("DESCRIPTION"));
+                    /**
+                     * 将叶子节点到根节点的描述接拼起来,中间用；连接，用于RAG召回
+                     * 如:点击进入写邮件主页面；在抄送栏输入邮箱地址；在收件人栏输入邮箱地址；输入邮件主题为test02；在指定位置输入测试内容test02；点击发送邮件按钮
+                     */
+                    String functionPathDesc = getFunctionPathDesc(String.valueOf(dataMap.get("ATTR_FUNCTIONID")));
 
                     //叶子节点入向量库
                     //dataParam格式：{"ability_code":"170601929429123","twin_code":"Software","entity_code":"ENTITY_SOFTWARE_1749728068384123","user_id":"","node_id":"1749728068384123","node_describe":}
@@ -588,23 +594,23 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     insertPramMap.put("entity_code", entityCode);
                     insertPramMap.put("user_id", userId);
                     insertPramMap.put("node_id", dataMap.get("ATTR_FUNCTIONID"));
-                    //dataPramMap.put("node_describe", );
+                    insertPramMap.put("node_describe", functionPathDesc);
 
                     /**
                      * 入向量库
                      * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/SERV_manticoreSearch
                      */
                     Map<String, Object> insertMap = Maps.newHashMap();
-                    insertMap.put("operateTYpe", "2");//2-插入
+                    insertMap.put("operateType", "2");//2-插入
                     insertMap.put("dataParam", insertPramMap);
                     String insertUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
                             SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
                             abilityCode,
                             entityCode);
-                    log.info("删除向量库数据开始[url={}, request={}].", insertUrl, insertMap);
+                    log.info("插入向量库数据开始[url={}, request={}].", insertUrl, insertMap);
                     String insertResponseStr = HttpUtilities.postWithTrace(insertUrl, JSON.toJSONString(insertMap));
                     //Map<String, Object> responseMap = JSON.parseObject(insertResponseStr, Map.class);
-                    log.info("删除向量库数据结束[url={}, response={}].", insertUrl, insertResponseStr);
+                    log.info("插入向量库数据结束[url={}, response={}].", insertUrl, insertResponseStr);
                 }
                 /*----------------------------------插入向量库-END----------------------------------------*/
             } catch (Exception e) {
@@ -672,7 +678,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        String sql = "select ATTR_PID,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
         if (result.isEmpty()){
             return;
@@ -686,11 +692,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             }
             return;
         }
-        String name = String.valueOf(node.get("ATTR_DESCRIPTION"));
-        if (StrUtil.isNotEmpty(name)){
-            pathDesc.add(name);
+        String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
+        if (StrUtil.isNotEmpty(description)){
+            pathDesc.add(description);
         }
-        buildPath(String.valueOf(node.get("ATTR_PID")), pathDesc);
+        buildPathDesc(String.valueOf(node.get("ATTR_PID")), pathDesc);
     }
 
     /**
