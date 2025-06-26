@@ -26,6 +26,8 @@ import org.apache.ignite.lang.IgniteBiPredicate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * @date 2024/4/18 16:15
@@ -50,6 +52,8 @@ public class IgniteChannel implements IEventChannel {
     private final Map<String, SubscribeEventPredicate> predicateMap = Maps.newHashMap();
 
     private final Map<String,Map <String,IgniteBiPredicate<UUID, Map<Object, Object>>>> topicPredicateMap = Maps.newHashMap();
+
+    private ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
@@ -80,8 +84,14 @@ public class IgniteChannel implements IEventChannel {
 
             assignMessage = message;
         }
-        assignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
-
+        IgniteMessaging finalAssignMessage = assignMessage;
+        executorService.execute(() -> {
+            try {
+                finalAssignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
         log.info("Send event message[{}] to Topic[{}]", JSONObject.toJSONString(getDtEventMap(dtEvent)), dtEvent.getTopic());
     }
 
