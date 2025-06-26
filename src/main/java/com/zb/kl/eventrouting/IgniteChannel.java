@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @date 2024/4/18 16:15
@@ -85,6 +86,7 @@ public class IgniteChannel implements IEventChannel {
             assignMessage = message;
         }
         IgniteMessaging finalAssignMessage = assignMessage;
+
         executorService.execute(() -> {
             try {
                 finalAssignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
@@ -92,6 +94,16 @@ public class IgniteChannel implements IEventChannel {
                 throw new RuntimeException(e);
             }
         });
+        executorService.shutdown();
+        try {
+            // 等待指定时间内完成任务（例如：等待5秒）
+            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
+                executorService.shutdownNow(); // 超时后强行终止
+            }
+        } catch (InterruptedException e) {
+            executorService.shutdownNow(); // 如果当前线程被中断，则强行终止
+        }
+
         log.info("Send event message[{}] to Topic[{}]", JSONObject.toJSONString(getDtEventMap(dtEvent)), dtEvent.getTopic());
     }
 
