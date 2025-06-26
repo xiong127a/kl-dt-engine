@@ -548,7 +548,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             try {
                 Map<String, Object> requestMap = Maps.newHashMap();
                 requestMap.put("propCode", "PROP_functionParam");
-                requestMap.put("dataJson", JSON.toJSON(functionTreeList));
+                requestMap.put("dataJson", JSON.toJSON(functionParamList));
                 String requestStr = JSON.toJSONString(requestMap);
                 String responseStr = HttpUtilities.postWithTrace(url, requestStr);
                 log.info("功能参数保存数据表addDataTable response [url={}, requestStr={}, ResponseStr={}].", url, requestStr, responseStr);
