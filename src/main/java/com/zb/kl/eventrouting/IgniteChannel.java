@@ -94,15 +94,6 @@ public class IgniteChannel implements IEventChannel {
                 throw new RuntimeException(e);
             }
         });
-        executorService.shutdown();
-        try {
-            // 等待指定时间内完成任务（例如：等待5秒）
-            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
-                executorService.shutdownNow(); // 超时后强行终止
-            }
-        } catch (InterruptedException e) {
-            executorService.shutdownNow(); // 如果当前线程被中断，则强行终止
-        }
 
         log.info("Send event message[{}] to Topic[{}]", JSONObject.toJSONString(getDtEventMap(dtEvent)), dtEvent.getTopic());
     }
