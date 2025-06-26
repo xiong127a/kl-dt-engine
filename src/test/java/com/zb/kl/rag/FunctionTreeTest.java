@@ -332,7 +332,7 @@ public class FunctionTreeTest {
                 .Attr_pid(String.valueOf(tree.get("pid")))
                 .Attr_functionId(String.valueOf(tree.get("id")))
                 .Attr_name(String.valueOf(tree.get("label")))
-                .Attr_functionType("0")//类型:0-点击文字;1-点击图片,目前只有文字
+                .Attr_functionType("1")//类型:1-点击文字;2-点击图片
                 //.Attr_functionalPath("")
                 .Attr_description("0")
                 //.Attr_icon("")
