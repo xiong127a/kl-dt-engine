@@ -140,15 +140,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         if(total > 0){
             // 实体
-            Map<String, DigitalTwinEntity> entityMap = new HashMap<>();
+            List<DigitalTwinEntity> entityList = new ArrayList<>((int) total);
             Map<String, List<DigitalTwinEntityAlias>> aliasMap = new HashMap<>();
             List<List<String>> multilayerList = ColUtil.split(entityIdList, 100);
             if(multilayerList != null && !multilayerList.isEmpty()){
                 for (List<String> list : multilayerList) {
                     // 实体
-                    List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.entityByIdList(list, null);
-                    if(entityList != null && !entityList.isEmpty()){
-                        entityMap.putAll(entityList.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, entity -> entity)));
+                    List<DigitalTwinEntity> dataList = digitalTwinEntityMapper.entityByIdList(list, null);
+                    if(dataList != null && !dataList.isEmpty()){
+                        entityList.addAll(dataList);
                     }
                     // 别名
                     List<DigitalTwinEntityAlias> aliasList = aliasMapper.listByEntityId(list);
@@ -159,9 +159,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             }
             // 组织
             Map<String, DigitalTwinEntity> orgMap = new HashMap<>();
-            if(!entityMap.isEmpty()){
+            if(!entityList.isEmpty()){
                 Set<String> orgIdList = new HashSet<>();
-                entityMap.values().forEach(entity -> {
+                entityList.forEach(entity -> {
                     if(entity.getOrganizationId() != null){
                         String[] idArray = entity.getOrganizationId().split(",");
                         for(String id : idArray){
@@ -174,15 +174,15 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 List<List<String>> multilayerList1 = ColUtil.split(new ArrayList<>(orgIdList), 100);
                 if(multilayerList1 != null && !multilayerList1.isEmpty()){
                     for (List<String> list : multilayerList1) {
-                        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.entityByIdList(list, null);
-                        if(entityList != null && !entityList.isEmpty()){
-                            orgMap.putAll(entityList.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, entity -> entity)));
+                        List<DigitalTwinEntity> dataList = digitalTwinEntityMapper.entityByIdList(list, null);
+                        if(dataList != null && !dataList.isEmpty()){
+                            orgMap.putAll(dataList.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, entity -> entity)));
                         }
                     }
                 }
             }
             List<DigitalTwinEntity> finalTwinEntities = twinEntities;
-            entityMap.values().forEach(entity -> {
+            entityList.forEach(entity -> {
                 // 组织名称
                 List<String> orgNames = new ArrayList<>();
                 String[] idArray = entity.getOrganizationId().split(",");
