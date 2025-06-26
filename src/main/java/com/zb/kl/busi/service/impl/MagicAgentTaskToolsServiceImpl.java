@@ -24,6 +24,7 @@ import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.FunctionTree;
+import com.zb.kl.kldtskeleton.entity.FunctionTreeParam;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentTaskToolsMapper;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
@@ -69,7 +70,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     @Override
-    public APIResponse saveTask(MagicAgentTaskTools magicAgentTaskTools) {
+    public APIResponse saveOrUpdateTask(MagicAgentTaskTools magicAgentTaskTools, String id) {
         String minFileUrl = "";
         try {
             /**
@@ -83,12 +84,18 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 toolCode = magicAgentTaskTools.getToolCode();
             }
             magicAgentTaskTools.setToolCode(toolCode);
-            //入库
-            if (!save(magicAgentTaskTools)) {
-                return APIResponse.failure(-1, "保存分解任务到ignite表失败！");
+            //通过是否有id判断保存或更新任务表
+            if (StrUtil.isNotEmpty(id)){
+                if (!this.updateById(magicAgentTaskTools)){
+                    return APIResponse.failure(-1, "任务更新失败！");
+                }
+            }else{
+                if (!save(magicAgentTaskTools)) {
+                    return APIResponse.failure(-1, "任务保存失败！");
+                }
             }
 
-            // TODO 上传文件到minio
+            //上传文件到minio
             //要上传的文件的路径
             //String filePath = "D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events16.log";
             String filePath = magicAgentTaskTools.getFilePath();
@@ -278,9 +285,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             // 跳过当前软件,继续处理下一个软件
                             continue outerLoop;
                         }
-
-                        tree.put("id", IdUtil.fastSimpleUUID());
-                        tree.put("pid", "0");
+                        //根节点id为0,pid=-1
+                        tree.put("id", 0);
+                        tree.put("pid", "-1");
                         tree.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
@@ -303,11 +310,15 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
                             childNode.put("functionType", "1");//类型:1-点击文字;2-点击图片
+                            if (null != stepJsonObject.get("contType") && "2".equalsIgnoreCase(String.valueOf(stepJsonObject.get("contType")))){
+                                childNode.put("functionType", "2");
+                            }
+
                             childNode.put("icon", stepJsonObject.getString("icon"));
                             childNode.put("description", stepJsonObject.getString("description"));//描述
-                            // 键盘输入内容,不是标记的参数
-                            if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))) {
-                                childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
+                            // 参数："params":[{"par":"p17509045786","val":null,"name":"收件人"}]
+                            if (null != stepJsonObject.get("params")) {
+                                childNode.put("params", stepJsonObject.get("params"));
                             }
                             //childNode.put("timestamp", stepJsonObject.get("timestamp"));
 
@@ -501,16 +512,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     private void insertDataTable(String abilityCode, String entityCode, String functionTreeJson, String taskId, String userId) {
         try {
-            //功能树表要存的数据
-            List<FunctionTree> functionTreeList = this.buildFunctionTree(entityCode, functionTreeJson, taskId);
-            if (CollUtil.isEmpty(functionTreeList)){
+            //功能树、节点参数表要存的数据
+            Map<String, Object> treeMap = this.buildFunctionTree(entityCode, functionTreeJson, taskId);
+            List<FunctionTree> functionTreeList = (List<FunctionTree>) treeMap.get("functionTreeList");
+            List<FunctionTreeParam> functionParamList = (List<FunctionTreeParam>) treeMap.get("functionParamList");
+            if (CollUtil.isEmpty(functionTreeList) && CollUtil.isEmpty(functionParamList)){
                 return;
             }
-
-            Map<String, Object> requestMap = Maps.newHashMap();
-            requestMap.put("propCode", "PROP_functionTree");
-            requestMap.put("dataJson", JSON.toJSON(functionTreeList));
-
             /**
              * 保存数据表
              * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/addDataTable
@@ -520,16 +528,39 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     abilityCode,
                     entityCode);
 
-            String requestStr = JSON.toJSONString(requestMap);
-            String responseStr = HttpUtilities.postWithTrace(url, requestStr);
-            log.info("功能树保存数据表addDataTable response [url={}, requestStr={}, ResponseStr={}].", url, requestStr, responseStr);
-            Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+            /**************入表：SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE******************/
+            try {
+                Map<String, Object> requestMap = Maps.newHashMap();
+                requestMap.put("propCode", "PROP_functionTree");
+                requestMap.put("dataJson", JSON.toJSON(functionTreeList));
+                String requestStr = JSON.toJSONString(requestMap);
+                String responseStr = HttpUtilities.postWithTrace(url, requestStr);
+                log.info("功能树保存数据表addDataTable response [url={}, requestStr={}, ResponseStr={}].", url, requestStr, responseStr);
+                Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+                if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
+                    log.error("addDataTable PROP_functionTree failed, [ResponseStr={}].", responseStr);
+                }
+            } catch (Exception e) {
+                log.error("addDataTable PROP_functionTree error [e={}].", e);
+            }
 
-            if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
-                log.error("addDataTable error [ResponseStr={}].", responseStr);
+            /**************入表：SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE******************/
+            try {
+                Map<String, Object> requestMap = Maps.newHashMap();
+                requestMap.put("propCode", "PROP_functionParam");
+                requestMap.put("dataJson", JSON.toJSON(functionParamList));
+                String requestStr = JSON.toJSONString(requestMap);
+                String responseStr = HttpUtilities.postWithTrace(url, requestStr);
+                log.info("功能参数保存数据表addDataTable response [url={}, requestStr={}, ResponseStr={}].", url, requestStr, responseStr);
+                Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+                if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
+                    log.error("addDataTable PROP_functionParam failed, [ResponseStr={}].", responseStr);
+                }
+            } catch (Exception e) {
+                log.error("addDataTable PROP_functionParam error [={}].", e);
             }
         } catch (Exception e) {
-            log.error("功能树入数据表addDataTable error [e={}].", e);
+            log.error("功能树、功能参数入数据表addDataTable error [e={}].", e);
         }
 
     }
@@ -774,28 +805,36 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @param taskId
      * @return
      */
-    private List<FunctionTree> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
+    private Map<String, Object> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
         //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中数据,合并后的树中有这些id的排除,不要重复插入
         List<String> existIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
 
+        //功能树节点
         List<FunctionTree> functionTreeList = new ArrayList<>();
+        //功能树节点参数
+        List<FunctionTreeParam> functionParamList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
-        parseAndBuildFunctionTree(tree, functionTreeList, taskId, existIdList);
+        parseAndBuildFunctionTree(tree, functionTreeList, functionParamList, taskId, existIdList);
 
-        return functionTreeList;
+        Map<String, Object> result = new HashMap<>();
+        result.put("functionTreeList", functionTreeList);
+        result.put("functionParamList", functionParamList);
+        return result;
     }
 
     /**
      * 遍历 JSON 树结构并转换为 FunctionTree 列表
      *
-     * @param node             当前处理的 JSON 节点
-     * @param functionTreeList 用来存储生成的 FunctionTree 对象
-     * @param taskId           当前任务 ID
-     * @param existIdList      已存在的功能节点 ID 列表（用于去重）
+     * @param node              当前处理的 JSON 节点
+     * @param functionTreeList  用来存储生成的 FunctionTree 对象
+     * @param functionParamList
+     * @param taskId            当前任务 ID
+     * @param existIdList       已存在的功能节点 ID 列表（用于去重）
      */
     private void parseAndBuildFunctionTree(Map<String, Object> node,
                                            List<FunctionTree> functionTreeList,
+                                           List<FunctionTreeParam> functionParamList,
                                            String taskId,
                                            List<String> existIdList) {
         // 提取当前节点的信息
@@ -809,7 +848,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
             if (children != null && !children.isEmpty()) {
                 for (Map<String, Object> child : children) {
-                    parseAndBuildFunctionTree(child, functionTreeList, taskId, existIdList);
+                    parseAndBuildFunctionTree(child, functionTreeList, functionParamList, taskId, existIdList);
                 }
             }
             return;
@@ -826,11 +865,27 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 .build();
         functionTreeList.add(functionTree);
 
+        // 解析参数
+        if (null != node.get("params")){
+            //"params":[{"par":"p17509045786","val":null,"name":"收件人"}]
+            List<Map<String, Object>> paramsList = (List<Map<String, Object>>) node.get("params");
+            for (Map<String, Object> paramMap : paramsList) {
+                FunctionTreeParam functionParam = FunctionTreeParam.builder()
+                        .Attr_taskid(taskId)
+                        .Attr_functionid(id)
+                        .Attr_paramid(String.valueOf(paramMap.get("par")))
+                        .Attr_paramname(String.valueOf(paramMap.get("name")))
+                        .ATTR_defaultval(null != paramMap.get("val") ? String.valueOf(paramMap.get("val")) : "")
+                        .build();
+                functionParamList.add(functionParam);
+            }
+        }
+
         // 如果存在子节点，则递归处理
         List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
         if (children != null && !children.isEmpty()) {
             for (Map<String, Object> childNode : children) {
-                parseAndBuildFunctionTree(childNode, functionTreeList, taskId, existIdList); // 递归调用
+                parseAndBuildFunctionTree(childNode, functionTreeList, functionParamList, taskId, existIdList); // 递归调用
             }
         }else{
             //叶子节点
@@ -845,6 +900,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
+
         return null;
     }
 
