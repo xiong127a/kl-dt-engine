@@ -731,6 +731,54 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
+     * 根据功能id(functionId) 获取当前节点到根节点的名称接拼起来：用户名/密码/登陆/收件人/主题/添加附件/发送
+     * 同时返回遍历过的 ATTR_FUNCTIONID 列表
+     */
+    public Map<String, Object> getFunctionPathWithIds(String id) {
+        List<String> pathNames = new ArrayList<>();
+        List<String> functionIdList = new ArrayList<>();
+        buildPathWithIds(id, pathNames, functionIdList);
+        Collections.reverse(pathNames); // 反转顺序，使根在前
+        Collections.reverse(functionIdList); // 反转顺序，使根在前
+        String functionPath = String.join("/", pathNames);
+        
+        Map<String, Object> result = new HashMap<>();
+        result.put("functionPath", functionPath);
+        result.put("functionIdList", functionIdList);
+        return result;
+    }
+
+    /**
+     * 递归构建路径和 ATTR_FUNCTIONID 列表
+     */
+    private void buildPathWithIds(String id, List<String> pathNames, List<String> functionIdList) {
+        // 表名
+        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        // 构建查询语句
+        String sql = "select * from " + tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        if (result.isEmpty()) {
+            return;
+        }
+        Map<String, Object> node = result.get(0);
+        if (node == null || "0".equals(node.get("ATTR_PID"))) {
+            // 终止条件：没有父节点或 pid=0
+            String name = String.valueOf(node.get("ATTR_NAME"));
+            if (StrUtil.isNotEmpty(name)) {
+                pathNames.add(name);
+            }
+            functionIdList.add(id); // 添加当前节点的 ID
+            return;
+        }
+        String name = String.valueOf(node.get("ATTR_NAME"));
+        if (StrUtil.isNotEmpty(name)) {
+            pathNames.add(name);
+        }
+        functionIdList.add(id); // 添加当前节点的 ID
+        buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, functionIdList);
+    }
+
+    /**
      * 根据任务id删除数据表
      *
      * @param abilityCode
@@ -896,7 +944,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * @param abilityCode
      * @param functionIdList
-     * @return
+     * @return [{"functionId":"edb7c37b681b439f99d87634fa2f597e","functionParam":"//抄送/收件人/主题//","functionPath":"阿里邮箱/写邮件/抄送/收件人/主题/你只需要在@后面输入联/发送","menuOrParam":{"抄送":"","收件人":"","主题":""}}]
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
@@ -908,7 +956,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             resultObject.put("functionId", functionId);
 
             //获取功能路径,如:用户名/密码/登陆/收件人/主题/添加附件/发送
-            String functionPath = this.getFunctionPath(functionId);
+            Map<String, Object> functionPathWithIdsResultMap = this.getFunctionPathWithIds(functionId);
+            String functionPath = String.valueOf(functionPathWithIdsResultMap.get("functionPath"));
+            //根节点到当前节点的节点functionId集合
+            List<String> allFunctionIdList = (List<String>) functionPathWithIdsResultMap.get("functionIdList");
+
             if (StrUtil.isEmpty(functionPath)){
                 continue;
             }
@@ -920,26 +972,35 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
              * 根据id查询功能节点
              */
             String tableName = "SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE";
-            // 构建查询语句
-            String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
-            List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), functionId);
+            // 构建查询语句，使用 IN 查询多个 functionId
+            String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID IN (" + String.join(",", Collections.nCopies(allFunctionIdList.size(), "?")) + ")";
+            List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), allFunctionIdList.toArray());
             if (CollUtil.isEmpty(paramList)){
                 continue;
             }
+            //将参数名提取出来
+            List<String> paramNamesList = paramList.stream()
+                    .map(param -> String.valueOf(param.get("ATTR_PARAMNAME")))
+                    .filter(paramName -> paramName != null && !paramName.isEmpty())
+                    .collect(Collectors.toList());
+
+
             List<String> pathList = Arrays.asList(functionPath.split("/"));
-            for (String path : pathList) {
-                if (paramList.contains(path)){
-                    functionParam.append(path).append("/");
+            Map<String, Object> menuOrParamMap = new LinkedHashMap<>();
+            for (int i = 0; i < pathList.size(); i++) {
+                String pathName = pathList.get(i);
+                if (paramNamesList.contains(pathName)){
+                    functionParam.append(pathName).append("/");
+                    menuOrParamMap.put(pathName, "");
                 }else{
-                    functionParam.append("/");
+                    //最后一个元素不要加/
+                    if (i != pathList.size() - 1){
+                        functionParam.append("/");
+                    }
                 }
             }
-            resultObject.put("functionParam", functionParam.toString());
 
-            Map<String, Object> menuOrParamMap = new HashMap<>();
-            for (Map<String, Object> param : paramList) {
-                menuOrParamMap.put(String.valueOf(param.get("ATTR_PARAMNAME")), "");
-            }
+            resultObject.put("functionParam", functionParam.toString());
             resultObject.put("menuOrParam", menuOrParamMap);
 
             resultList.add(resultObject);
