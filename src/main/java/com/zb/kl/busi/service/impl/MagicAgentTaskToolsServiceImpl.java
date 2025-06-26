@@ -69,7 +69,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     @Override
-    public APIResponse saveTask(MagicAgentTaskTools magicAgentTaskTools) {
+    public APIResponse saveOrUpdateTask(MagicAgentTaskTools magicAgentTaskTools, String id) {
         String minFileUrl = "";
         try {
             /**
@@ -83,12 +83,18 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 toolCode = magicAgentTaskTools.getToolCode();
             }
             magicAgentTaskTools.setToolCode(toolCode);
-            //入库
-            if (!save(magicAgentTaskTools)) {
-                return APIResponse.failure(-1, "保存分解任务到ignite表失败！");
+            //通过是否有id判断保存或更新任务表
+            if (StrUtil.isNotEmpty(id)){
+                if (!this.updateById(magicAgentTaskTools)){
+                    return APIResponse.failure(-1, "任务更新失败！");
+                }
+            }else{
+                if (!save(magicAgentTaskTools)) {
+                    return APIResponse.failure(-1, "任务保存失败！");
+                }
             }
 
-            // TODO 上传文件到minio
+            //上传文件到minio
             //要上传的文件的路径
             //String filePath = "D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events16.log";
             String filePath = magicAgentTaskTools.getFilePath();
