@@ -50,7 +50,7 @@ public class DigitalTwinApiController {
      */
     @Operation(summary = "孪生体服务接口", description = "执行孪生体实体服务接口",
             parameters = {
-                    @Parameter(name = "params", description = "服务执行参数", required = true),
+                    @Parameter(name = "params", description = "服务执行参数，需要abilityCode，可能需要entityCode", required = true),
                     @Parameter(name = "twinCode", description = "孪生体编码", required = true),
                     @Parameter(name = "serviceCode", description = "服务编码", required = true),
                     @Parameter(name = "traceId", description = "追踪id"),
