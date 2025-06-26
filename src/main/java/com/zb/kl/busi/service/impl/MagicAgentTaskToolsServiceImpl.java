@@ -654,7 +654,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     }
 
     /**
-     * 根据 功能id(functionId) 获取当前节点到根节点的名称接拼起来：用户名->密码->登陆->收件人->主题->添加附件->发送
+     * 根据 功能id(functionId) 获取当前节点到根节点的名称接拼起来：用户名/密码/登陆/收件人/主题/添加附件/发送
      */
     @Override
     public String getFunctionPath(String id) {
@@ -900,8 +900,51 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
+        List<Map<String, Object>> resultList = new ArrayList<>();
 
-        return null;
+        //遍历功能节点
+        for (String functionId : functionIdList) {
+            Map<String, Object> resultObject = new HashMap<>();
+            resultObject.put("functionId", functionId);
+
+            //获取功能路径,如:用户名/密码/登陆/收件人/主题/添加附件/发送
+            String functionPath = this.getFunctionPath(functionId);
+            if (StrUtil.isEmpty(functionPath)){
+                continue;
+            }
+            resultObject.put("functionPath", functionPath);
+            //参数路径，没有参数时直接空着后面加上/：//用户名/密码/月份/
+            StringBuffer functionParam = new StringBuffer();
+
+            /**
+             * 根据id查询功能节点
+             */
+            String tableName = "SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE";
+            // 构建查询语句
+            String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
+            List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), functionId);
+            if (CollUtil.isEmpty(paramList)){
+                continue;
+            }
+            List<String> pathList = Arrays.asList(functionPath.split("/"));
+            for (String path : pathList) {
+                if (paramList.contains(path)){
+                    functionParam.append(path).append("/");
+                }else{
+                    functionParam.append("/");
+                }
+            }
+            resultObject.put("functionParam", functionParam.toString());
+
+            Map<String, Object> menuOrParamMap = new HashMap<>();
+            for (Map<String, Object> param : paramList) {
+                menuOrParamMap.put(String.valueOf(param.get("ATTR_PARAMNAME")), "");
+            }
+            resultObject.put("menuOrParam", menuOrParamMap);
+
+            resultList.add(resultObject);
+        }
+        return APIResponse.success(JSON.toJSONString(resultList));
     }
 
 }
