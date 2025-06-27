@@ -419,9 +419,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
                 // 可以定期检查中断状态
                 log.info("检查任务是否被取消,状态={}", Thread.currentThread().isInterrupted());
-                if (Thread.currentThread().interrupted()) {
+                if (Thread.currentThread().isInterrupted()) {
                     log.info("任务被取消，不进行后续操作");
-                    throw new InterruptedException();
+                    return APIResponse.failure(-1, "任务被取消，不进行后续操作");
                 }
 
                 /**
