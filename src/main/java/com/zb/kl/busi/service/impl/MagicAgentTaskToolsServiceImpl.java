@@ -417,6 +417,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     log.info("================合并后的树={}", JSON.toJSON(functionTree));
                 }
 
+                // 可以定期检查中断状态
+                log.info("检查任务是否被取消,状态={}", Thread.currentThread().isInterrupted());
+                if (Thread.currentThread().interrupted()) {
+                    log.info("任务被取消，不进行后续操作");
+                    throw new InterruptedException();
+                }
+
                 /**
                  * 将功能树节点和参数入数据表,ignite
                  */
@@ -785,7 +792,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         Collections.reverse(pathNames); // 反转顺序，使根在前
         Collections.reverse(functionIdList); // 反转顺序，使根在前
         String functionPath = String.join("/", pathNames);
-        
+
         Map<String, Object> result = new HashMap<>();
         result.put("functionPath", functionPath);
         result.put("functionIdList", functionIdList);
@@ -1003,7 +1010,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             Map<String, Object> resultObject = new HashMap<>();
             resultObject.put("functionId", functionId);
 
-            //获取功能路径,如:用户名/密码/登陆/收件人/主题/添加附件/发送
+            //获取功能路径,如:用户名\密码\登陆\收件人\主题\添加附件\发送
             Map<String, Object> functionPathWithIdsResultMap = this.getFunctionPathWithIds(functionId);
             String functionPath = String.valueOf(functionPathWithIdsResultMap.get("functionPath"));
             //根节点到当前节点的节点functionId集合
@@ -1012,8 +1019,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (StrUtil.isEmpty(functionPath)){
                 continue;
             }
-            resultObject.put("functionPath", functionPath);
-            //参数路径，没有参数时直接空着后面加上/：//用户名/密码/月份/
+            resultObject.put("functionPath", functionPath.replaceAll("/", "\\"));
+            //参数路径，没有参数时直接空着后面加上/：\\用户名\密码\月份\
             StringBuffer functionParam = new StringBuffer();
 
             /**
@@ -1038,12 +1045,12 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             for (int i = 0; i < pathList.size(); i++) {
                 String pathName = pathList.get(i);
                 if (paramNamesList.contains(pathName)){
-                    functionParam.append(pathName).append("/");
+                    functionParam.append(pathName).append("\\");
                     menuOrParamMap.put(pathName, "");
                 }else{
                     //最后一个元素不要加/
                     if (i != pathList.size() - 1){
-                        functionParam.append("/");
+                        functionParam.append("\\");
                     }
                 }
             }
