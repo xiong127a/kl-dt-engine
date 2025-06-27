@@ -265,6 +265,19 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                      */
                     JSONArray pathsJsonArray = data.getJSONArray("paths");
 
+                    //参数，paramsArray结构：[{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null},{"par":"p17509046407","val":null,"name":"抄送","action":"mouse","dsc":null},{"par":"p17509046976","val":null,"name":"主题","action":"mouse","dsc":null}]
+                    JSONArray paramsArray = data.getJSONArray("params");
+                    Map<String, Object> paramsMap = new HashMap<>();
+                    if (paramsArray != null){
+                        if (paramsArray != null && !paramsArray.isEmpty()) {
+                            for (Object paramObj : paramsArray) {
+                                JSONObject paramJson = (JSONObject) paramObj;
+                                String par = paramJson.getString("par");
+                                paramsMap.put(par, paramJson);
+                            }
+                        }
+                    }
+
                     // 遍历 pathsJsonArray
                     for (int j = 0; j < pathsJsonArray.size(); j++) {
                         JSONObject pathsElement = pathsJsonArray.getJSONObject(j);
@@ -301,25 +314,51 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         Map<String, Object> previousChildNode = null; // 用于保存上一个子节点
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
-                            //cont为空时表示未识别到内容,不处理None
-                            if (!stepJsonObject.containsKey("cont") || StrUtil.isEmpty(stepJsonObject.getString("cont"))
-                                || "None".equalsIgnoreCase(stepJsonObject.getString("cont"))){
+                            //cont为空且没有image时表示未识别到文字或图片,不处理
+                            if ((!stepJsonObject.containsKey("cont") || StrUtil.isEmpty(stepJsonObject.getString("cont")) || "None".equalsIgnoreCase(stepJsonObject.getString("cont")))
+                                && (!stepJsonObject.containsKey("image") || StrUtil.isEmpty(stepJsonObject.getString("image")) || "None".equalsIgnoreCase(stepJsonObject.getString("image")))){
                                 continue;
                             }
                             Map<String, Object> childNode = new HashMap<>();
                             childNode.put("id", IdUtil.fastSimpleUUID());
-                            childNode.put("label", stepJsonObject.getString("cont"));
-                            childNode.put("functionType", "1");//类型:1-点击文字;2-点击图片
-                            if (null != stepJsonObject.get("contType") && "2".equalsIgnoreCase(String.valueOf(stepJsonObject.get("contType")))){
+                            //点击类型:1-点击文字;2-点击图片
+                            if (null != stepJsonObject.get("image")){
                                 childNode.put("functionType", "2");
+                                //图片时image是base64,如：iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABHUlEQVR4nGN89eYtAymACbfU/Q1Jtrp64f2XPhOj4f6GpLgukY6jG/2OxqQg62HCo3pHlzWfYvQaVD1M+FRDBBRR9DCiehpDNQz8vD8v2n+n/8aVTMSoZmBgYFd09FS4ue/SGyZk1bVnGKz99DBVMzDcXxwauN1p0UR/ESaUMNlX/bPcq/TIZ0zVG60XzSsAm/XqzZlZfloqSZvuvHn76s3bV6fne6trxW94AGK/efvq6Zl2R1m7mv1Q2TdvGdYlIalG04Oh+tWbtyynLzGoZ0qhuFvRb/4ShsQYLwe2zyL+MJfAAFPhqg6RrrjEjfdRnC2layOFRTU44visu7ej6vl5f25M4Ha4L1EBLOI+HS31zN6BFjxYgB9aTBMGAKQav6Q+puFFAAAAAElFTkSuQmCC
+                                childNode.put("label", stepJsonObject.getString("image"));
+                            }else{
+                                //点击文字
+                                childNode.put("functionType", "1");
+                                childNode.put("label", stepJsonObject.getString("cont"));
                             }
 
                             childNode.put("icon", stepJsonObject.getString("icon"));
                             childNode.put("description", stepJsonObject.getString("description"));//描述
-                            // 参数："params":[{"par":"p17509045786","val":null,"name":"收件人"}]
-                            if (null != stepJsonObject.get("params")) {
-                                childNode.put("params", stepJsonObject.get("params"));
+                            /**
+                             * 解析节点参数
+                             *
+                             */
+                            if (null != stepJsonObject.get("keyEvent_input") && !"".equals(stepJsonObject.get("keyEvent_input"))){
+                                //"keyEvent_input":{"name":"p17509046407->Key.shift_r","label":"keyEvent","params":{"key":["p17509046407","Key.shift_r"],"action":["par","click"]}}
+                                Map<String, Object> keyEventMap = (Map<String, Object>) stepJsonObject.get("keyEvent_input");
+                                //paramsMap格式：{"key":["p17509046407","Key.shift_r"],"action":["par","click"]}
+                                Map<String, Object> params = (Map<String, Object>) keyEventMap.get("params");
+                                if (params != null) {
+                                    List<String> keys = (List<String>) params.get("key");
+                                    List<String> actions = (List<String>) params.get("action");
+                                    if (keys != null && actions != null && !keys.isEmpty() && keys.size() == actions.size()) {
+                                        for (int idx = 0; idx < actions.size(); idx++) {
+                                            if ("par".equals(actions.get(idx)) && idx < keys.size()) {
+                                                String par = keys.get(idx);
+                                                //parMap格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
+                                                Map<String, Object> parMap = (Map<String, Object>) paramsMap.get(par);
+                                                childNode.put("params", parMap);
+                                            }
+                                        }
+                                    }
+                                }
                             }
+
                             //childNode.put("timestamp", stepJsonObject.get("timestamp"));
 
                             // 将当前节点添加到上一个节点的 children 中
@@ -863,7 +902,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<FunctionTreeParam> functionParamList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
-        parseAndBuildFunctionTree(tree, functionTreeList, functionParamList, taskId, existIdList);
+        //解析树的节点和参数
+        this.parseAndBuildFunctionTree(tree, functionTreeList, functionParamList, taskId, existIdList);
 
         Map<String, Object> result = new HashMap<>();
         result.put("functionTreeList", functionTreeList);
@@ -889,6 +929,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         String id = String.valueOf(node.get("id"));
         String pid = String.valueOf(node.get("pid"));
         String label = String.valueOf(node.get("label"));
+        String functionType = String.valueOf(node.get("functionType"));
         String description = String.valueOf(node.getOrDefault("description", ""));
 
         // 跳过库里已存在的节点，但继续处理其子节点
@@ -907,23 +948,25 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 .Attr_pid(pid)
                 .Attr_functionId(id)
                 .Attr_name(label)
-                .Attr_functionType("1") // 类型:1-点击文字;2-点击图片
+                .Attr_functionType(functionType) // 类型:1-点击文字;2-点击图片
                 .Attr_description(description)
                 .Attr_task_id(taskId)
                 .build();
         functionTreeList.add(functionTree);
 
-        // 解析参数
+        /**
+         * 解析节点参数
+         * params格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
+         */
         if (null != node.get("params")){
-            //"params":[{"par":"p17509045786","val":null,"name":"收件人"}]
-            List<Map<String, Object>> paramsList = (List<Map<String, Object>>) node.get("params");
-            for (Map<String, Object> paramMap : paramsList) {
+            Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
+            if (paramsMap != null) {
                 FunctionTreeParam functionParam = FunctionTreeParam.builder()
                         .Attr_taskid(taskId)
                         .Attr_functionid(id)
-                        .Attr_paramid(String.valueOf(paramMap.get("par")))
-                        .Attr_paramname(String.valueOf(paramMap.get("name")))
-                        .ATTR_defaultval(null != paramMap.get("val") ? String.valueOf(paramMap.get("val")) : "")
+                        .Attr_paramid(String.valueOf(paramsMap.get("par")))
+                        .Attr_paramname(String.valueOf(paramsMap.get("name")))
+                        .ATTR_defaultval(null != paramsMap.get("val") ? String.valueOf(paramsMap.get("val")) : "")
                         .build();
                 functionParamList.add(functionParam);
             }
@@ -944,7 +987,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * @param abilityCode
      * @param functionIdList
-     * @return [{"functionId":"edb7c37b681b439f99d87634fa2f597e","functionParam":"//抄送/收件人/主题//","functionPath":"阿里邮箱/写邮件/抄送/收件人/主题/你只需要在@后面输入联/发送","menuOrParam":{"抄送":"","收件人":"","主题":""}}]
+     * @return 出参中data格式：[{"functionId":"edb7c37b681b439f99d87634fa2f597e","functionParam":"//抄送/收件人/主题//","functionPath":"阿里邮箱/写邮件/抄送/收件人/主题/你只需要在@后面输入联/发送","menuOrParam":{"抄送":"","收件人":"","主题":""}}]
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
