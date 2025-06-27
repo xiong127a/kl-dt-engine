@@ -8,6 +8,7 @@ import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
@@ -82,7 +83,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
-        /**
+        verifyTwinCode(params, twinCode);
+        /*
          * 不需要传实体code的场景
          * 边缘端启动时才加载工具智能体
          */
@@ -189,6 +191,23 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityDataId, accept, response);
         } finally {
             ThreadLocalUtil.clear();
+        }
+    }
+
+    private void verifyTwinCode(Map<String, Object> params, String twinCode) {
+        if (!params.containsKey("entityCode")) {
+            return;
+        }
+
+        Object entityCode = params.get("entityCode");
+        String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
+        Map<Object, Object> entityBaseInfo = igniteCacheAble.getHashEntries(baseInfoCacheKey);
+        if (null == entityBaseInfo || !entityBaseInfo.containsKey("lineage")) {
+            return;
+        }
+        List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
+        if (null != lineage && !lineage.isEmpty() && !lineage.contains(twinCode)) {
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("传入的孪生体[code=%s]不在实体所属孪生体血缘链[lineage=%s]", twinCode, lineage));
         }
     }
 

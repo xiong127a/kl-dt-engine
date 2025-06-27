@@ -26,6 +26,9 @@ import org.apache.ignite.lang.IgniteBiPredicate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @date 2024/4/18 16:15
@@ -80,6 +83,7 @@ public class IgniteChannel implements IEventChannel {
 
             assignMessage = message;
         }
+
         assignMessage.sendOrdered(dtEvent.getTopic(), getDtEventMap(dtEvent), SEND_TIMEOUT);
 
         log.info("Send event message[{}] to Topic[{}]", JSONObject.toJSONString(getDtEventMap(dtEvent)), dtEvent.getTopic());

@@ -2,10 +2,10 @@ package com.zb.kl.busi.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.util.ResponseToJsonUtil;
-import com.zb.kl.busi.service.DigitalTwinApiService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -78,6 +78,8 @@ public class DigitalTwinApiController {
 
             Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
             return addTraceId(debug, map);
+        } finally {
+            MDC.clear();
         }
     }
 
@@ -110,11 +112,13 @@ public class DigitalTwinApiController {
 
             return addTraceId(debug, result);
         } catch (Exception e) {
-            log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行失败", twinCode, propCode, function, e);
+            log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行失败", twinCode, propCode, function, traceId, e);
 
             Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 模型服务执行失败，[失败原因=%s]",
                     twinCode, propCode, function, traceId, e.getMessage()))).toMap();
             return addTraceId(debug, map);
+        } finally {
+            MDC.clear();
         }
     }
 
@@ -124,11 +128,8 @@ public class DigitalTwinApiController {
             Map<String, Object> resultMap = new HashMap<>();
             resultMap.put("result", result);
             resultMap.put("traceId", MDC.get("traceId"));
-            MDC.clear();
             return resultMap;
         }
-
-        MDC.clear();
         return result;
     }
 
@@ -162,14 +163,14 @@ public class DigitalTwinApiController {
             Object result = digitalTwinApiService.invokeResourceService(params, resourceName, serviceCode);
 
             log.info("DigitalTwinApiController invokeResourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
-            MDC.clear();
 
             return result;
         } catch (JsonProcessingException e) {
             log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
-            MDC.clear();
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
+        } finally {
+            MDC.clear();
         }
     }
 
@@ -199,14 +200,14 @@ public class DigitalTwinApiController {
             Object result = digitalTwinApiService.invokeDatasourceService(params, datasourceInstanceId, serviceCode);
 
             log.info("DigitalTwinApiController invokeDatasourceService completed ! result = [{}]", objectMapper.writeValueAsString(result));
-            MDC.clear();
 
             return result;
         } catch (JsonProcessingException e) {
             log.error("DataSourceInstanceId [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", datasourceInstanceId, serviceCode, e.getMessage());
-            MDC.clear();
 
             return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute DataSourceInstanceId [%s] serviceCode [%s] Error. Error reason is [%s]", datasourceInstanceId, serviceCode, e.getMessage()))).toMap();
+        } finally {
+            MDC.clear();
         }
     }
 }
