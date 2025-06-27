@@ -322,17 +322,22 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             Map<String, Object> childNode = new HashMap<>();
                             childNode.put("id", IdUtil.fastSimpleUUID());
                             //点击类型:1-点击文字;2-点击图片
-                            if (null != stepJsonObject.get("image")){
+                            if (null != stepJsonObject.get("image") && StrUtil.isNotEmpty(stepJsonObject.getString("image"))){
                                 childNode.put("functionType", "2");
-                                //图片时image是base64,如：iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABHUlEQVR4nGN89eYtAymACbfU/Q1Jtrp64f2XPhOj4f6GpLgukY6jG/2OxqQg62HCo3pHlzWfYvQaVD1M+FRDBBRR9DCiehpDNQz8vD8v2n+n/8aVTMSoZmBgYFd09FS4ue/SGyZk1bVnGKz99DBVMzDcXxwauN1p0UR/ESaUMNlX/bPcq/TIZ0zVG60XzSsAm/XqzZlZfloqSZvuvHn76s3bV6fne6trxW94AGK/efvq6Zl2R1m7mv1Q2TdvGdYlIalG04Oh+tWbtyynLzGoZ0qhuFvRb/4ShsQYLwe2zyL+MJfAAFPhqg6RrrjEjfdRnC2layOFRTU44visu7ej6vl5f25M4Ha4L1EBLOI+HS31zN6BFjxYgB9aTBMGAKQav6Q+puFFAAAAAElFTkSuQmCC
-                                childNode.put("label", stepJsonObject.getString("image"));
+                                /**
+                                 * 图片时image是base64,如：iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABHUlEQVR4nGN89eYtAymACbfU/Q1Jtrp64f2XPhOj4f6GpLgukY6jG/2OxqQg62HCo3pHlzWfYvQaVD1M+FRDBBRR9DCiehpDNQz8vD8v2n+n/8aVTMSoZmBgYFd09FS4ue/SGyZk1bVnGKz99DBVMzDcXxwauN1p0UR/ESaUMNlX/bPcq/TIZ0zVG60XzSsAm/XqzZlZfloqSZvuvHn76s3bV6fne6trxW94AGK/efvq6Zl2R1m7mv1Q2TdvGdYlIalG04Oh+tWbtyynLzGoZ0qhuFvRb/4ShsQYLwe2zyL+MJfAAFPhqg6RrrjEjfdRnC2layOFRTU44visu7ej6vl5f25M4Ha4L1EBLOI+HS31zN6BFjxYgB9aTBMGAKQav6Q+puFFAAAAAElFTkSuQmCC
+                                 * 需要给前端将_b64_:换为data:image/png;base64,
+                                 * 点击图片时前端取的icon，label是我自己使用合并树用的，既存文字也存图片
+                                 */
+                                String imageBase64 = stepJsonObject.getString("image").replace("_b64_:", "data:image/png;base64,");
+                                childNode.put("label", imageBase64);
+                                childNode.put("icon", imageBase64);
                             }else{
                                 //点击文字
                                 childNode.put("functionType", "1");
                                 childNode.put("label", stepJsonObject.getString("cont"));
                             }
 
-                            childNode.put("icon", stepJsonObject.getString("icon"));
                             childNode.put("description", stepJsonObject.getString("description"));//描述
                             /**
                              * 解析节点参数
