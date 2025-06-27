@@ -1,13 +1,11 @@
 package com.zb.kl.handlers;
 
-import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.NetUtil;
-import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
@@ -17,10 +15,8 @@ import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -48,7 +44,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
     }
 
     @Override
-    protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
+    protected Object internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         RemoteDigitalTwin remoteDigitalTwin = (RemoteDigitalTwin) serviceProvider;
 
         JSONObject requestParams = new JSONObject();
@@ -79,10 +75,11 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
 
         log.info("Remote invoke completed ! response [{}]", responseStr);
 
-        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
+        APIResponse<?> response = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
 
-        DataSet serviceResult = new DataSet();
+        return response;
+        /*DataSet serviceResult = new DataSet();
         if (Response.COMMON_SUCCESS == Convert.toInt(responseMap.get("code"))) {
 
             Map<String, Object> data = (Map<String, Object>) responseMap.get("data");
@@ -105,6 +102,6 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
             serviceResult = DataSet.fromJSON(jsonObject);
         }
 
-        return serviceResult;
+        return serviceResult;*/
     }
 }

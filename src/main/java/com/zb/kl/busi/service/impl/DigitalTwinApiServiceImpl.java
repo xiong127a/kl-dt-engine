@@ -120,7 +120,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         Object entityCodeObj = params.get("entityCode");
         if (null == entityCodeObj) {
             log.error("Lack entityCode!");
-            return Response.failure("Lack entityCode !");
+            return Response.failure("请补充能力中心编码[abilityCode]");
         }
         entityCode = Convert.toStr(entityCodeObj);
         if (isAddEntityReq) {
@@ -202,12 +202,20 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         Object entityCode = params.get("entityCode");
         String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
         Map<Object, Object> entityBaseInfo = igniteCacheAble.getHashEntries(baseInfoCacheKey);
-        if (null == entityBaseInfo || !entityBaseInfo.containsKey("lineage")) {
+        if (null == entityBaseInfo) {
             return;
         }
-        List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
-        if (null != lineage && !lineage.isEmpty() && !lineage.contains(twinCode)) {
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("传入的孪生体[code=%s]不在实体所属孪生体血缘链[lineage=%s]", twinCode, lineage));
+        if (entityBaseInfo.containsKey("lineage")) {
+            List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
+            if (null != lineage && !lineage.isEmpty() && !lineage.contains(twinCode)) {
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("传入的孪生体[code=%s]不在实体所属孪生体血缘链[lineage=%s]", twinCode, lineage));
+            }
+        }
+        if (params.containsKey("abilityCode") && entityBaseInfo.containsKey("abilityCode")) {
+            if (!params.get("abilityCode").equals(entityBaseInfo.get("abilityCode"))) {
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST,
+                        String.format("传入的实体[entityCode=%s]与该实体所属能力中心[abilityCode=%s]不一致", params.get("abilityCode"), entityBaseInfo.get("abilityCode")));
+            }
         }
     }
 
