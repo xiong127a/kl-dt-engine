@@ -120,7 +120,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         Object entityCodeObj = params.get("entityCode");
         if (null == entityCodeObj) {
             log.error("Lack entityCode!");
-            return Response.failure("Lack entityCode !");
+            return Response.failure("请补充能力中心编码[abilityCode]");
         }
         entityCode = Convert.toStr(entityCodeObj);
         if (isAddEntityReq) {
