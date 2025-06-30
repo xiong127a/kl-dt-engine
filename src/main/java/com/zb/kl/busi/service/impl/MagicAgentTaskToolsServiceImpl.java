@@ -1019,7 +1019,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (StrUtil.isEmpty(functionPath)){
                 continue;
             }
-            resultObject.put("functionPath", functionPath.replaceAll("/", "\\"));
+            resultObject.put("functionPath", functionPath.replaceAll("/", "\\\\"));
             //参数路径，没有参数时直接空着后面加上/：\\用户名\密码\月份\
             StringBuffer functionParam = new StringBuffer();
 

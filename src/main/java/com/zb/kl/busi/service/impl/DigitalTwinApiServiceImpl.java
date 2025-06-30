@@ -8,7 +8,6 @@ import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
@@ -19,7 +18,6 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
-import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
@@ -30,6 +28,7 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.ParamsVerifyUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.service.InitService;
 import com.zb.kl.util.ResponseToJsonUtil;
@@ -37,7 +36,6 @@ import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,19 +58,85 @@ import java.util.Map;
 @Transactional
 @DS("igniteBuilder")
 public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
+    private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
+
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
+
+    @DS("igniteBuilder")
+    @Override
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (null == digitalTwin) {
+            log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
+
+            return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请初始化该孪生体。", twinCode));
+        }
+
+        Object abilityCodeObj = params.get("abilityCode");
+        Object entityCodeObj = params.get("entityCode");
+
+        // 能力中心code为必须参数的服务校验
+        if (abilityCodeObj == null && ParamsVerifyUtil.ABILITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
+            return Response.failure("能力中心abilityCode为必须参数");
+        }
+        if (entityCodeObj == null && ParamsVerifyUtil.ENTITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
+            // 实体code为必须参数的服务校验
+            return Response.failure("实体entityCode为必须参数");
+        }
+
+        Response<?> verified = ParamsVerifyUtil.verifyTwinCode(abilityCodeObj, entityCodeObj, twinCode, igniteCacheAble);
+        if (null != verified) {
+            return verified;
+        }
+        LocalStoreInfo.LocalStoreInfoBuilder storeInfoBuilder = LocalStoreInfo.builder()
+                .twinCode(twinCode)
+                .serviceCode(serviceCode);
+
+        if (null != abilityCodeObj) {
+            storeInfoBuilder.abilityCode(abilityCodeObj.toString());
+        }
+        String entityCode = null;
+        if (null != entityCodeObj) {
+            entityCode = entityCodeObj.toString();
+            storeInfoBuilder.entityCode(entityCode).entityDataId(entityCode);
+        }
+
+        try {
+            ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
+
+            boolean isAddEntityReq = ParamsVerifyUtil.ADD_TWIN_ENTITY_SERVICES.contains(serviceCode);
+            if (isAddEntityReq) {
+                if (digitalTwin.hasTwinEntity(entityCode)) {
+                    return Response.failure("该实体已存在[" + entityCode + "]");
+                }
+            } else if (ParamsVerifyUtil.HAS_TWIN_ENTITY_SERVICE.equals(serviceCode)) {
+                //如果是判断是否有当前实体，直接在此处处理
+                DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("result", DataType.BOOLEAN))));
+                KVCollection kvCollection = new KVCollection();
+                kvCollection.put("result", new BasicBoolean(digitalTwin.hasTwinEntity(entityCode)));
+                dataSet.addRow(kvCollection);
+
+                return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+            } else {
+                if (!digitalTwin.hasTwinEntity(entityCode)) {
+                    return Response.failure("该实体不存在[" + entityCode + "]");
+                }
+            }
+
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityCode, accept, response);
+        } finally {
+            ThreadLocalUtil.clear();
+        }
+    }
+
+    /*
     private static final List<String> ADD_TWIN_ENTITY_SERVICES = List.of("addTwinEntity", "addOrganizationEntity");
     private static final String HAS_TWIN_ENTITY_SERVICE = "hasTwinEntity";
 
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
 
     private static final List<String> NOT_NEED_ENTITY_CODE_SERVICES = List.of("filter", "count");
-
-    private static final String ENTITY_RESOURCE_SERVICE = "DigitalTwinEntityService";
-
-    @Resource
-    private IgniteCacheAble igniteCacheAble;
-    @Resource
-    private YmlPropConfig ymlPropConfig;
 
     @DS("igniteBuilder")
     @Override
@@ -84,10 +148,10 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
         }
         verifyTwinCode(params, twinCode);
-        /*
+        *//*
          * 不需要传实体code的场景
          * 边缘端启动时才加载工具智能体
-         */
+         *//*
         if (NOT_NEED_ENTITY_CODE_SERVICES.contains(serviceCode)
                 || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin))
                 // 如果是软件本体的向量数据库操作-增删改查服务时，不需要传entityCode
@@ -192,32 +256,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         } finally {
             ThreadLocalUtil.clear();
         }
-    }
-
-    private void verifyTwinCode(Map<String, Object> params, String twinCode) {
-        if (!params.containsKey("entityCode")) {
-            return;
-        }
-
-        Object entityCode = params.get("entityCode");
-        String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
-        Map<Object, Object> entityBaseInfo = igniteCacheAble.getHashEntries(baseInfoCacheKey);
-        if (null == entityBaseInfo) {
-            return;
-        }
-        if (entityBaseInfo.containsKey("lineage")) {
-            List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
-            if (null != lineage && !lineage.isEmpty() && !lineage.contains(twinCode)) {
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("传入的孪生体[code=%s]不在实体所属孪生体血缘链[lineage=%s]", twinCode, lineage));
-            }
-        }
-        if (params.containsKey("abilityCode") && entityBaseInfo.containsKey("abilityCode")) {
-            if (!params.get("abilityCode").equals(entityBaseInfo.get("abilityCode"))) {
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST,
-                        String.format("传入的实体[entityCode=%s]与该实体所属能力中心[abilityCode=%s]不一致", params.get("abilityCode"), entityBaseInfo.get("abilityCode")));
-            }
-        }
-    }
+    }*/
 
     /**
      * 判断是否是class类型
@@ -261,7 +300,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             try {
                 kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute ResourceName [{}] serviceCode [{}] Set Param Error!", serviceCode, e);
+                log.error("Execute ResourceName [{}] Set Param Error!", serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
                     return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
@@ -380,15 +419,15 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]服务[编码=%s]不存在", twinCode, propCode, function));
         }
 
-        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .abilityCode(abilityCode)
-                .twinCode(twinCode)
-                .entityCode(entityCode)
-                .entityDataId(entityCode)
-                .serviceCode(function)
-                .build());
-
         try {
+            ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                    .abilityCode(abilityCode)
+                    .twinCode(twinCode)
+                    .entityCode(entityCode)
+                    .entityDataId(entityCode)
+                    .serviceCode(function)
+                    .build());
+
             ServiceDefinition serviceDefinition = aspectModel.getServiceDefinition(function);
             if (null == serviceDefinition) {
                 return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]服务[编码=%s]不存在", twinCode, propCode, function));
@@ -442,7 +481,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     }
 
     private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
-
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
         ServiceDefinition serviceDefinition = null;
@@ -453,6 +491,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
         } else {
             serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
+        }
+        if (serviceDefinition == null) {
+            return Response.failure(String.format("Service[%s] not found in Entity[%s].", serviceCode, entityDataId));
         }
         List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
         KVCollection kvCollection = new KVCollection();

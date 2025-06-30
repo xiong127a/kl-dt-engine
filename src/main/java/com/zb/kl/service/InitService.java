@@ -101,9 +101,9 @@ public class InitService {
         //引擎重启后恢复创建的孪生体服务
         this.recoverDigitalService();
         //边缘端启动时扫描工具智能体
-        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
-            initToolAgent();
-        }
+//        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+//            initToolAgent();
+//        }
     }
 
     /**
