@@ -7,8 +7,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
@@ -25,15 +24,18 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
@@ -298,6 +300,37 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 .build());
 
         DigitalEntitiesManager.getInstance().remove(entityCode);
+
+        /**
+         * 如果是软件本体，需要将向量库中数据删除,因为软件中功能树叶子节点在向量库中
+         */
+        if ("Software".equalsIgnoreCase(twinCode)){
+            this.deleteVectorDB(entityCode, abilityCode);
+        }
+    }
+
+    private void deleteVectorDB(String entityCode, String abilityCode) {
+        try {
+            /**
+             * 保存新数据前先将所有旧数据删除再插入,不判断增量,减少数据不一致
+             */
+            Map<String, Object> deleteMap = Maps.newHashMap();
+            Map<String, String> deletePramMap = new HashMap<>();
+            deletePramMap.put("entity_code", entityCode);
+            deleteMap.put("operateType", "3");//2-删除
+            deleteMap.put("dataParam", deletePramMap);
+            String deleteUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
+                    SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                    abilityCode,
+                    entityCode);
+            log.info("删除向量库数据开始[url={}, request={}].", deleteUrl, deleteMap);
+            //deleteResponseStr格式：{"code":0,"msg":"请求成功！","data":{"schema":[{"code":"result","dataType":"STRING","name":"result","description":"","ordinal":0}],"data":[{"result":"{\"code\":200,\"data\":{\"result\":\"created\",\"created\":true,\"id\":6.2001524721036841E18,\"table\":\"entity_tree_node\",\"status\":201},\"message\":\"操作成功\"}"}]}}
+            String deleteResponseStr = HttpUtilities.postWithTrace(deleteUrl, JSON.toJSONString(deleteMap));
+            log.info("删除向量库数据结束[url={}, response={}].", deleteUrl, deleteResponseStr);
+            /*----------------------------------删除向量库中的旧数据-END----------------------------------------*/
+        } catch (Exception e) {
+            log.error("删除向量库数据异常e={}", e);
+        }
     }
 
     @Override
