@@ -29,7 +29,6 @@ import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ParamsVerifyUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.service.InitService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -256,7 +255,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
      * @param digitalTwin
      * @return
      */
-    private boolean isInstanceOfAny(DigitalTwin digitalTwin) {
+    /*private boolean isInstanceOfAny(DigitalTwin digitalTwin) {
         Class<?> clazz = digitalTwin.getClass();
 
         for (Class<?> targetClass : InitService.TOOL_AGENT_CLASSES) {
@@ -266,7 +265,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         return false;
-    }
+    }*/
 
 
     @Override
