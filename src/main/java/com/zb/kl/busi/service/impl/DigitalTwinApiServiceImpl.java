@@ -1,13 +1,11 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
@@ -31,7 +29,6 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ParamsVerifyUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.service.InitService;
-import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -67,9 +64,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response, String format) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
-            log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
-
-            return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请初始化该孪生体。", twinCode));
+            log.error("引擎容器中没有孪生体[twinCode={}]实例。", twinCode);
+            return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode));
         }
 
         Object abilityCodeObj = params.get("abilityCode");
@@ -77,11 +73,11 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         // 能力中心code为必须参数的服务校验
         if (abilityCodeObj == null && ParamsVerifyUtil.ABILITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
-            return Response.failure("能力中心abilityCode为必须参数");
+            return Response.failure("能力中心[abilityCode]为必须参数。");
         }
         if (entityCodeObj == null && ParamsVerifyUtil.ENTITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
             // 实体code为必须参数的服务校验
-            return Response.failure("实体entityCode为必须参数");
+            return Response.failure("实体[entityCode]为必须参数。");
         }
 
         Response<?> verified = ParamsVerifyUtil.verifyTwinCode(abilityCodeObj, entityCodeObj, twinCode, igniteCacheAble);
@@ -107,7 +103,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             boolean isAddEntityReq = ParamsVerifyUtil.ADD_TWIN_ENTITY_SERVICES.contains(serviceCode);
             if (isAddEntityReq) {
                 if (digitalTwin.hasTwinEntity(entityCode)) {
-                    return Response.failure("该实体已存在[" + entityCode + "]");
+                    return Response.failure("实体[" + entityCode + "]已存在");
                 }
             } else if (ParamsVerifyUtil.HAS_TWIN_ENTITY_SERVICE.equals(serviceCode)) {
                 //如果是判断是否有当前实体，直接在此处处理
@@ -120,11 +116,11 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 return Response.success(dataSet.toJSONFormatMap());
             } else {
                 if (!digitalTwin.hasTwinEntity(entityCode)) {
-                    return Response.failure("该实体不存在[" + entityCode + "]");
+                    return Response.failure("实体[" + entityCode + "]不存在");
                 }
             }
 
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityCode, accept, response, format);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, accept, response, format);
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -294,13 +290,14 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
 
             if (null == value && fieldDefinition.isRequired()) {
-                return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Resource[%s].", param, serviceCode, resourceName));
+                return Response.failure(String.format("执行[resourceName=%s]资源的[serviceCode=%s]服务时[param=%s]参数是必须的。", resourceName, serviceCode, param));
             }
 
             try {
                 kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute ResourceName [{}] Set Param Error!", serviceCode, e);
+                log.error("执行[resourceName={}]资源的[serviceCode={}]服务时，给类型为[dataType={}]的参数[param={}]设置[value={}]值时失败。",
+                        resourceName, serviceCode, fieldDefinition.getDataType(), param, value, e);
 
                 if (e instanceof StatusCodeException sce) {
 //                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()));
@@ -308,7 +305,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
 
 //                return ResponseToJsonUtil.toJSON(Response.failure("Set Param Error !"));
-                return Response.failure("Set Param Error !");
+                return Response.failure(String.format("执行[resourceName=%s]资源的[serviceCode=%s]服务时，给类型为[dataType=%s]的参数[param=%s]设置[value=%s]值时失败，失败原因为[reason=%s]。",
+                        resourceName, serviceCode, fieldDefinition.getDataType(), param, value, e.getMessage()));
             }
         }
 
@@ -326,13 +324,13 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     && !"getRelCodeByRelNameAndEntityCodes".equals(serviceCode) && !"deleteEntity".equals(serviceCode) && !"deleteEntityByFilter".equals(serviceCode)) {
                 Object twinCodeObj = params.get("twinCode");
                 if (twinCodeObj == null) {
-                    return Response.failure("Lack twinCode !");
+                    return Response.failure("孪生体[twinCode]为必须参数。");
                 }
                 String twinCode = twinCodeObj.toString();
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 if (null == digitalTwin) {
-                    log.error("Current engine has no [{}] digitalTwin", twinCode);
-                    return Response.failure(String.format("Current engine [%s] has no this digitalTwin", twinCode));
+                    log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
+                    return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode));
                 }
                 Object abilityCodeObj = params.get("abilityCode");
                 Integer entityType = Convert.toInt(params.get("entityType"), 0);
@@ -352,14 +350,18 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         .build());
             }
 
-            DataSet dataSet = (DataSet) resourceModel.executeService(serviceCode, kvCollection);
+            Object result = resourceModel.executeService(serviceCode, kvCollection);
 
+            if (result instanceof DataSet dataSet) {
 //            return ResponseToJsonUtil.toJSON(Response.success(dataSet));
-            return Response.success(dataSet);
+                return Response.success(dataSet.toJSONFormatMap());
+            } else {
+                return Response.success(result);
+            }
         } catch (Exception e) {
-            log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode, e);
+            log.error("执行[resourceName={}]资源[serviceCode={}]服务失败", resourceName, serviceCode, e);
 //            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())));
-            return Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()));
+            return Response.failure(String.format("执行[resourceName=%s]资源[serviceCode=%s]服务失败，失败原因是[reason=%s]", resourceName, serviceCode, e.getMessage()));
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -371,9 +373,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         DigitalSystem<?> digitalSystem = systemManager.getEntity(datasourceInstanceId);
         if (null == digitalSystem) {
-            log.error("DataSource [DataSourceInstanceId={}] cannot be null. Please init it first.", datasourceInstanceId);
-
-            throw CommonException.error(String.format("DataSource [DataSourceInstanceId=%s] cannot be null. Please init it first.", datasourceInstanceId));
+            log.error("未获取到[{}]数据源实例，请先初始化。", datasourceInstanceId);
+            return Response.failure(String.format("未获取到[%s]数据源实例，请先初始化。", datasourceInstanceId));
         }
 
         KVCollection kvCollection = new KVCollection();
@@ -382,12 +383,15 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         for (FieldDefinition parameter : parameters) {
             String parameterCode = parameter.getCode();
 
+            Object value = params.get(parameterCode);
             try {
-                kvCollection.put(parameterCode, DataType.convertToPrimitive(params.get(parameterCode), parameter.getDataType()));
+                kvCollection.put(parameterCode, DataType.convertToPrimitive(value, parameter.getDataType()));
             } catch (Exception e) {
-                log.error("Assembly kvCollection parameter error", e);
+                log.error("执行[datasourceInstanceId={}]数据源[serviceCode={}]服务时，给类型为[dataType={}]的参数[parameter={}]设置[value={}]值时失败",
+                        datasourceInstanceId, serviceCode, parameter.getDataType(), parameterCode, value, e);
 
-                throw CommonException.error(String.format("Assembly kvCollection parameter error [Reason=%s].", e.getMessage()));
+                return Response.failure(String.format("执行[datasourceInstanceId=%s]数据源[serviceCode=%s]服务时，给类型为[dataType=%s]的参数[parameter=%s]设置[value=%s]值时失败，失败原因为[reason=%s]",
+                        datasourceInstanceId, serviceCode, parameterCode, parameter.getDataType(), value, e.getMessage()));
             }
         }
 
@@ -396,14 +400,17 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             if (result instanceof Flux<?> flux) {
                 return flux;
-            }
-
+            } else if (result instanceof DataSet dataSet) {
 //            return ResponseToJsonUtil.toJSON(Response.success((DataSet) result));
-            return Response.success((DataSet) result);
+                return Response.success(dataSet.toJSONFormatMap());
+            } else {
+                return Response.success(result);
+            }
         } catch (Exception e) {
-            log.error("Execute datasource[DatasourceInstanceId={}] service[ServiceCode={}] error", datasourceInstanceId, serviceCode);
+            log.error("执行[datasourceInstanceId={}]数据源[serviceCode={}]服务失败", datasourceInstanceId, serviceCode, e);
 
-            throw CommonException.error(String.format("Execute datasource[DatasourceInstanceId=%s] service[ServiceCode=%s] error [Reason=%s].", datasourceInstanceId, serviceCode, e.getMessage()));
+            return Response.failure(String.format("执行[datasourceInstanceId=%s]数据源[serviceCode=%s]服务失败，失败原因为[reason=%s]",
+                    datasourceInstanceId, serviceCode, e.getMessage()));
         }
     }
 
@@ -411,17 +418,19 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode, String function) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
-            return Response.failure(String.format("当前孪生体实例[编码=%s]不存在", twinCode));
+            log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
+            return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode));
         }
         if (!digitalTwin.hasTwinEntity(entityCode)) {
-            return Response.failure(String.format("该实体[编码=%s]不存在", entityCode));
+            return Response.failure(String.format("实体[%s]不存在", entityCode));
         }
         BaseAspectModel aspectModel = digitalTwin.getAspect(propCode);
         if (null == aspectModel) {
-            return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]不存在", twinCode, propCode));
+            return Response.failure(String.format("孪生体[twinCode=%s]属性[propCode=%s]不存在", twinCode, propCode));
         }
-        if (null == aspectModel.getServiceDefinition(function)) {
-            return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]服务[编码=%s]不存在", twinCode, propCode, function));
+        ServiceDefinition serviceDefinition = aspectModel.getServiceDefinition(function);
+        if (null == serviceDefinition) {
+            return Response.failure(String.format("孪生体[twinCode=%s]属性[propCode=%s]服务[serviceCode=%s]不存在", twinCode, propCode, function));
         }
 
         try {
@@ -433,10 +442,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     .serviceCode(function)
                     .build());
 
-            ServiceDefinition serviceDefinition = aspectModel.getServiceDefinition(function);
-            if (null == serviceDefinition) {
-                return Response.failure(String.format("孪生体[编码=%s]属性[编码=%s]服务[编码=%s]不存在", twinCode, propCode, function));
-            }
             List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
 
             KVCollection kvCollection = new KVCollection();
@@ -448,13 +453,14 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
 
                 if (null == value && fieldDefinition.isRequired()) {
-                    return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, function, entityCode));
+                    return Response.failure(String.format("执行孪生体[twinCode=%s]的[serviceCode=%s]服务时，[paramCode=%s]为必须参数。", twinCode, function, param));
                 }
 
                 try {
                     kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 } catch (Exception e) {
-                    log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityCode, function, e);
+                    log.error("执行孪生体[twinCode={}]上模型[aspectModel={}]的[serviceCode={}]服务时，给类型为[dataType={}]的参数[paramCode={}]设置值[value={}]失败",
+                            twinCode, aspectModel.getCode(), function, fieldDefinition.getDataType(), param, value, e);
 
                     if (e instanceof StatusCodeException sce) {
 //                        return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()));
@@ -462,34 +468,34 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     }
 
 //                    return ResponseToJsonUtil.toJSON(Response.failure("参数设置失败，请检查输入格式"));
-                    return Response.failure("参数设置失败，请检查输入格式");
+                    return Response.failure(String.format("执行孪生体[twinCode=%s]上模型[aspectModel=%s]的[serviceCode=%s]服务时，给类型为[dataType=%s]的参数[paramCode=%s]设置值[value=%s]失败，失败原因为[reason=%s]",
+                            twinCode, aspectModel.getCode(), function, fieldDefinition.getDataType(), param, value, e.getMessage()));
                 }
             }
 
             try {
                 Object dataSet = aspectModel.executeService(function, kvCollection);
 
-                if (dataSet instanceof DataSet) {
+                if (dataSet instanceof DataSet dataSetResult) {
 //                    return ResponseToJsonUtil.toJSON(Response.success(dataSet));
+                    return Response.success(dataSetResult.toJSONFormatMap());
+                } else if (dataSet instanceof Flux<?> flux) {
+                    return flux;
+                } else {
                     return Response.success(dataSet);
                 }
-                if (dataSet instanceof Flux<?> flux) {
-                    return flux;
-                }
-
-                return null;
             } catch (Exception e) {
-                log.error("Execute entityName [{}] serviceCode [{}] error!", entityCode, function, e);
+                log.error("执行孪生体[twinCode={}]上模型[aspectModel={}]的[serviceCode={}]服务时失败", twinCode, aspectModel.getCode(), function, e);
 //                return ResponseToJsonUtil.toJSON(Response.failure("服务执行失败"));
-                return Response.failure("服务执行失败");
+                return Response.failure(String.format("执行孪生体[twinCode=%s]上模型[aspectModel=%s]的[serviceCode=%s]服务时失败,失败原因为[reason=%s]",
+                        twinCode, aspectModel.getCode(), function, e.getMessage()));
             }
-
         } finally {
             ThreadLocalUtil.clear();
         }
     }
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response, String format) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String accept, HttpServletResponse response, String format) {
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
         ServiceDefinition serviceDefinition = null;
@@ -502,7 +508,13 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             serviceDefinition = digitalTwin.getServiceDefinition(serviceCode);
         }
         if (serviceDefinition == null) {
-            return Response.failure(String.format("Service[%s] not found in Entity[%s].", serviceCode, entityDataId));
+            if (propertyCodeObj == null) {
+                return Response.failure(String.format("孪生体中[twinCode=%s]中[serviceCode=%s]服务未初始化完成，请在管理中心重新编辑该孪生体并保存，必要时可以监控后台日志。",
+                        digitalTwin.getCode(), serviceCode));
+            }
+
+            return Response.failure(String.format("孪生体中[twinCode=%s]中属性[propCode=%s]上[serviceCode=%s]服务未初始化完成，请在管理中心重新编辑该孪生体并保存，必要时可以监控后台日志。",
+                    digitalTwin.getCode(), propertyCodeObj, serviceCode));
         }
         List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
         KVCollection kvCollection = new KVCollection();
@@ -516,21 +528,23 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
 
             if (null == value && fieldDefinition.isRequired()) {
-                return Response.failure(String.format("Argument[%s] is required when invoke service[%s] in Entity[%s].", param, serviceCode, entityDataId));
+                return Response.failure(String.format("执行孪生体[twinCode=%s]中[serviceCode=%s]服务时，[param=%s]为必须参数，请补充该参数。",
+                        digitalTwin.getCode(), serviceCode, param));
             }
 
             try {
                 kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             } catch (Exception e) {
-                log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityDataId, serviceCode, e);
-
+                log.error("执行孪生体[twinCode={}]的[serviceCode={}]服务时，给类型为[dataType={}]的参数[paramCode={}]设置值[value={}]失败。",
+                        digitalTwin.getCode(), serviceCode, fieldDefinition.getDataType(), param, value, e);
                 if (e instanceof StatusCodeException sce) {
 //                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()));
                     return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg());
                 }
 
 //                return ResponseToJsonUtil.toJSON(Response.failure("Set param error !"));
-                return Response.failure("Set param error !");
+                return Response.failure(String.format("执行孪生体[twinCode=%s]的[serviceCode=%s]服务时失败，失败原因为[reason=%s]。",
+                        digitalTwin.getCode(), serviceCode, e.getMessage()));
             }
         }
 
@@ -553,11 +567,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
                 return Response.success(dataSetResult.toJSON().toMap());
 //                return ResponseToJsonUtil.toJSON(Response.success(dataSet));
-            }
-            if (dataSet instanceof Mono<?> mono) {
+            } else if (dataSet instanceof Mono<?> mono) {
                 return APIResponse.success(mono.block());
-            }
-            if (dataSet instanceof Flux<?> flux) {
+            } else if (dataSet instanceof Flux<?> flux) {
                 if (MediaType.TEXT_EVENT_STREAM_VALUE.equals(accept)) {
                     return flux;
                 }
@@ -590,8 +602,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                         log.error("Error closing response writer", e);
                     }
                 });
+
+                return null;
+            } else {
+                return Response.success(dataSet);
             }
-            if (dataSet instanceof APIResponse<?>) {
+            /*if (dataSet instanceof APIResponse<?> apiResponse) {
                 //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
                 APIResponse apiResponse = (APIResponse) dataSet;
                 return JSON.toJSON(apiResponse);
@@ -599,12 +615,11 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (dataSet instanceof McpSchema.ListToolsResult || dataSet instanceof McpSchema.CallToolResult) {
                 return Response.success(dataSet);
             }
-            return null;
+            return null;*/
         } catch (Exception e) {
-            log.error("实体[{}]执行服务[{}]出错!错误原因[{}]", entityDataId, serviceCode, e.getMessage(), e);
-
+            log.error("执行孪生体[twinCode={}]中[serviceCode={}]服务失败。", digitalTwin.getCode(), serviceCode, e);
 //            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage())));
-            return Response.failure(String.format("实体[%s]执行服务[%s]出错!错误原因[%s]", entityDataId, serviceCode, e.getMessage()));
+            return Response.failure(String.format("执行孪生体[twinCode=%s]中[serviceCode=%s]服务失败，失败原因[reason=%s]。", digitalTwin.getCode(), serviceCode, e.getMessage()));
         }
     }
 

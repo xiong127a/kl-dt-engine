@@ -6,7 +6,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
-import com.zb.kl.util.ResponseToJsonUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -76,16 +75,17 @@ public class DigitalTwinApiController {
         log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] format[{}] invoke start", twinCode, serviceCode, traceId, accept, format);
 
         try {
-            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response,format);
+            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response, format);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             // 若是调试模式，将traceId返回
             return addTraceId(debug, result);
         } catch (Exception e) {
-            log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed.", twinCode, serviceCode, e);
+            log.error("执行孪生体[twinCode={}]中[serviceCode={}]服务失败。", twinCode, serviceCode, e);
 
-            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage())));
-            return addTraceId(debug, map);
+//            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage())));
+            Response<Object> failure = Response.failure(String.format("执行孪生体[twinCode=%s]的[serviceCode=%s]服务失败，失败原因为[reason=%s]。", twinCode, serviceCode, e.getMessage()));
+            return addTraceId(debug, failure);
         } finally {
             MDC.clear();
         }
@@ -120,11 +120,11 @@ public class DigitalTwinApiController {
 
             return addTraceId(debug, result);
         } catch (Exception e) {
-            log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行失败", twinCode, propCode, function, traceId, e);
+            log.error("执行孪生体[twinCode={}]上属性[propCode={}]的[serviceCode={}]服务时失败", twinCode, propCode, function, e);
 
-            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 模型服务执行失败，[失败原因=%s]",
-                    twinCode, propCode, function, traceId, e.getMessage())));
-            return addTraceId(debug, map);
+            Response<Object> failure = Response.failure(String.format("执行孪生体[twinCode=%s]属性[propCode=%s]上[serviceCode=%s]服务失败,失败原因为[reason=%s]，追踪id为[traceIc=%s]。",
+                    twinCode, propCode, function, e.getMessage(), traceId));
+            return addTraceId(debug, failure);
         } finally {
             MDC.clear();
         }
@@ -174,9 +174,9 @@ public class DigitalTwinApiController {
 
             return result;
         } catch (JsonProcessingException e) {
-            log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
+            log.error("执行[resourceName={}]资源[serviceCode={}]服务失败。", resourceName, serviceCode, e);
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())));
+            return Response.failure(String.format("执行[reasonName=%s]资源[serviceCode=%s]服务时失败，失败原因为[reason=%s]。", resourceName, serviceCode, e.getMessage()));
         } finally {
             MDC.clear();
         }
@@ -211,9 +211,10 @@ public class DigitalTwinApiController {
 
             return result;
         } catch (JsonProcessingException e) {
-            log.error("DataSourceInstanceId [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", datasourceInstanceId, serviceCode, e.getMessage());
+            log.error("执行[datasourceInstanceId={}]数据源[serviceCode={}]服务失败", datasourceInstanceId, serviceCode, e);
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute DataSourceInstanceId [%s] serviceCode [%s] Error. Error reason is [%s]", datasourceInstanceId, serviceCode, e.getMessage())));
+            return Response.failure(String.format("执行[datasourceInstanceId=%s]数据源[serviceCode=%s]服务失败，失败原因为[reason=%s]",
+                    datasourceInstanceId, serviceCode, e.getMessage()));
         } finally {
             MDC.clear();
         }
