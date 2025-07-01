@@ -307,6 +307,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
                         tree.put("softName", softwareJsonObject.getString("softName"));
                         tree.put("description", softwareJsonObject.getString("description"));//描述
+                        tree.put("functionType", "1");//点击文字
 
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
