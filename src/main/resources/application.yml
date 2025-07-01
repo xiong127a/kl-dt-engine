@@ -123,14 +123,14 @@ backup:
 
 # 工具智能体类包路径
 agent:
-  # 边缘端启动时需创建的智能体code
+  # 云端及边缘端启动时都需创建的智能体code
   toolAgentsCode: AIAgent,ToolAgent,MagicAgent,PlanExecuteAgent
   # 工具智能类路径,用于执行孪生体服务时不用传实体code判断
   toolAgentsClassPath: com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent
 
 # 本体类包路径
 ontology:
-  # 启动时需要创建的本体code
+  # 启动云端时需要创建的本体code
   code: Software
 
 

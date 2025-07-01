@@ -24,6 +24,7 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
@@ -51,6 +52,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     @Resource
     private YmlPropConfig ymlPropConfig;
 
+    @Value("${agent.toolAgentsCode}")
+    private List<String > toolAgentsCodes;
+
+    @Value("${ontology.code}")
+    private List<String> ontologyCodes;
+
     @Override
     public void createDigitalTwin(String twinCode) throws Exception {
         String fullTwinDefinition = igniteCacheAble.getString(twinCode);
@@ -70,6 +77,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 if (null != digitalTwin) {
+
+                    if (toolAgentsCodes.contains(twinCode) || ontologyCodes.contains(twinCode)){
+                        return;
+                    }
 
                     if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
                         throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s]. Addressing error", twinCode, remoteDigitalTwin.getHostAddress()));
