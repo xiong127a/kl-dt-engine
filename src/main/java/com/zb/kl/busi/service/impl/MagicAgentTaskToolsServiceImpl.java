@@ -207,6 +207,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 //logPath需要将/转义为//
                 requestBody = String.format("{\"log_list\":[\"%s\"],\"software\":{\"name\":\"%s\",\"description\":\"%s\"}}",
                         logPath.replace("\\", "\\\\"), softwareName, softwareDesc);
+                //替换转义符
+                if (requestBody.contains("\n")){
+                    requestBody = requestBody.replace("\n", "\\n");
+                }
                 HttpRequest httpRequest = HttpUtil.createPost(generateFunctionTreePyUrl)
                         .header("Content-Type", "application/json")
                         .timeout(300000) // 修改为5分钟超时时间
