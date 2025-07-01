@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.google.common.collect.Lists;
@@ -355,6 +356,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (result instanceof DataSet dataSet) {
 //            return ResponseToJsonUtil.toJSON(Response.success(dataSet));
                 return Response.success(dataSet.toJSONFormatMap());
+            } else if (result instanceof Flux<?> flux) {
+                return flux;
             } else {
                 return Response.success(result);
             }
@@ -604,6 +607,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 });
 
                 return null;
+            } else if (dataSet instanceof APIResponse<?> apiResponse) {
+                return JSON.toJSON(apiResponse);
             } else {
                 return Response.success(dataSet);
             }
