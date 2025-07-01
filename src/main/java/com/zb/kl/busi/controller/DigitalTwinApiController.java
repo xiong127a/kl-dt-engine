@@ -2,6 +2,7 @@ package com.zb.kl.busi.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
@@ -31,7 +32,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class DigitalTwinApiController {
     private final DigitalTwinApiService digitalTwinApiService;
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    static ObjectMapper objectMapper;
+
+    static {
+        objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+    }
 
     /**
      * 执行孪生体实体服务接口
@@ -53,22 +59,24 @@ public class DigitalTwinApiController {
                     @Parameter(name = "params", description = "服务执行参数，需要abilityCode，可能需要entityCode", required = true),
                     @Parameter(name = "twinCode", description = "孪生体编码", required = true),
                     @Parameter(name = "serviceCode", description = "服务编码", required = true),
-                    @Parameter(name = "traceId", description = "追踪id"),
+                    @Parameter(name = "X-Trace-Id", description = "追踪id"),
                     @Parameter(name = "Debug", description = "是否调试模式"),
-                    @Parameter(name = "Accept", description = "接收消息头类型", example = "text/event-stream")
+                    @Parameter(name = "Accept", description = "接收消息头类型", example = "text/event-stream"),
+                    @Parameter(name = "Format", description = "是否格式化结果", example = "true")
             })
     @PostMapping("/dt/api/entity/{twinCode}/Services/{serviceCode}")
     public Object invokeDigitalTwinService(@RequestBody Map<String, Object> params,
                                            @PathVariable("twinCode") String twinCode,
                                            @PathVariable("serviceCode") String serviceCode,
                                            @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                                           @RequestHeader(name = "Debug", required = false) String debug,
-                                           @RequestHeader(name = "Accept", required = false) String accept,
+                                           @RequestHeader(name = HttpUtilities.DEBUG_HEADER, required = false) String debug,
+                                           @RequestHeader(name = HttpUtilities.ACCEPT_HEADER, required = false) String accept,
+                                           @RequestHeader(name = HttpUtilities.FORMAT_HEADER, required = false) String format,
                                            HttpServletResponse response) {
-        log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] invoke start", twinCode, serviceCode, traceId, accept);
+        log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] format[{}] invoke start", twinCode, serviceCode, traceId, accept, format);
 
         try {
-            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response);
+            Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response,format);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
             // 若是调试模式，将traceId返回
@@ -76,7 +84,7 @@ public class DigitalTwinApiController {
         } catch (Exception e) {
             log.error("DigitalTwin [{}] serviceCode [{}] invoke Failed.", twinCode, serviceCode, e);
 
-            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage()))).toMap();
+            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage())));
             return addTraceId(debug, map);
         } finally {
             MDC.clear();
@@ -91,7 +99,7 @@ public class DigitalTwinApiController {
                     @Parameter(name = "entitycode", description = "实体编码", required = true),
                     @Parameter(name = "propcode", description = "孪生体属性编码", required = true),
                     @Parameter(name = "function", description = "服务编码", required = true),
-                    @Parameter(name = "traceId", description = "追踪id"),
+                    @Parameter(name = "X-Trace-Id", description = "追踪id"),
                     @Parameter(name = "Debug", description = "是否调试模式"),
                     @Parameter(name = "Accept", description = "请求头", example = "text/event-stream")
             })
@@ -103,7 +111,7 @@ public class DigitalTwinApiController {
                                      @PathVariable("propcode") String propCode,
                                      @PathVariable("function") String function,
                                      @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                                     @RequestHeader(name = "Debug", required = false) String debug) {
+                                     @RequestHeader(name = HttpUtilities.DEBUG_HEADER, required = false) String debug) {
         log.info("能力中心[编码={}] 孪生体[编码={}] 实体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行开始...", abilityCode, twinCode, entityCode, propCode, function, traceId);
 
         try {
@@ -115,7 +123,7 @@ public class DigitalTwinApiController {
             log.error("孪生体[编码={}] 属性[编码={}] 服务[编码={}] [追踪id={}] 模型服务执行失败", twinCode, propCode, function, traceId, e);
 
             Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("孪生体[编码=%s] 属性[编码=%s] 服务[编码=%s] [追踪id=%s] 模型服务执行失败，[失败原因=%s]",
-                    twinCode, propCode, function, traceId, e.getMessage()))).toMap();
+                    twinCode, propCode, function, traceId, e.getMessage())));
             return addTraceId(debug, map);
         } finally {
             MDC.clear();
@@ -150,7 +158,7 @@ public class DigitalTwinApiController {
                     @Parameter(name = "params", description = "服务执行参数", required = true),
                     @Parameter(name = "resourceName", description = "资源名称", required = true),
                     @Parameter(name = "serviceCode", description = "服务编码", required = true),
-                    @Parameter(name = "traceId", description = "追踪id")
+                    @Parameter(name = "X-Trace-Id", description = "追踪id")
             })
     @PostMapping("/dt/api/resource/{resourceName}/Services/{serviceCode}")
     public Object invokeResourceService(@RequestBody Map<String, Object> params,
@@ -168,7 +176,7 @@ public class DigitalTwinApiController {
         } catch (JsonProcessingException e) {
             log.error("Resources [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", resourceName, serviceCode, e.getMessage());
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())));
         } finally {
             MDC.clear();
         }
@@ -187,7 +195,7 @@ public class DigitalTwinApiController {
                     @Parameter(name = "params", description = "服务执行参数", required = true),
                     @Parameter(name = "datasourceInstanceId", description = "数据源实例id", required = true),
                     @Parameter(name = "serviceCode", description = "服务编码", required = true),
-                    @Parameter(name = "traceId", description = "追踪id")
+                    @Parameter(name = "X-Trace-Id", description = "追踪id")
             })
     @PostMapping("/dt/api/datasource/{datasourceInstanceId}/Services/{serviceCode}")
     public Object invokeDataSourceService(@RequestBody Map<String, Object> params,
@@ -205,7 +213,7 @@ public class DigitalTwinApiController {
         } catch (JsonProcessingException e) {
             log.error("DataSourceInstanceId [{}] serviceCode [{}] invoke Failed. Failed reason is [{}]", datasourceInstanceId, serviceCode, e.getMessage());
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute DataSourceInstanceId [%s] serviceCode [%s] Error. Error reason is [%s]", datasourceInstanceId, serviceCode, e.getMessage()))).toMap();
+            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute DataSourceInstanceId [%s] serviceCode [%s] Error. Error reason is [%s]", datasourceInstanceId, serviceCode, e.getMessage())));
         } finally {
             MDC.clear();
         }

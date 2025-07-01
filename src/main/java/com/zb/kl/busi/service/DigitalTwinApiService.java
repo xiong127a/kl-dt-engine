@@ -18,10 +18,11 @@ public interface DigitalTwinApiService {
      * @param serviceCode
      * @param accept
      * @param response
+     * @param format
      * @return
      * @throws Exception
      */
-    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode,String accept, HttpServletResponse response) throws Exception;
+    Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response, String format) throws Exception;
 
     /**
      * 执行资源服务

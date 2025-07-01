@@ -31,7 +31,6 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ParamsVerifyUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.service.InitService;
-import com.zb.kl.util.ResponseToJsonUtil;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -65,7 +64,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     @DS("igniteBuilder")
     @Override
-    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response) throws Exception {
+    public Object invokeDigitalTwinService(Map<String, Object> params, String twinCode, String serviceCode, String accept, HttpServletResponse response, String format) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
@@ -117,14 +116,15 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 kvCollection.put("result", new BasicBoolean(digitalTwin.hasTwinEntity(entityCode)));
                 dataSet.addRow(kvCollection);
 
-                return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+//                return ResponseToJsonUtil.toJSON(Response.success(dataSet));
+                return Response.success(dataSet.toJSONFormatMap());
             } else {
                 if (!digitalTwin.hasTwinEntity(entityCode)) {
                     return Response.failure("该实体不存在[" + entityCode + "]");
                 }
             }
 
-            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityCode, accept, response);
+            return invokeDigitalTwinService(params, serviceCode, digitalTwin, entityCode, accept, response, format);
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -149,9 +149,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
         verifyTwinCode(params, twinCode);
         *//*
-         * 不需要传实体code的场景
-         * 边缘端启动时才加载工具智能体
-         *//*
+     * 不需要传实体code的场景
+     * 边缘端启动时才加载工具智能体
+     *//*
         if (NOT_NEED_ENTITY_CODE_SERVICES.contains(serviceCode)
                 || ("edge".equals(ymlPropConfig.getIgniteExecuteModel()) && isInstanceOfAny(digitalTwin))
                 // 如果是软件本体的向量数据库操作-增删改查服务时，不需要传entityCode
@@ -202,7 +202,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             kvCollection.put("result", new BasicBoolean(digitalTwin.hasTwinEntity(entityCode)));
             dataSet.addRow(kvCollection);
 
-            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+            return ResponseToJsonUtil.toJSON(Response.success(dataSet));
         } else {
 
             if (!digitalTwin.hasTwinEntity(entityCode)) {
@@ -303,10 +303,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 log.error("Execute ResourceName [{}] Set Param Error!", serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
-                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
+//                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()));
+                    return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg());
                 }
 
-                return ResponseToJsonUtil.toJSON(Response.failure("Set Param Error !")).toMap();
+//                return ResponseToJsonUtil.toJSON(Response.failure("Set Param Error !"));
+                return Response.failure("Set Param Error !");
             }
         }
 
@@ -352,10 +354,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
             DataSet dataSet = (DataSet) resourceModel.executeService(serviceCode, kvCollection);
 
-            return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+//            return ResponseToJsonUtil.toJSON(Response.success(dataSet));
+            return Response.success(dataSet);
         } catch (Exception e) {
             log.error("Execute ResourceName [{}] serviceCode [{}] Error!", resourceName, serviceCode, e);
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()))).toMap();
+//            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage())));
+            return Response.failure(String.format("Execute ResourceName [%s] serviceCode [%s] Error. Error reason is [%s]", resourceName, serviceCode, e.getMessage()));
         } finally {
             ThreadLocalUtil.clear();
         }
@@ -394,7 +398,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 return flux;
             }
 
-            return ResponseToJsonUtil.toJSON(Response.success((DataSet) result)).toMap();
+//            return ResponseToJsonUtil.toJSON(Response.success((DataSet) result));
+            return Response.success((DataSet) result);
         } catch (Exception e) {
             log.error("Execute datasource[DatasourceInstanceId={}] service[ServiceCode={}] error", datasourceInstanceId, serviceCode);
 
@@ -452,10 +457,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityCode, function, e);
 
                     if (e instanceof StatusCodeException sce) {
-                        return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
+//                        return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()));
+                        return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg());
                     }
 
-                    return ResponseToJsonUtil.toJSON(Response.failure("参数设置失败，请检查输入格式")).toMap();
+//                    return ResponseToJsonUtil.toJSON(Response.failure("参数设置失败，请检查输入格式"));
+                    return Response.failure("参数设置失败，请检查输入格式");
                 }
             }
 
@@ -463,7 +470,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 Object dataSet = aspectModel.executeService(function, kvCollection);
 
                 if (dataSet instanceof DataSet) {
-                    return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+//                    return ResponseToJsonUtil.toJSON(Response.success(dataSet));
+                    return Response.success(dataSet);
                 }
                 if (dataSet instanceof Flux<?> flux) {
                     return flux;
@@ -472,7 +480,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 return null;
             } catch (Exception e) {
                 log.error("Execute entityName [{}] serviceCode [{}] error!", entityCode, function, e);
-                return ResponseToJsonUtil.toJSON(Response.failure("服务执行失败")).toMap();
+//                return ResponseToJsonUtil.toJSON(Response.failure("服务执行失败"));
+                return Response.failure("服务执行失败");
             }
 
         } finally {
@@ -480,7 +489,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
-    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response) {
+    private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String entityDataId, String accept, HttpServletResponse response, String format) {
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
         ServiceDefinition serviceDefinition = null;
@@ -516,10 +525,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 log.error("Execute entityName [{}] serviceCode [{}] set param error!", entityDataId, serviceCode, e);
 
                 if (e instanceof StatusCodeException sce) {
-                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg())).toMap();
+//                    return ResponseToJsonUtil.toJSON(Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg()));
+                    return Response.failure(sce.getStatusCode().getCode(), sce.getStatusCodeMsg());
                 }
 
-                return ResponseToJsonUtil.toJSON(Response.failure("Set param error !")).toMap();
+//                return ResponseToJsonUtil.toJSON(Response.failure("Set param error !"));
+                return Response.failure("Set param error !");
             }
         }
 
@@ -536,8 +547,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 }
             }
 
-            if (dataSet instanceof DataSet) {
-                return ResponseToJsonUtil.toJSON(Response.success(dataSet)).toMap();
+            if (dataSet instanceof DataSet dataSetResult) {
+                if ("true".equals(format)) {
+                    return Response.success(dataSetResult.toJSONFormatMap());
+                }
+                return Response.success(dataSetResult.toJSON().toMap());
+//                return ResponseToJsonUtil.toJSON(Response.success(dataSet));
             }
             if (dataSet instanceof Mono<?> mono) {
                 return APIResponse.success(mono.block());
@@ -586,9 +601,10 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
             return null;
         } catch (Exception e) {
-            log.error("Execute entityName [{}] serviceCode [{}] error! Error reason is [{}]", entityDataId, serviceCode, e.getMessage(), e);
+            log.error("实体[{}]执行服务[{}]出错!错误原因[{}]", entityDataId, serviceCode, e.getMessage(), e);
 
-            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage()))).toMap();
+//            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage())));
+            return Response.failure(String.format("实体[%s]执行服务[%s]出错!错误原因[%s]", entityDataId, serviceCode, e.getMessage()));
         }
     }
 
