@@ -763,6 +763,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 根据 功能id(functionId) 获取当前节点到根节点的描述接拼起来：打开浏览器->输入用户名->输入密码->点击登陆->填写收件人->填写主题->发送
      */
+    @Override
     public String getFunctionPathDesc(String id) {
         List<String> pathDesc = new ArrayList<>();
         buildPathDesc(id, null, pathDesc);
@@ -777,7 +778,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select ATTR_PID,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        String sql = "select ATTR_PID,ENTITY_CODE,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result;
         if (entityCode != null){
             sql += " and ENTITY_CODE = ?";
@@ -790,7 +791,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         }
         Map<String, Object> node = result.get(0);
         if (node == null || "-1".equals(node.get("ATTR_PID"))) {
-            // 终止条件：没有父节点或 pid=0
+            // 终止条件：没有父节点或 pid=-1
             String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
             if (StrUtil.isNotEmpty(description)){
                 pathDesc.add(description);
@@ -814,7 +815,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     public Map<String, Object> getFunctionPathWithIds(String id) {
         List<String> pathNames = new ArrayList<>();
         List<String> functionIdList = new ArrayList<>();
-        buildPathWithIds(id, pathNames, functionIdList);
+        buildPathWithIds(id, pathNames, null, functionIdList);
         Collections.reverse(pathNames); // 反转顺序，使根在前
         Collections.reverse(functionIdList); // 反转顺序，使根在前
         String functionPath = String.join("/", pathNames);
@@ -828,18 +829,24 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 递归构建路径和 ATTR_FUNCTIONID 列表
      */
-    private void buildPathWithIds(String id, List<String> pathNames, List<String> functionIdList) {
+    private void buildPathWithIds(String id, List<String> pathNames, String entityCode, List<String> functionIdList) {
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select * from " + tableName + " where ATTR_FUNCTIONID = ?";
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
-        if (result.isEmpty()) {
+        String sql = "select ATTR_PID,ENTITY_CODE,ATTR_NAME from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result;
+        if (entityCode != null){
+            sql += " and ENTITY_CODE = ?";
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id, entityCode);
+        }else {
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        }
+        if (result.isEmpty()){
             return;
         }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("ATTR_PID"))) {
-            // 终止条件：没有父节点或 pid=0
+        if (node == null || "-1".equals(node.get("ATTR_PID"))) {
+            // 终止条件：没有父节点或 pid=-1
             String name = String.valueOf(node.get("ATTR_NAME"));
             if (StrUtil.isNotEmpty(name)) {
                 pathNames.add(name);
@@ -848,11 +855,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         String name = String.valueOf(node.get("ATTR_NAME"));
+        if (StrUtil.isEmpty(entityCode)){
+            entityCode = String.valueOf(node.get("ENTITY_CODE"));
+        }
         if (StrUtil.isNotEmpty(name)) {
             pathNames.add(name);
         }
         functionIdList.add(id); // 添加当前节点的 ID
-        buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, functionIdList);
+        buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, entityCode, functionIdList);
     }
 
     /**
