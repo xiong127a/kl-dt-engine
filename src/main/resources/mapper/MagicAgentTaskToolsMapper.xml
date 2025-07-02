@@ -25,6 +25,12 @@
         WHERE ENTITY_CODE = #{entityCode}
     </select>
 
+    <select id="getFunctionParamIdList" resultType="java.lang.String">
+        SELECT ATTR_FUNCTIONID
+        FROM BUILDER.SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE
+        WHERE ENTITY_CODE = #{entityCode}
+    </select>
+
     <update id="updateByToolCode">
         UPDATE BUILDER.MAGIC_AGENT_TASK_TOOLS
         <set>

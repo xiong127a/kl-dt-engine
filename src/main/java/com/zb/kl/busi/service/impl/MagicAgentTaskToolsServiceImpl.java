@@ -945,8 +945,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     private Map<String, Object> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
-        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中数据,合并后的树中有这些id的排除,不要重复插入
-        List<String> existIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
+        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中已有的功能树节点,合并后的树中有这些id的排除,不要重复插入
+        List<String> existFunctionIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
+
+        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE表中已有的节点参数,不要重复插入
+        List<String> existParamFunctionIdList = magicAgentTaskToolsMapper.getFunctionParamIdList(entityCode);
 
         //功能树节点
         List<FunctionTree> functionTreeList = new ArrayList<>();
@@ -954,8 +957,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<FunctionTreeParam> functionParamList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
-        //解析树的节点和参数
-        this.parseAndBuildFunctionTree(tree, functionTreeList, functionParamList, taskId, existIdList);
+        //解析需要入库的树节点
+        this.parseAndBuildFunctionTree(tree, functionTreeList, taskId, existFunctionIdList);
+        //解析需要入库的节点参数
+        this.parseAndBuildFunctionTreeParams(tree, functionParamList, taskId, existParamFunctionIdList);
 
         Map<String, Object> result = new HashMap<>();
         result.put("functionTreeList", functionTreeList);
@@ -968,76 +973,117 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      *
      * @param node              当前处理的 JSON 节点
      * @param functionTreeList  用来存储生成的 FunctionTree 对象
-     * @param functionParamList
      * @param taskId            当前任务 ID
      * @param existIdList       已存在的功能节点 ID 列表（用于去重）
      */
     private void parseAndBuildFunctionTree(Map<String, Object> node,
                                            List<FunctionTree> functionTreeList,
-                                           List<FunctionTreeParam> functionParamList,
                                            String taskId,
                                            List<String> existIdList) {
-        // 提取当前节点的信息
-        String id = String.valueOf(node.get("id"));
-        String pid = String.valueOf(node.get("pid"));
-        String label = String.valueOf(node.get("label"));
-        String functionType = String.valueOf(node.get("functionType"));
-        String icon = "";
-        if ("2".equals(functionType)) {
-            icon = String.valueOf(node.get("icon"));
-        }
-        String description = String.valueOf(node.getOrDefault("description", ""));
+        try {
+            // 提取当前节点的信息
+            String id = String.valueOf(node.get("id"));
+            String pid = String.valueOf(node.get("pid"));
+            String label = String.valueOf(node.get("label"));
+            String functionType = String.valueOf(node.get("functionType"));
+            String icon = "";
+            if ("2".equals(functionType)) {
+                icon = String.valueOf(node.get("icon"));
+            }
+            String description = String.valueOf(node.getOrDefault("description", ""));
 
-        // 跳过库里已存在的节点，但继续处理其子节点
-        if (existIdList != null && existIdList.contains(id)) {
+            // 跳过库里已存在的节点，但继续处理其子节点
+            if (existIdList != null && existIdList.contains(id)) {
+                List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+                if (children != null && !children.isEmpty()) {
+                    for (Map<String, Object> child : children) {
+                        parseAndBuildFunctionTree(child, functionTreeList, taskId, existIdList);
+                    }
+                }
+                return;
+            }
+
+            // 构建 FunctionTree 对象并添加到列表中
+            FunctionTree functionTree = FunctionTree.builder()
+                    .Attr_pid(pid)
+                    .Attr_functionId(id)
+                    .Attr_name(label)
+                    .Attr_icon(icon)
+                    .Attr_functionType(functionType) // 类型:1-点击文字;2-点击图片
+                    .Attr_description(description)
+                    .Attr_task_id(taskId)
+                    .build();
+            functionTreeList.add(functionTree);
+
+            // 如果存在子节点，则递归处理
             List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
             if (children != null && !children.isEmpty()) {
-                for (Map<String, Object> child : children) {
-                    parseAndBuildFunctionTree(child, functionTreeList, functionParamList, taskId, existIdList);
+                for (Map<String, Object> childNode : children) {
+                    parseAndBuildFunctionTree(childNode, functionTreeList, taskId, existIdList); // 递归调用
+                }
+            } else {
+                //叶子节点
+                functionTree.setAttr_leaf_flag("1");
+            }
+        } catch (Exception e) {
+            log.error("解析树节点异常parseAndBuildFunctionTree error, e=", e);
+        }
+    }
+
+    /**
+     * 解析李入库的节点参数
+     *
+     * @param node
+     * @param functionParamList
+     * @param taskId
+     * @param existParamFunctionIdList
+     */
+    private void parseAndBuildFunctionTreeParams(Map<String, Object> node,
+                                           List<FunctionTreeParam> functionParamList,
+                                           String taskId,
+                                           List<String> existParamFunctionIdList) {
+        try {
+            //当前功能树节点id
+            String id = String.valueOf(node.get("id"));
+
+            // 跳过库里已存在的节点，但继续处理其子节点
+            if (existParamFunctionIdList != null && existParamFunctionIdList.contains(id)) {
+                List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+                if (children != null && !children.isEmpty()) {
+                    for (Map<String, Object> child : children) {
+                        parseAndBuildFunctionTreeParams(child, functionParamList, taskId, existParamFunctionIdList);
+                    }
+                }
+                return;
+            }
+
+            /**
+             * 解析节点参数
+             * params格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
+             */
+            if (null != node.get("params")) {
+                Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
+                if (paramsMap != null) {
+                    FunctionTreeParam functionParam = FunctionTreeParam.builder()
+                            .Attr_taskid(taskId)
+                            .Attr_functionid(id)
+                            .Attr_paramid(String.valueOf(paramsMap.get("par")))
+                            .Attr_paramname(String.valueOf(paramsMap.get("name")))
+                            .ATTR_defaultval(null != paramsMap.get("val") ? String.valueOf(paramsMap.get("val")) : "")
+                            .build();
+                    functionParamList.add(functionParam);
                 }
             }
-            return;
-        }
 
-        // 构建 FunctionTree 对象并添加到列表中
-        FunctionTree functionTree = FunctionTree.builder()
-                .Attr_pid(pid)
-                .Attr_functionId(id)
-                .Attr_name(label)
-                .Attr_icon(icon)
-                .Attr_functionType(functionType) // 类型:1-点击文字;2-点击图片
-                .Attr_description(description)
-                .Attr_task_id(taskId)
-                .build();
-        functionTreeList.add(functionTree);
-
-        /**
-         * 解析节点参数
-         * params格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
-         */
-        if (null != node.get("params")) {
-            Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
-            if (paramsMap != null) {
-                FunctionTreeParam functionParam = FunctionTreeParam.builder()
-                        .Attr_taskid(taskId)
-                        .Attr_functionid(id)
-                        .Attr_paramid(String.valueOf(paramsMap.get("par")))
-                        .Attr_paramname(String.valueOf(paramsMap.get("name")))
-                        .ATTR_defaultval(null != paramsMap.get("val") ? String.valueOf(paramsMap.get("val")) : "")
-                        .build();
-                functionParamList.add(functionParam);
+            // 如果存在子节点，则递归处理
+            List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+            if (children != null && !children.isEmpty()) {
+                for (Map<String, Object> childNode : children) {
+                    parseAndBuildFunctionTreeParams(childNode, functionParamList, taskId, existParamFunctionIdList); // 递归调用
+                }
             }
-        }
-
-        // 如果存在子节点，则递归处理
-        List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
-        if (children != null && !children.isEmpty()) {
-            for (Map<String, Object> childNode : children) {
-                parseAndBuildFunctionTree(childNode, functionTreeList, functionParamList, taskId, existIdList); // 递归调用
-            }
-        } else {
-            //叶子节点
-            functionTree.setAttr_leaf_flag("1");
+        } catch (Exception e) {
+            log.error("解析树节点参数异常parseAndBuildFunctionTreeParams error:{}", e);
         }
     }
 
