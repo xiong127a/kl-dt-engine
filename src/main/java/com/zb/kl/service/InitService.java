@@ -160,35 +160,7 @@ public class InitService {
      */
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
-        // 云端及边缘端都需要加载的智能体
-        List<String> twinCodes = List.of(toolAgentsCode.split(","));
-        if (CollUtil.isNotEmpty(twinCodes)) {
-            for (String twinCode : twinCodes) {
-                try {
-                    log.info("初始化智能体[{}]开始", twinCode);
-                    digitalTwinService.createDigitalTwin(twinCode);
-                    log.info("初始化智能体[{}]成功", twinCode);
-                } catch (Exception e) {
-                    log.error("初始化智能体[{}]异常", twinCode, e);
-                }
-            }
-        }
-
-        // 云端及边缘端都需要加载的本体
-        List<String> ontologyCodes = List.of(ontologyCode.split(","));
-        if (CollUtil.isNotEmpty(ontologyCodes)) {
-            for (String twinCode : ontologyCodes) {
-                try {
-                    log.info("初始化本体[{}]开始", twinCode);
-                    digitalTwinService.createDigitalTwin(twinCode);
-                    log.info("初始化本体[{}]成功", twinCode);
-                } catch (Exception e) {
-                    log.error("初始化本体[{}]异常", twinCode, e);
-                }
-            }
-        }
-
-        // 云端需要加载的本体
+        // 云端需要恢复的本体
         for (String key : keys) {
             String twinCode = null;
             try {
@@ -214,6 +186,44 @@ public class InitService {
                 }
             } catch (Exception e) {
                 log.error("本体[{}]服务恢复异常", twinCode, e);
+            }
+        }
+
+        // 云端及边缘端都需要加载的智能体
+        List<String> twinCodes = List.of(toolAgentsCode.split(","));
+        if (CollUtil.isNotEmpty(twinCodes)) {
+            for (String twinCode : twinCodes) {
+                try {
+                    // 云端模式启动时，如果本体已存在某一个节点时，其他节点则不用初始化
+                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains(twinCode)) {
+                        continue;
+                    }
+
+                    log.info("初始化智能体[{}]开始", twinCode);
+                    digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("初始化智能体[{}]成功", twinCode);
+                } catch (Exception e) {
+                    log.error("初始化智能体[{}]异常", twinCode, e);
+                }
+            }
+        }
+
+        // 云端及边缘端都需要加载的本体
+        List<String> ontologyCodes = List.of(ontologyCode.split(","));
+        if (CollUtil.isNotEmpty(ontologyCodes)) {
+            for (String twinCode : ontologyCodes) {
+                try {
+                    // 云端模式启动时，如果本体已存在某一个节点时，其他节点则不用初始化
+                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains(twinCode)) {
+                        continue;
+                    }
+
+                    log.info("初始化本体[{}]开始", twinCode);
+                    digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("初始化本体[{}]成功", twinCode);
+                } catch (Exception e) {
+                    log.error("初始化本体[{}]异常", twinCode, e);
+                }
             }
         }
     }
