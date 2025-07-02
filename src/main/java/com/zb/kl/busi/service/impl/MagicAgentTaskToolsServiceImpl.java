@@ -717,7 +717,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     @Override
     public String getFunctionPath(String id) {
         List<String> pathNames = new ArrayList<>();
-        buildPath(id, pathNames);
+        buildPath(id, null, pathNames);
         Collections.reverse(pathNames); // 反转顺序，使根在前
         return String.join("/", pathNames);
     }
@@ -725,17 +725,23 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 递归构建路径
      */
-    private void buildPath(String id, List<String> pathNames) {
+    private void buildPath(String id, String entityCode, List<String> pathNames) {
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        List<Map<String, Object>> result;
+        if (entityCode != null){
+            sql += " and ENTITY_CODE = ?";
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id, entityCode);
+        }else {
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        }
         if (result.isEmpty()){
             return;
         }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("ATTR_PID"))) {
+        if (node == null || "-1".equals(node.get("ATTR_PID"))) {
             // 终止条件：没有父节点或 pid=0
             String name = String.valueOf(node.get("ATTR_NAME"));
             if (StrUtil.isNotEmpty(name)){
@@ -744,10 +750,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         String name = String.valueOf(node.get("ATTR_NAME"));
+        if (StrUtil.isEmpty(entityCode)){
+            entityCode = String.valueOf(node.get("ENTITY_CODE"));
+        }
+        //点击图片时没有名称
         if (StrUtil.isNotEmpty(name)){
             pathNames.add(name);
         }
-        buildPath(String.valueOf(node.get("ATTR_PID")), pathNames);
+        buildPath(String.valueOf(node.get("ATTR_PID")), entityCode, pathNames);
     }
 
     /**
@@ -755,7 +765,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     public String getFunctionPathDesc(String id) {
         List<String> pathDesc = new ArrayList<>();
-        buildPathDesc(id, pathDesc);
+        buildPathDesc(id, null, pathDesc);
         Collections.reverse(pathDesc); // 反转顺序，使根在前
         return String.join("；", pathDesc);
     }
@@ -763,17 +773,23 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 递归构建路径
      */
-    private void buildPathDesc(String id, List<String> pathDesc) {
+    private void buildPathDesc(String id, String entityCode, List<String> pathDesc) {
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
         String sql = "select ATTR_PID,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        List<Map<String, Object>> result;
+        if (entityCode != null){
+            sql += " and ENTITY_CODE = ?";
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id, entityCode);
+        }else {
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        }
         if (result.isEmpty()){
             return;
         }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("ATTR_PID"))) {
+        if (node == null || "-1".equals(node.get("ATTR_PID"))) {
             // 终止条件：没有父节点或 pid=0
             String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
             if (StrUtil.isNotEmpty(description)){
@@ -782,10 +798,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
+        if (StrUtil.isEmpty(entityCode)){
+            entityCode = String.valueOf(node.get("ENTITY_CODE"));
+        }
         if (StrUtil.isNotEmpty(description)){
             pathDesc.add(description);
         }
-        buildPathDesc(String.valueOf(node.get("ATTR_PID")), pathDesc);
+        buildPathDesc(String.valueOf(node.get("ATTR_PID")), entityCode, pathDesc);
     }
 
     /**
