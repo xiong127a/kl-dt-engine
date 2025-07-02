@@ -310,7 +310,9 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         //rootNode.put("position", softwareJsonObject.getString("position"));
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
                         tree.put("softName", softwareJsonObject.getString("softName"));
-                        tree.put("description", softwareJsonObject.getString("description"));//描述
+                        String description = softwareJsonObject.getString("description");
+                        //描述没有时取名称
+                        tree.put("description", StrUtil.isNotEmpty(description) ? description : softwareJsonObject.getString("winName"));//描述
                         tree.put("functionType", "1");//点击文字
 
                         // 获取软件操作步骤（子节点）
@@ -335,7 +337,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                                  * 点击图片时前端取的icon，label是我自己使用合并树用的，既存文字也存图片
                                  */
                                 String imageBase64 = stepJsonObject.getString("image").replace("_b64_:", "data:image/png;base64,");
-                                childNode.put("label", imageBase64);
+                                childNode.put("label", "");
                                 childNode.put("icon", imageBase64);
                             }else{
                                 //点击文字
@@ -947,6 +949,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         String pid = String.valueOf(node.get("pid"));
         String label = String.valueOf(node.get("label"));
         String functionType = String.valueOf(node.get("functionType"));
+        String icon = "";
+        if ("2".equals(functionType)) {
+            icon = String.valueOf(node.get("icon"));
+        }
         String description = String.valueOf(node.getOrDefault("description", ""));
 
         // 跳过库里已存在的节点，但继续处理其子节点
@@ -965,6 +971,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 .Attr_pid(pid)
                 .Attr_functionId(id)
                 .Attr_name(label)
+                .Attr_icon(icon)
                 .Attr_functionType(functionType) // 类型:1-点击文字;2-点击图片
                 .Attr_description(description)
                 .Attr_task_id(taskId)
@@ -975,7 +982,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
          * 解析节点参数
          * params格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
          */
-        if (null != node.get("params")){
+        if (null != node.get("params")) {
             Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
             if (paramsMap != null) {
                 FunctionTreeParam functionParam = FunctionTreeParam.builder()
@@ -995,7 +1002,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             for (Map<String, Object> childNode : children) {
                 parseAndBuildFunctionTree(childNode, functionTreeList, functionParamList, taskId, existIdList); // 递归调用
             }
-        }else{
+        } else {
             //叶子节点
             functionTree.setAttr_leaf_flag("1");
         }
