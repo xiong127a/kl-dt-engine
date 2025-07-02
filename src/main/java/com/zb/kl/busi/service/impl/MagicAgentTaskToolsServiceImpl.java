@@ -818,7 +818,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         buildPathWithIds(id, pathNames, null, functionIdList);
         Collections.reverse(pathNames); // 反转顺序，使根在前
         Collections.reverse(functionIdList); // 反转顺序，使根在前
-        String functionPath = String.join("/", pathNames);
+        String functionPath = String.join("\\", pathNames);
 
         Map<String, Object> result = new HashMap<>();
         result.put("functionPath", functionPath);
@@ -863,7 +863,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         }else if (null != node.get("ATTR_ICON")){
             String icon = String.valueOf(node.get("ATTR_ICON"));
             //将图片前缀data:image/png;base64,换为_b64_: 山哥工具执行时是以前缀是否有_b64_:判断是否是图片进行识别
-            functionIdList.add(icon.replaceAll("data:image/png;base64,", "_b64_:"));
+            pathNames.add(icon.replaceAll("data:image/png;base64,", "_b64_:"));
         }
         functionIdList.add(id); // 添加当前节点的 ID
         buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, entityCode, functionIdList);
@@ -1044,7 +1044,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * @param abilityCode
      * @param functionIdList
-     * @return 出参中data格式：[{"functionId":"edb7c37b681b439f99d87634fa2f597e","functionParam":"//抄送/收件人/主题//","functionPath":"阿里邮箱/写邮件/抄送/收件人/主题/你只需要在@后面输入联/发送","menuOrParam":{"抄送":"","收件人":"","主题":""}}]
+     * @return 出参中data格式：[{"functionPath":"阿里邮箱\写邮件\抄送\收件人\主题\发送","functionParam":"\\抄送\收件人\主题\","menuOrParam": { "抄送": "zhangsan@126.com", "收件人": "lisi@126.com", "主题": "5月月报" } } ]
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
@@ -1064,7 +1064,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (StrUtil.isEmpty(functionPath)){
                 continue;
             }
-            resultObject.put("functionPath", functionPath.replaceAll("/", "\\\\"));
+            resultObject.put("functionPath", functionPath);
             //参数路径，没有参数时直接空着后面加上/：\\用户名\密码\月份\
             StringBuffer functionParam = new StringBuffer();
 
@@ -1076,6 +1076,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID IN (" + String.join(",", Collections.nCopies(allFunctionIdList.size(), "?")) + ")";
             List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), allFunctionIdList.toArray());
             if (CollUtil.isEmpty(paramList)){
+                //参数为空时，不处理参数
+                resultList.add(resultObject);
                 continue;
             }
             //将参数名提取出来
@@ -1084,8 +1086,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     .filter(paramName -> paramName != null && !paramName.isEmpty())
                     .collect(Collectors.toList());
 
-
-            List<String> pathList = Arrays.asList(functionPath.split("/"));
+            //按\分割
+            List<String> pathList = Arrays.asList(functionPath.split("\\\\"));
             Map<String, Object> menuOrParamMap = new LinkedHashMap<>();
             for (int i = 0; i < pathList.size(); i++) {
                 String pathName = pathList.get(i);
