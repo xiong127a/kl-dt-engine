@@ -209,7 +209,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         logPath.replace("\\", "\\\\"), softwareName, softwareDesc);
                 //替换转义符
                 if (requestBody.contains("\n")){
-                    requestBody = requestBody.replace("\n", "\\n");
+                    requestBody = requestBody.replace("\n", "\\n").strip();
                 }
                 HttpRequest httpRequest = HttpUtil.createPost(generateFunctionTreePyUrl)
                         .header("Content-Type", "application/json")
@@ -390,8 +390,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             // 更新上一个节点为当前节点
                             previousChildNode = childNode;
                         }
-
-                        //treeList.add(rootNode);
                     }
                 }
 
@@ -473,6 +471,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return 合并后的树
      */
     private Map<String, Object> mergeTrees(Map<String, Object> oldTree, Map<String, Object> newTree) {
+        //没有生成新树时直接返回旧树
+        if (newTree == null || CollUtil.isEmpty(newTree)){
+            return oldTree;
+        }
+
         // 获取旧树的子节点列表
         List<Map<String, Object>> oldChildren = (List<Map<String, Object>>) oldTree.get("children");
         // 获取新树的子节点列表
@@ -1065,7 +1068,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
                 if (paramsMap != null) {
                     FunctionTreeParam functionParam = FunctionTreeParam.builder()
-                            .Attr_taskid(taskId)
+                            .Attr_task_id(taskId)
                             .Attr_functionid(id)
                             .Attr_paramid(String.valueOf(paramsMap.get("par")))
                             .Attr_paramname(String.valueOf(paramsMap.get("name")))
