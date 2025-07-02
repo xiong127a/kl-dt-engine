@@ -244,13 +244,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             JSONObject responseObj = JSON.parseObject(responseStr);
             if (responseObj != null && responseObj.containsKey("data")) {
                 JSONArray dataArray = responseObj.getJSONArray("data");
-                // 构建树结构
-                /*Map<String, Object> tree = new HashMap<>();
-                tree.put("id", "0");
-                tree.put("label", "根节点");
-                List<Map<String, Object>> treeList = new ArrayList<>();
-                tree.put("children", treeList);*/
-
                 // 最终生成的树
                 Map<String, Object> tree = new HashMap<>();
 
@@ -305,7 +298,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         //根节点id为0,pid=-1
                         tree.put("id", 0);
                         tree.put("pid", "-1");
-                        tree.put("label", softwareJsonObject.getString("winName"));
+                        //appName为点击的快捷方式名称,winName为打开的浏览器标题,优先取appName
+                        String winName = softwareJsonObject.getString("winName");
+                        String appName = softwareJsonObject.getString("appName");
+                        tree.put("label", StrUtil.isNotEmpty(appName) ? appName : winName);
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
