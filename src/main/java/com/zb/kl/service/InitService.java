@@ -174,22 +174,21 @@ public class InitService {
             }
         }
 
-        // 云端需要加载的本体
-        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
-            List<String> ontologyCodes = List.of(ontologyCode.split(","));
-            if (CollUtil.isNotEmpty(ontologyCodes)) {
-                for (String twinCode : ontologyCodes) {
-                    try {
-                        log.info("初始化本体[{}]开始", twinCode);
-                        digitalTwinService.createDigitalTwin(twinCode);
-                        log.info("初始化本体[{}]成功", twinCode);
-                    } catch (Exception e) {
-                        log.error("初始化本体[{}]异常", twinCode, e);
-                    }
+        // 云端及边缘端都需要加载的本体
+        List<String> ontologyCodes = List.of(ontologyCode.split(","));
+        if (CollUtil.isNotEmpty(ontologyCodes)) {
+            for (String twinCode : ontologyCodes) {
+                try {
+                    log.info("初始化本体[{}]开始", twinCode);
+                    digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("初始化本体[{}]成功", twinCode);
+                } catch (Exception e) {
+                    log.error("初始化本体[{}]异常", twinCode, e);
                 }
             }
         }
-        // 远端需要加载的本体
+
+        // 云端需要加载的本体
         for (String key : keys) {
             String twinCode = null;
             try {

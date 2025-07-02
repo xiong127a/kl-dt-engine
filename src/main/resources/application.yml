@@ -130,7 +130,7 @@ agent:
 
 # 本体类包路径
 ontology:
-  # 启动云端时需要创建的本体code
+  # 启动时云端跟边缘端需要创建的本体code
   code: Software
 
 

@@ -325,7 +325,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 String twinCode = twinCodeObj.toString();
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 if (null == digitalTwin) {
-                    log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
+                    log.error("引擎容器中没有孪生体[twinCode={}]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode);
                     return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode));
                 }
                 Object abilityCodeObj = params.get("abilityCode");
