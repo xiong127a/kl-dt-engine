@@ -833,7 +833,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select ATTR_PID,ENTITY_CODE,ATTR_NAME from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result;
         if (entityCode != null){
             sql += " and ENTITY_CODE = ?";
@@ -860,6 +860,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         }
         if (StrUtil.isNotEmpty(name)) {
             pathNames.add(name);
+        }else if (null != node.get("ATTR_ICON")){
+            String icon = String.valueOf(node.get("ATTR_ICON"));
+            //将图片前缀data:image/png;base64,换为_b64_: 山哥工具执行时是以前缀是否有_b64_:判断是否是图片进行识别
+            functionIdList.add(icon.replaceAll("data:image/png;base64,", "_b64_:"));
         }
         functionIdList.add(id); // 添加当前节点的 ID
         buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, entityCode, functionIdList);
