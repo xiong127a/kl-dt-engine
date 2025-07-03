@@ -79,10 +79,6 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 if (null != digitalTwin) {
 
                     if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
-                        // 云端启动时，配置文件中的工具智能体跟本体只需要在某一个节点上创建，其他节点忽略
-                        if (toolAgentsCodes.contains(twinCode) || ontologyCodes.contains(twinCode)){
-                            return;
-                        }
                         throw CommonException.error(String.format("孪生体[twinCode=%s]已经在节点[ip=%s]上初始化完成，不应该再去其他节点初始化。", twinCode, remoteDigitalTwin.getHostAddress()));
                     }
 
