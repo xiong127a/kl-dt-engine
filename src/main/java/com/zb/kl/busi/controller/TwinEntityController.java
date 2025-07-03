@@ -355,11 +355,12 @@ public class TwinEntityController {
     @Operation(summary = "查询实体重名", description = "查询实体重名",
             parameters = {
                     @Parameter(name = "entityName", description = "实体名称", required = true),
-                    @Parameter(name = "userId", description = "用户id", required = true)
+                    @Parameter(name = "userId", description = "用户id", required = true),
+                    @Parameter(name = "twinCode", description = "孪生体code", required = false),
             })
     @GetMapping(value = "/doubleNameCheck")
-    public Response<Void> doubleNameCheck(String entityName, String userId) {
-        if(entityService.doubleNameCheck(entityName, userId)){
+    public Response<Void> doubleNameCheck(String entityName, String userId, String twinCode) {
+        if(entityService.doubleNameCheck(entityName, userId, twinCode)){
             return Response.failure("实体名称重复");
         }
         return Response.success();

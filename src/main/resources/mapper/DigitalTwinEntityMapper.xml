@@ -311,6 +311,9 @@
 
     <select id="countByNameUserId" resultType="java.lang.Long">
         select count(*) from DIGITAL_TWIN_ENTITY where ENTITY_NAME = #{entityName} and USER_ID = #{userId}
+        <if test="null != twinCode and '' != twinCode">
+            and TWIN_CODE = #{twinCode}
+        </if>
     </select>
 
     <select id="listTwinEntitiesByTwinCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
