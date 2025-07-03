@@ -603,6 +603,17 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
 
             /**************入表：SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE******************/
             try {
+                // 根据Attr_functionid和Attr_paramname组合键，防止出现一个节点上挂多个重复参数
+                functionParamList = functionParamList.stream()
+                    .collect(Collectors.collectingAndThen(
+                        Collectors.toMap(
+                            item -> Arrays.asList(item.getAttr_functionid(), item.getAttr_paramname()),
+                            item -> item,
+                            (existing, replacement) -> existing // 保留第一个出现的元素
+                        ),
+                        map -> new ArrayList<>(map.values())
+                    ));
+
                 Map<String, Object> requestMap = Maps.newHashMap();
                 requestMap.put("propCode", "PROP_functionParam");
                 requestMap.put("dataJson", JSON.toJSON(functionParamList));
@@ -777,7 +788,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select ATTR_PID,ENTITY_CODE,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result;
         if (entityCode != null){
             sql += " and ENTITY_CODE = ?";
@@ -1153,6 +1164,29 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             resultList.add(resultObject);
         }
         return APIResponse.success(JSON.toJSONString(resultList));
+    }
+
+    /**
+     * @param entityCode
+     * @param id
+     * @param treeJson
+     * @return
+     */
+    @Override
+    public APIResponse deleteNode(String entityCode, String id, String treeJson) {
+        //更新当前节点下一个节点
+
+        //入时序库
+        try {
+            tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
+                    .entityCode(entityCode)
+                    .treeJson(treeJson)
+                    .millis(System.currentTimeMillis() / 1000L).build());
+        } catch (Exception e) {
+            log.error("保存时序库失败,entityCode={},treeJson={}", entityCode, treeJson);
+        }
+
+        return null;
     }
 
 }
