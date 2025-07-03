@@ -94,5 +94,5 @@ public interface TwinEntityService {
 
     void deleteDataTable(String twinCode, String propCodes);
 
-    Boolean doubleNameCheck(String entityName, String userId);
+    Boolean doubleNameCheck(String entityName, String userId, String twinCode);
 }
