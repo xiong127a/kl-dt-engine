@@ -77,6 +77,9 @@ public class InitService {
     @Resource
     private YmlPropConfig ymlPropConfig;
 
+    //本机IP
+    private final String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
+
     /**
      * 初始化配置
      */
@@ -98,7 +101,7 @@ public class InitService {
 //        System.out.println(map);
 //        System.out.println(map.get("COUNT(*)"));
 
-        //引擎重启后恢复创建的孪生体服务
+        //云端及边缘端引擎重启后，需要加载的智能体、本体
         this.recoverDigitalService();
         //边缘端启动时扫描工具智能体
 //        if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
@@ -148,51 +151,28 @@ public class InitService {
     }
 
     /**
-     * 引擎重启后恢复创建的孪生体服务
+     * 引擎重启后恢复创建的孪生体服务：
+     *      云端及边缘端都需要加载的智能体、
+     *      云端需要加载的本体
      * key: DIGITAL:TWIN:【twinCode】
      * hashKey: ip
      * value：status
      */
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
-        List<String> twinCodes = List.of(toolAgentsCode.split(","));
-        if (CollUtil.isNotEmpty(twinCodes)) {
-            for (String twinCode : twinCodes) {
+        // 云端需要恢复的本体、智能体
+        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())){
+            for (String key : keys) {
+                String twinCode = null;
                 try {
-                    log.info("初始化孪生体[{}]开始", twinCode);
-                    digitalTwinService.createDigitalTwin(twinCode);
-                    log.info("初始化孪生体[{}]成功", twinCode);
-                } catch (Exception e) {
-                    log.error("初始化孪生体[{}]异常,e={}", twinCode, e);
-                }
-            }
-        }
-
-        List<String> ontologyCodes = List.of(ontologyCode.split(","));
-        if (CollUtil.isNotEmpty(ontologyCodes)) {
-            for (String twinCode : ontologyCodes) {
-                try {
-                    log.info("初始化孪生体[{}]开始", twinCode);
-                    digitalTwinService.createDigitalTwin(twinCode);
-                    log.info("初始化孪生体[{}]成功", twinCode);
-                } catch (Exception e) {
-                    log.error("初始化孪生体[{}]异常", twinCode, e);
-                }
-            }
-        }
-        for (String key : keys) {
-            String twinCode = null;
-            try {
-                Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(key);
-                if (null != ipEntries) {
-                    Set<Object> ipSet = ipEntries.keySet();
-                    String ip = (String) ipSet.toArray(new Object[0])[0];
-                    String[] keyArr = key.split(":");
-                    twinCode = keyArr[2];
-                    //本机IP
-                    String hostIp = NetUtil.getFirstNonLoopbackAddress(true, false);
-                    //初始化当前服务器上的孪生体服务
-                    if (ip.equalsIgnoreCase(hostIp)) {
+                    Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(key);
+                    if (null != ipEntries) {
+                        Set<Object> ipSet = ipEntries.keySet();
+                        String ip = (String) ipSet.toArray(new Object[0])[0];
+                        String[] keyArr = key.split(":");
+                        twinCode = keyArr[2];
+                        //初始化当前服务器上的孪生体服务
+                        if (ip.equalsIgnoreCase(hostIp)) {
                         /*String url = "http://" + ip + ":7667/kunlun/digitalTwin/create";
                         Map methodParam = new HashMap();
                         methodParam.put("abilityCode", abilityCode);
@@ -201,12 +181,51 @@ public class InitService {
                         log.info("初始化孪生体服务开始,url={},入参={}", url, JSON.toJSON(methodParam));
                         String resultStr = HttpUtil.post(url, JSON.toJSONString(methodParam));
                         System.out.println(resultStr);*/
-                        digitalTwinService.createDigitalTwin(twinCode);
-                        log.info("孪生体[{}]服务恢复完成", twinCode);
+                            digitalTwinService.createDigitalTwin(twinCode);
+                            log.info("本体[{}]服务恢复完成", twinCode);
+                        }
                     }
+                } catch (Exception e) {
+                    log.error("本体[{}]服务恢复异常", twinCode, e);
                 }
-            } catch (Exception e) {
-                log.error("孪生体[{}]恢复异常", twinCode, e);
+            }
+        }
+
+        // 云端及边缘端都需要加载的智能体
+        List<String> twinCodes = List.of(toolAgentsCode.split(","));
+        if (CollUtil.isNotEmpty(twinCodes)) {
+            for (String twinCode : twinCodes) {
+                try {
+                    // 云端模式启动时，如果本体已存在某一个节点时，其他节点则不用初始化
+                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains(twinCode)) {
+                        continue;
+                    }
+
+                    log.info("初始化智能体[{}]开始", twinCode);
+                    digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("初始化智能体[{}]成功", twinCode);
+                } catch (Exception e) {
+                    log.error("初始化智能体[{}]异常", twinCode, e);
+                }
+            }
+        }
+
+        // 云端及边缘端都需要加载的本体
+        List<String> ontologyCodes = List.of(ontologyCode.split(","));
+        if (CollUtil.isNotEmpty(ontologyCodes)) {
+            for (String twinCode : ontologyCodes) {
+                try {
+                    // 云端模式启动时，如果本体已存在某一个节点时，其他节点则不用初始化
+                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains(twinCode)) {
+                        continue;
+                    }
+
+                    log.info("初始化本体[{}]开始", twinCode);
+                    digitalTwinService.createDigitalTwin(twinCode);
+                    log.info("初始化本体[{}]成功", twinCode);
+                } catch (Exception e) {
+                    log.error("初始化本体[{}]异常", twinCode, e);
+                }
             }
         }
     }

@@ -29,7 +29,6 @@ import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ParamsVerifyUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.service.InitService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -115,10 +114,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
 //                return ResponseToJsonUtil.toJSON(Response.success(dataSet));
                 return Response.success(dataSet.toJSONFormatMap());
-            } else {
-                if (!digitalTwin.hasTwinEntity(entityCode)) {
-                    return Response.failure("实体[" + entityCode + "]不存在");
-                }
             }
 
             return invokeDigitalTwinService(params, serviceCode, digitalTwin, accept, response, format);
@@ -260,7 +255,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
      * @param digitalTwin
      * @return
      */
-    private boolean isInstanceOfAny(DigitalTwin digitalTwin) {
+    /*private boolean isInstanceOfAny(DigitalTwin digitalTwin) {
         Class<?> clazz = digitalTwin.getClass();
 
         for (Class<?> targetClass : InitService.TOOL_AGENT_CLASSES) {
@@ -270,7 +265,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
 
         return false;
-    }
+    }*/
 
 
     @Override
@@ -330,7 +325,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 String twinCode = twinCodeObj.toString();
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
                 if (null == digitalTwin) {
-                    log.error("引擎容器中没有孪生体[twinCode={}]实例", twinCode);
+                    log.error("引擎容器中没有孪生体[twinCode={}]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode);
                     return Response.failure(String.format("引擎容器中没有孪生体[twinCode=%s]实例，请在管理中心页面重新编辑保存该孪生体，必要时可以监控后台日志。", twinCode));
                 }
                 Object abilityCodeObj = params.get("abilityCode");
@@ -608,19 +603,11 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
                 return null;
             } else if (dataSet instanceof APIResponse<?> apiResponse) {
+                //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
                 return JSON.toJSON(apiResponse);
             } else {
                 return Response.success(dataSet);
             }
-            /*if (dataSet instanceof APIResponse<?> apiResponse) {
-                //此处用fastjson转一下是因为org.json.JSONObject不支持序列化APIResponse,会将data中元素转为"empty": false,fastjson没有这个问题
-                APIResponse apiResponse = (APIResponse) dataSet;
-                return JSON.toJSON(apiResponse);
-            }
-            if (dataSet instanceof McpSchema.ListToolsResult || dataSet instanceof McpSchema.CallToolResult) {
-                return Response.success(dataSet);
-            }
-            return null;*/
         } catch (Exception e) {
             log.error("执行孪生体[twinCode={}]中[serviceCode={}]服务失败。", digitalTwin.getCode(), serviceCode, e);
 //            return ResponseToJsonUtil.toJSON(Response.failure(String.format("Execute serviceCode [%s] error ! Error reason is [%s]", serviceCode, e.getMessage())));

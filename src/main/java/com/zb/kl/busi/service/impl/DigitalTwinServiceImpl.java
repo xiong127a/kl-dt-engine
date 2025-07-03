@@ -24,6 +24,7 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
@@ -51,6 +52,12 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     @Resource
     private YmlPropConfig ymlPropConfig;
 
+    @Value("${agent.toolAgentsCode}")
+    private List<String > toolAgentsCodes;
+
+    @Value("${ontology.code}")
+    private List<String> ontologyCodes;
+
     @Override
     public void createDigitalTwin(String twinCode) throws Exception {
         String fullTwinDefinition = igniteCacheAble.getString(twinCode);
@@ -72,10 +79,10 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 if (null != digitalTwin) {
 
                     if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
-                        throw CommonException.error(String.format("The twin[twinCode=%s] is created on node[ip=%s]. Addressing error", twinCode, remoteDigitalTwin.getHostAddress()));
+                        throw CommonException.error(String.format("孪生体[twinCode=%s]已经在节点[ip=%s]上初始化完成，不应该再去其他节点初始化。", twinCode, remoteDigitalTwin.getHostAddress()));
                     }
 
-                    log.warn("Digital twin [{}] had existed.", twinCode);
+                    log.warn("孪生体[twinCode={}]已经存在。", twinCode);
 
                     return;
                 }

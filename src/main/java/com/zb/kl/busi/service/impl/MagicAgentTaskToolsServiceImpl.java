@@ -207,6 +207,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 //logPath需要将/转义为//
                 requestBody = String.format("{\"log_list\":[\"%s\"],\"software\":{\"name\":\"%s\",\"description\":\"%s\"}}",
                         logPath.replace("\\", "\\\\"), softwareName, softwareDesc);
+                //替换转义符
+                if (requestBody.contains("\n")){
+                    requestBody = requestBody.replace("\n", "\\n").strip();
+                }
                 HttpRequest httpRequest = HttpUtil.createPost(generateFunctionTreePyUrl)
                         .header("Content-Type", "application/json")
                         .timeout(300000) // 修改为5分钟超时时间
@@ -240,13 +244,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             JSONObject responseObj = JSON.parseObject(responseStr);
             if (responseObj != null && responseObj.containsKey("data")) {
                 JSONArray dataArray = responseObj.getJSONArray("data");
-                // 构建树结构
-                /*Map<String, Object> tree = new HashMap<>();
-                tree.put("id", "0");
-                tree.put("label", "根节点");
-                List<Map<String, Object>> treeList = new ArrayList<>();
-                tree.put("children", treeList);*/
-
                 // 最终生成的树
                 Map<String, Object> tree = new HashMap<>();
 
@@ -301,12 +298,18 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         //根节点id为0,pid=-1
                         tree.put("id", 0);
                         tree.put("pid", "-1");
-                        tree.put("label", softwareJsonObject.getString("winName"));
+                        //appName为点击的快捷方式名称,winName为打开的浏览器标题,优先取appName
+                        String winName = softwareJsonObject.getString("winName");
+                        String appName = softwareJsonObject.getString("appName");
+                        tree.put("label", StrUtil.isNotEmpty(appName) ? appName : winName);
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
                         tree.put("softName", softwareJsonObject.getString("softName"));
-                        tree.put("description", softwareJsonObject.getString("description"));//描述
+                        String description = softwareJsonObject.getString("description");
+                        //描述没有时取名称
+                        tree.put("description", StrUtil.isNotEmpty(description) ? description : softwareJsonObject.getString("winName"));//描述
+                        tree.put("functionType", "1");//点击文字
 
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
@@ -330,7 +333,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                                  * 点击图片时前端取的icon，label是我自己使用合并树用的，既存文字也存图片
                                  */
                                 String imageBase64 = stepJsonObject.getString("image").replace("_b64_:", "data:image/png;base64,");
-                                childNode.put("label", imageBase64);
+                                childNode.put("label", "");
                                 childNode.put("icon", imageBase64);
                             }else{
                                 //点击文字
@@ -383,8 +386,6 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                             // 更新上一个节点为当前节点
                             previousChildNode = childNode;
                         }
-
-                        //treeList.add(rootNode);
                     }
                 }
 
@@ -466,6 +467,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return 合并后的树
      */
     private Map<String, Object> mergeTrees(Map<String, Object> oldTree, Map<String, Object> newTree) {
+        //没有生成新树时直接返回旧树
+        if (newTree == null || CollUtil.isEmpty(newTree)){
+            return oldTree;
+        }
+
         // 获取旧树的子节点列表
         List<Map<String, Object>> oldChildren = (List<Map<String, Object>>) oldTree.get("children");
         // 获取新树的子节点列表
@@ -710,7 +716,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     @Override
     public String getFunctionPath(String id) {
         List<String> pathNames = new ArrayList<>();
-        buildPath(id, pathNames);
+        buildPath(id, null, pathNames);
         Collections.reverse(pathNames); // 反转顺序，使根在前
         return String.join("/", pathNames);
     }
@@ -718,17 +724,23 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 递归构建路径
      */
-    private void buildPath(String id, List<String> pathNames) {
+    private void buildPath(String id, String entityCode, List<String> pathNames) {
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        List<Map<String, Object>> result;
+        if (entityCode != null){
+            sql += " and ENTITY_CODE = ?";
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id, entityCode);
+        }else {
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        }
         if (result.isEmpty()){
             return;
         }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("ATTR_PID"))) {
+        if (node == null || "-1".equals(node.get("ATTR_PID"))) {
             // 终止条件：没有父节点或 pid=0
             String name = String.valueOf(node.get("ATTR_NAME"));
             if (StrUtil.isNotEmpty(name)){
@@ -737,18 +749,23 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         String name = String.valueOf(node.get("ATTR_NAME"));
+        if (StrUtil.isEmpty(entityCode)){
+            entityCode = String.valueOf(node.get("ENTITY_CODE"));
+        }
+        //点击图片时没有名称
         if (StrUtil.isNotEmpty(name)){
             pathNames.add(name);
         }
-        buildPath(String.valueOf(node.get("ATTR_PID")), pathNames);
+        buildPath(String.valueOf(node.get("ATTR_PID")), entityCode, pathNames);
     }
 
     /**
      * 根据 功能id(functionId) 获取当前节点到根节点的描述接拼起来：打开浏览器->输入用户名->输入密码->点击登陆->填写收件人->填写主题->发送
      */
+    @Override
     public String getFunctionPathDesc(String id) {
         List<String> pathDesc = new ArrayList<>();
-        buildPathDesc(id, pathDesc);
+        buildPathDesc(id, null, pathDesc);
         Collections.reverse(pathDesc); // 反转顺序，使根在前
         return String.join("；", pathDesc);
     }
@@ -756,18 +773,24 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 递归构建路径
      */
-    private void buildPathDesc(String id, List<String> pathDesc) {
+    private void buildPathDesc(String id, String entityCode, List<String> pathDesc) {
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select ATTR_PID,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        String sql = "select ATTR_PID,ENTITY_CODE,ATTR_DESCRIPTION from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result;
+        if (entityCode != null){
+            sql += " and ENTITY_CODE = ?";
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id, entityCode);
+        }else {
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        }
         if (result.isEmpty()){
             return;
         }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("ATTR_PID"))) {
-            // 终止条件：没有父节点或 pid=0
+        if (node == null || "-1".equals(node.get("ATTR_PID"))) {
+            // 终止条件：没有父节点或 pid=-1
             String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
             if (StrUtil.isNotEmpty(description)){
                 pathDesc.add(description);
@@ -775,10 +798,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         String description = String.valueOf(node.get("ATTR_DESCRIPTION"));
+        if (StrUtil.isEmpty(entityCode)){
+            entityCode = String.valueOf(node.get("ENTITY_CODE"));
+        }
         if (StrUtil.isNotEmpty(description)){
             pathDesc.add(description);
         }
-        buildPathDesc(String.valueOf(node.get("ATTR_PID")), pathDesc);
+        buildPathDesc(String.valueOf(node.get("ATTR_PID")), entityCode, pathDesc);
     }
 
     /**
@@ -788,10 +814,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     public Map<String, Object> getFunctionPathWithIds(String id) {
         List<String> pathNames = new ArrayList<>();
         List<String> functionIdList = new ArrayList<>();
-        buildPathWithIds(id, pathNames, functionIdList);
+        buildPathWithIds(id, pathNames, null, functionIdList);
         Collections.reverse(pathNames); // 反转顺序，使根在前
         Collections.reverse(functionIdList); // 反转顺序，使根在前
-        String functionPath = String.join("/", pathNames);
+        String functionPath = String.join("\\", pathNames);
 
         Map<String, Object> result = new HashMap<>();
         result.put("functionPath", functionPath);
@@ -802,18 +828,24 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     /**
      * 递归构建路径和 ATTR_FUNCTIONID 列表
      */
-    private void buildPathWithIds(String id, List<String> pathNames, List<String> functionIdList) {
+    private void buildPathWithIds(String id, List<String> pathNames, String entityCode, List<String> functionIdList) {
         // 表名
         String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
-        String sql = "select * from " + tableName + " where ATTR_FUNCTIONID = ?";
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
-        if (result.isEmpty()) {
+        String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result;
+        if (entityCode != null){
+            sql += " and ENTITY_CODE = ?";
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id, entityCode);
+        }else {
+            result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        }
+        if (result.isEmpty()){
             return;
         }
         Map<String, Object> node = result.get(0);
-        if (node == null || "0".equals(node.get("ATTR_PID"))) {
-            // 终止条件：没有父节点或 pid=0
+        if (node == null || "-1".equals(node.get("ATTR_PID"))) {
+            // 终止条件：没有父节点或 pid=-1
             String name = String.valueOf(node.get("ATTR_NAME"));
             if (StrUtil.isNotEmpty(name)) {
                 pathNames.add(name);
@@ -822,11 +854,18 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         String name = String.valueOf(node.get("ATTR_NAME"));
+        if (StrUtil.isEmpty(entityCode)){
+            entityCode = String.valueOf(node.get("ENTITY_CODE"));
+        }
         if (StrUtil.isNotEmpty(name)) {
             pathNames.add(name);
+        }else if (null != node.get("ATTR_ICON")){
+            String icon = String.valueOf(node.get("ATTR_ICON"));
+            //将图片前缀data:image/png;base64,换为_b64_: 山哥工具执行时是以前缀是否有_b64_:判断是否是图片进行识别
+            pathNames.add(icon.replaceAll("data:image/png;base64,", "_b64_:"));
         }
         functionIdList.add(id); // 添加当前节点的 ID
-        buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, functionIdList);
+        buildPathWithIds(String.valueOf(node.get("ATTR_PID")), pathNames, entityCode, functionIdList);
     }
 
     /**
@@ -905,8 +944,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     private Map<String, Object> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
-        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中数据,合并后的树中有这些id的排除,不要重复插入
-        List<String> existIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
+        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中已有的功能树节点,合并后的树中有这些id的排除,不要重复插入
+        List<String> existFunctionIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
+
+        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE表中已有的节点参数,不要重复插入
+        List<String> existParamFunctionIdList = magicAgentTaskToolsMapper.getFunctionParamIdList(entityCode);
 
         //功能树节点
         List<FunctionTree> functionTreeList = new ArrayList<>();
@@ -914,8 +956,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         List<FunctionTreeParam> functionParamList = new ArrayList<>();
         Map<String, Object> tree = JSON.parseObject(functionTreeJson, Map.class);
 
-        //解析树的节点和参数
-        this.parseAndBuildFunctionTree(tree, functionTreeList, functionParamList, taskId, existIdList);
+        //解析需要入库的树节点
+        this.parseAndBuildFunctionTree(tree, functionTreeList, taskId, existFunctionIdList);
+        //解析需要入库的节点参数
+        this.parseAndBuildFunctionTreeParams(tree, functionParamList, taskId, existParamFunctionIdList);
 
         Map<String, Object> result = new HashMap<>();
         result.put("functionTreeList", functionTreeList);
@@ -928,78 +972,124 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      *
      * @param node              当前处理的 JSON 节点
      * @param functionTreeList  用来存储生成的 FunctionTree 对象
-     * @param functionParamList
      * @param taskId            当前任务 ID
      * @param existIdList       已存在的功能节点 ID 列表（用于去重）
      */
     private void parseAndBuildFunctionTree(Map<String, Object> node,
                                            List<FunctionTree> functionTreeList,
-                                           List<FunctionTreeParam> functionParamList,
                                            String taskId,
                                            List<String> existIdList) {
-        // 提取当前节点的信息
-        String id = String.valueOf(node.get("id"));
-        String pid = String.valueOf(node.get("pid"));
-        String label = String.valueOf(node.get("label"));
-        String functionType = String.valueOf(node.get("functionType"));
-        String description = String.valueOf(node.getOrDefault("description", ""));
+        try {
+            // 提取当前节点的信息
+            String id = String.valueOf(node.get("id"));
+            String pid = String.valueOf(node.get("pid"));
+            String label = String.valueOf(node.get("label"));
+            String functionType = String.valueOf(node.get("functionType"));
+            String icon = "";
+            if ("2".equals(functionType)) {
+                icon = String.valueOf(node.get("icon"));
+            }
+            String description = String.valueOf(node.getOrDefault("description", ""));
 
-        // 跳过库里已存在的节点，但继续处理其子节点
-        if (existIdList != null && existIdList.contains(id)) {
+            // 跳过库里已存在的节点，但继续处理其子节点
+            if (existIdList != null && existIdList.contains(id)) {
+                List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+                if (children != null && !children.isEmpty()) {
+                    for (Map<String, Object> child : children) {
+                        parseAndBuildFunctionTree(child, functionTreeList, taskId, existIdList);
+                    }
+                }
+                return;
+            }
+
+            // 构建 FunctionTree 对象并添加到列表中
+            FunctionTree functionTree = FunctionTree.builder()
+                    .Attr_pid(pid)
+                    .Attr_functionId(id)
+                    .Attr_name(label)
+                    .Attr_icon(icon)
+                    .Attr_functionType(functionType) // 类型:1-点击文字;2-点击图片
+                    .Attr_description(description)
+                    .Attr_task_id(taskId)
+                    .build();
+            functionTreeList.add(functionTree);
+
+            // 如果存在子节点，则递归处理
             List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
             if (children != null && !children.isEmpty()) {
-                for (Map<String, Object> child : children) {
-                    parseAndBuildFunctionTree(child, functionTreeList, functionParamList, taskId, existIdList);
+                for (Map<String, Object> childNode : children) {
+                    parseAndBuildFunctionTree(childNode, functionTreeList, taskId, existIdList); // 递归调用
+                }
+            } else {
+                //叶子节点
+                functionTree.setAttr_leaf_flag("1");
+            }
+        } catch (Exception e) {
+            log.error("解析树节点异常parseAndBuildFunctionTree error, e=", e);
+        }
+    }
+
+    /**
+     * 解析李入库的节点参数
+     *
+     * @param node
+     * @param functionParamList
+     * @param taskId
+     * @param existParamFunctionIdList
+     */
+    private void parseAndBuildFunctionTreeParams(Map<String, Object> node,
+                                           List<FunctionTreeParam> functionParamList,
+                                           String taskId,
+                                           List<String> existParamFunctionIdList) {
+        try {
+            //当前功能树节点id
+            String id = String.valueOf(node.get("id"));
+
+            // 跳过库里已存在的节点，但继续处理其子节点
+            if (existParamFunctionIdList != null && existParamFunctionIdList.contains(id)) {
+                List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+                if (children != null && !children.isEmpty()) {
+                    for (Map<String, Object> child : children) {
+                        parseAndBuildFunctionTreeParams(child, functionParamList, taskId, existParamFunctionIdList);
+                    }
+                }
+                return;
+            }
+
+            /**
+             * 解析节点参数
+             * params格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
+             */
+            if (null != node.get("params")) {
+                Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
+                if (paramsMap != null) {
+                    FunctionTreeParam functionParam = FunctionTreeParam.builder()
+                            .Attr_task_id(taskId)
+                            .Attr_functionid(id)
+                            .Attr_paramid(String.valueOf(paramsMap.get("par")))
+                            .Attr_paramname(String.valueOf(paramsMap.get("name")))
+                            .ATTR_defaultval(null != paramsMap.get("val") ? String.valueOf(paramsMap.get("val")) : "")
+                            .build();
+                    functionParamList.add(functionParam);
                 }
             }
-            return;
-        }
 
-        // 构建 FunctionTree 对象并添加到列表中
-        FunctionTree functionTree = FunctionTree.builder()
-                .Attr_pid(pid)
-                .Attr_functionId(id)
-                .Attr_name(label)
-                .Attr_functionType(functionType) // 类型:1-点击文字;2-点击图片
-                .Attr_description(description)
-                .Attr_task_id(taskId)
-                .build();
-        functionTreeList.add(functionTree);
-
-        /**
-         * 解析节点参数
-         * params格式：{"par":"p17509045786","val":null,"name":"收件人","action":"mouse","dsc":null}
-         */
-        if (null != node.get("params")){
-            Map<String, Object> paramsMap = (Map<String, Object>) node.get("params");
-            if (paramsMap != null) {
-                FunctionTreeParam functionParam = FunctionTreeParam.builder()
-                        .Attr_taskid(taskId)
-                        .Attr_functionid(id)
-                        .Attr_paramid(String.valueOf(paramsMap.get("par")))
-                        .Attr_paramname(String.valueOf(paramsMap.get("name")))
-                        .ATTR_defaultval(null != paramsMap.get("val") ? String.valueOf(paramsMap.get("val")) : "")
-                        .build();
-                functionParamList.add(functionParam);
+            // 如果存在子节点，则递归处理
+            List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+            if (children != null && !children.isEmpty()) {
+                for (Map<String, Object> childNode : children) {
+                    parseAndBuildFunctionTreeParams(childNode, functionParamList, taskId, existParamFunctionIdList); // 递归调用
+                }
             }
-        }
-
-        // 如果存在子节点，则递归处理
-        List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
-        if (children != null && !children.isEmpty()) {
-            for (Map<String, Object> childNode : children) {
-                parseAndBuildFunctionTree(childNode, functionTreeList, functionParamList, taskId, existIdList); // 递归调用
-            }
-        }else{
-            //叶子节点
-            functionTree.setAttr_leaf_flag("1");
+        } catch (Exception e) {
+            log.error("解析树节点参数异常parseAndBuildFunctionTreeParams error:{}", e);
         }
     }
 
     /**
      * @param abilityCode
      * @param functionIdList
-     * @return 出参中data格式：[{"functionId":"edb7c37b681b439f99d87634fa2f597e","functionParam":"//抄送/收件人/主题//","functionPath":"阿里邮箱/写邮件/抄送/收件人/主题/你只需要在@后面输入联/发送","menuOrParam":{"抄送":"","收件人":"","主题":""}}]
+     * @return 出参中data格式：[{"functionPath":"阿里邮箱\写邮件\抄送\收件人\主题\发送","functionParam":"\\抄送\收件人\主题\","menuOrParam": { "抄送": "zhangsan@126.com", "收件人": "lisi@126.com", "主题": "5月月报" } } ]
      */
     @Override
     public APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList) {
@@ -1019,7 +1109,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             if (StrUtil.isEmpty(functionPath)){
                 continue;
             }
-            resultObject.put("functionPath", functionPath.replaceAll("/", "\\\\"));
+            resultObject.put("functionPath", functionPath);
             //参数路径，没有参数时直接空着后面加上/：\\用户名\密码\月份\
             StringBuffer functionParam = new StringBuffer();
 
@@ -1031,6 +1121,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID IN (" + String.join(",", Collections.nCopies(allFunctionIdList.size(), "?")) + ")";
             List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), allFunctionIdList.toArray());
             if (CollUtil.isEmpty(paramList)){
+                //参数为空时，不处理参数
+                resultList.add(resultObject);
                 continue;
             }
             //将参数名提取出来
@@ -1039,8 +1131,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     .filter(paramName -> paramName != null && !paramName.isEmpty())
                     .collect(Collectors.toList());
 
-
-            List<String> pathList = Arrays.asList(functionPath.split("/"));
+            //按\分割
+            List<String> pathList = Arrays.asList(functionPath.split("\\\\"));
             Map<String, Object> menuOrParamMap = new LinkedHashMap<>();
             for (int i = 0; i < pathList.size(); i++) {
                 String pathName = pathList.get(i);
