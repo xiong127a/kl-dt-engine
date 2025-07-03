@@ -166,6 +166,7 @@ minio:
   secretKey: OPS@1234
   secure: false
   bucketName: digital-twin-icon
+  multimediaBucketName: digital-twin-multimedia
   objectStorageBucketName: digital-twin-icon
   backupBucketName: digital-twin-backup
 
@@ -258,3 +259,8 @@ springdoc:
   swagger-ui:
     enabled: true
     path: /doc.html
+
+# RAG功能
+rag:
+  # 根据山哥工具生成功能树接口(刘岩)
+  generateFunctionTreePyUrl: http://192.168.1.161:8135/parse_logs/
