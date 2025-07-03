@@ -2,6 +2,7 @@
 spring:
   datasource:
     dynamic: # 多数据源配置
+      primary: igniteBuilder
       datasource:
         master:
           url: jdbc:mysql://192.168.7.69:3306/kl_dt_models?useUnicode=true&characterEncoding=UTF-8&useSSL=true&allowMultiQueries=true&&serverTimezone=GMT%2b8
@@ -9,7 +10,7 @@ spring:
           username: root
           password: Jd2019@123
         igniteBuilder:
-          url: jdbc:ignite:thin://127.0.0.1/BUILDER
+          url: jdbc:ignite:thin://192.168.7.111/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
@@ -137,6 +138,12 @@ ignite:
   startupMode: Cluster
   #集群节点数
   clusterNodes: 3
+  edge:
+    # 边缘端模式
+    executeModel: edge
+    workDirectory:  D:\server\ignite\edge-engine
+    zkDiscoverySpi:
+      zkNamespace: /ignite
 
 persistence:
   openTSDB:
