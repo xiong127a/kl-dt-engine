@@ -790,8 +790,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         }
         Map<String, Object> node = result.get(0);
         if (node == null || "-1".equals(node.get("ATTR_PID"))) {
-            // 终止条件：没有父节点或 pid=-1是根节点,根节点的描述为：软件：【软件名】
-            String description =  "软件：" + String.valueOf(node.get("ATTR_NAME"));
+            // 终止条件：没有父节点或 pid=-1是根节点,根节点的描述为：打开软件：【软件名】
+            String description =  "打开软件：" + String.valueOf(node.get("ATTR_NAME"));
             if (StrUtil.isNotEmpty(description)){
                 pathDesc.add(description);
             }
