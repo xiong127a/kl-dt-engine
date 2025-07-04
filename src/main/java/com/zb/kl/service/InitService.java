@@ -161,7 +161,7 @@ public class InitService {
     private void recoverDigitalService() {
         Set<String> keys = igniteCacheAble.scanKeys("DIGITAL:TWIN:");
         // 云端需要恢复的本体、智能体
-        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())){
+        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
             for (String key : keys) {
                 String twinCode = null;
                 try {
@@ -197,7 +197,7 @@ public class InitService {
             for (String twinCode : twinCodes) {
                 try {
                     // 云端模式启动时，如果本体已存在某一个节点时，其他节点则不用初始化
-                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains(twinCode)) {
+                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains("DIGITAL:TWIN:" + twinCode)) {
                         continue;
                     }
 
@@ -216,7 +216,7 @@ public class InitService {
             for (String twinCode : ontologyCodes) {
                 try {
                     // 云端模式启动时，如果本体已存在某一个节点时，其他节点则不用初始化
-                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains(twinCode)) {
+                    if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel()) && keys.contains("DIGITAL:TWIN:" + twinCode)) {
                         continue;
                     }
 
