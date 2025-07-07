@@ -1174,9 +1174,31 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     @Override
     public APIResponse deleteNode(String entityCode, String id, String treeJson) {
-        //更新当前节点下一个节点
+        //1.更新当前节点下所有节点的pid为当前节点的pid
+        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        if (CollUtil.isEmpty(result)){
+            return APIResponse.failure(-1, String.format("节点id={}的数据不存在", id));
+        }
+        Map<String, Object> node = result.get(0);
+        String pid = String.valueOf(node.get("ATTR_PID"));
 
-        //入时序库
+        //2.查询当前节点下的所有子节点
+        String sql2 = "select * from "+ tableName + " where ATTR_PID = ?";
+        List<Map<String, Object>> result2 = KLJdbc.query(sql2, ResultSetHandler.mapListHandler(), id);
+        if (CollUtil.isNotEmpty(result)){
+            List<String> childrenIdList = result2.stream()
+                    .map(child -> String.valueOf(child.get("ATTR_FUNCTIONID")))
+                    .collect(Collectors.toList());
+
+            //3.更新子节点的pid为当前节点的pid
+            KLJdbc.update("update "+ tableName + " set ATTR_PID = ? where ATTR_FUNCTIONID in (" + String.join(",", Collections.nCopies(childrenIdList.size(), "?")) + ")", pid, childrenIdList.toArray());
+        }else{
+            log.info("当前节点id={}下不存在子节点,无需更新", id);
+        }
+
+        //4.将最新树入时序库
         try {
             tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
                     .entityCode(entityCode)
@@ -1186,7 +1208,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             log.error("保存时序库失败,entityCode={},treeJson={}", entityCode, treeJson);
         }
 
-        return null;
+        return APIResponse.success();
     }
 
 }
