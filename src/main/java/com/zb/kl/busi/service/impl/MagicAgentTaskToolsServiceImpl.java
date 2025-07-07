@@ -1199,13 +1199,15 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
         }
 
         //4.将最新树入时序库
-        try {
-            tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
-                    .entityCode(entityCode)
-                    .treeJson(treeJson)
-                    .millis(System.currentTimeMillis() / 1000L).build());
-        } catch (Exception e) {
-            log.error("保存时序库失败,entityCode={},treeJson={}", entityCode, treeJson);
+        if (StrUtil.isNotEmpty(treeJson)){
+            try {
+                tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
+                        .entityCode(entityCode)
+                        .treeJson(treeJson)
+                        .millis(System.currentTimeMillis() / 1000L).build());
+            } catch (Exception e) {
+                log.error("保存时序库失败,entityCode={},treeJson={}", entityCode, treeJson);
+            }
         }
 
         return APIResponse.success();
