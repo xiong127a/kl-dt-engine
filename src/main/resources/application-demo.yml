@@ -144,6 +144,8 @@ ignite:
     workDirectory:  D:\server\ignite\edge-engine
     zkDiscoverySpi:
       zkNamespace: /ignite
+    planExecuteTimeOut: 5
+    knnDist: 0.5
 
 persistence:
   openTSDB:
