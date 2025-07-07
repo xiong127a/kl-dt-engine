@@ -213,7 +213,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 }
                 HttpRequest httpRequest = HttpUtil.createPost(generateFunctionTreePyUrl)
                         .header("Content-Type", "application/json")
-                        .timeout(300000) // 修改为5分钟超时时间
+                        .timeout(-1) //-1表示永不超时
                         .body(requestBody);
                 log.info("调用算法接口,url:{},requestBody:{}", generateFunctionTreePyUrl, requestBody);
                 response = httpRequest.execute();
