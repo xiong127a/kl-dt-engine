@@ -290,8 +290,8 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         //是否和目标系统是同一软件,1-是;0-否
                         String isEqual = softwareJsonObject.getString("is_equal");
                         if ("0".equals(isEqual)){
-                            log.info("录制的软件和软件名不同:is_equal={},winName={}", isEqual, softwareJsonObject.getString("winName"));
-                            parseLogMsg.append(String.format("录制的软件和软件名不同:is_equal=%s,softwareName=%s,winName=%s；", isEqual, softwareName, softwareJsonObject.getString("winName")));
+                            log.info("录制的软件和软件名不同:is_equal={},输入的软件名={}, appName={}, winName={}", isEqual, softwareName, softwareJsonObject.getString("appName"), softwareJsonObject.getString("winName"));
+                            parseLogMsg.append(String.format("录制的软件和软件名不同:is_equal=%s,输入的软件名=%s,appName=%s,winName=%s；", isEqual, softwareName, softwareJsonObject.getString("appName"), softwareJsonObject.getString("winName")));
                             // 跳过当前软件,继续处理下一个软件
                             continue outerLoop;
                         }
