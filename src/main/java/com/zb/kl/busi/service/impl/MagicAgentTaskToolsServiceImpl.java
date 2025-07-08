@@ -730,11 +730,31 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * 根据 功能id(functionId) 获取当前节点到根节点的名称接拼起来：用户名/密码/登陆/收件人/主题/添加附件/发送
      */
     @Override
-    public String getFunctionPath(String id) {
+    public List<Map<String, Object>> getFunctionPath(String id) {
         List<String> pathNames = new ArrayList<>();
         buildPath(id, null, pathNames);
         Collections.reverse(pathNames); // 反转顺序，使根在前
-        return String.join("/", pathNames);
+        /**
+         *转换成下面格式,包含data:image/png;base64时是图片，类型为2
+         * [
+         * 	    {
+         * 		"contType": "1"; 1-文字；2-图片
+         * 		"content"："需求" //文字或图片base64
+         *    }
+         * ]
+         */
+        List<Map<String, Object>> contentList = new ArrayList<>();
+        for (String pathName : pathNames) {
+            Map<String, Object> contentMap = Maps.newHashMap();
+            if (pathName.contains("data:image/png;base64")){
+                contentMap.put("contType", "2");
+            }else{
+                contentMap.put("contType", "1");
+            }
+            contentMap.put("content", pathName);
+            contentList.add(contentMap);
+        }
+        return contentList;
     }
 
     /**
@@ -756,11 +776,15 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             return;
         }
         Map<String, Object> node = result.get(0);
+        // 终止条件：没有父节点或 pid=0
         if (node == null || "-1".equals(node.get("ATTR_PID"))) {
-            // 终止条件：没有父节点或 pid=0
-            String name = String.valueOf(node.get("ATTR_NAME"));
-            if (StrUtil.isNotEmpty(name)){
-                pathNames.add(name);
+            String functiontype = String.valueOf(node.get("ATTR_FUNCTIONTYPE"));
+            if ("1".equals(functiontype)){
+                //点击的是文字
+                pathNames.add(String.valueOf(node.get("ATTR_NAME")));
+            }else if ("2".equals(functiontype)){
+                //点击的是图片
+                pathNames.add(String.valueOf(node.get("ATTR_ICON")));
             }
             return;
         }
@@ -769,8 +793,13 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             entityCode = String.valueOf(node.get("ENTITY_CODE"));
         }
         //点击图片时没有名称
-        if (StrUtil.isNotEmpty(name)){
+        String functiontype = String.valueOf(node.get("ATTR_FUNCTIONTYPE"));
+        if ("1".equals(functiontype)){
+            //点击的是文字
             pathNames.add(name);
+        }else if ("2".equals(functiontype)){
+            //点击的是图片
+            pathNames.add(String.valueOf(node.get("ATTR_ICON")));
         }
         buildPath(String.valueOf(node.get("ATTR_PID")), entityCode, pathNames);
     }
