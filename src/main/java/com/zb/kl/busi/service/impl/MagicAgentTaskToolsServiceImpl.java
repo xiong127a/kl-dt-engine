@@ -301,14 +301,14 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                         //appName为点击的快捷方式名称,winName为打开的浏览器标题,优先取appName
                         String winName = softwareJsonObject.getString("winName");
                         String appName = softwareJsonObject.getString("appName");
-                        tree.put("label", StrUtil.isNotEmpty(appName) ? appName : winName);
+                        tree.put("label", StrUtil.isNotEmpty(appName) ? appName : softwareName);
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
                         tree.put("softName", softwareJsonObject.getString("softName"));
                         String description = softwareJsonObject.getString("description");
                         //描述没有时取名称
-                        tree.put("description", StrUtil.isNotEmpty(description) ? description : softwareJsonObject.getString("winName"));//描述
+                        tree.put("description", StrUtil.isNotEmpty(description) ? description : "打开软件：" + softwareName);//描述
                         tree.put("functionType", "1");//点击文字
 
                         // 获取软件操作步骤（子节点）
@@ -1137,7 +1137,11 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID IN (" + String.join(",", Collections.nCopies(allFunctionIdList.size(), "?")) + ")";
             List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), allFunctionIdList.toArray());
             if (CollUtil.isEmpty(paramList)){
-                //参数为空时，不处理参数
+                //参数为空时，需要在functionParam中接拼上\占位，数量为allFunctionIdList大小-1
+                for (int i = 0; i < allFunctionIdList.size() - 1; i++) {
+                    functionParam.append("\\");
+                }
+                resultObject.put("functionParam", functionParam);
                 resultList.add(resultObject);
                 continue;
             }
