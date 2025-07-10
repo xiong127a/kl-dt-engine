@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.utils.NetUtil;
+import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -78,30 +79,10 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         APIResponse<?> response = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
 
-        return response;
-        /*DataSet serviceResult = new DataSet();
-        if (Response.COMMON_SUCCESS == Convert.toInt(responseMap.get("code"))) {
-
-            Map<String, Object> data = (Map<String, Object>) responseMap.get("data");
-            JSONObject jsonObject = new JSONObject();
-
-            JSONArray schemaJSONArray = new JSONArray();
-            List<Map<String, Object>> schemaMaps = (List<Map<String, Object>>) data.get("schema");
-            for (Map<String, Object> schemaMap : schemaMaps) {
-                schemaJSONArray.put(schemaMap);
-            }
-            jsonObject.put("schema", schemaJSONArray);
-
-            JSONArray dataJSONArray = new JSONArray();
-            List<Map<String, Object>> dataMaps = (List<Map<String, Object>>) data.get("data");
-            for (Map<String, Object> dataMap : dataMaps) {
-                dataJSONArray.put(dataMap);
-            }
-            jsonObject.put("data", dataJSONArray);
-
-            serviceResult = DataSet.fromJSON(jsonObject);
+        if (null == response.getData()){
+            return new DataSet();
         }
 
-        return serviceResult;*/
+        return DataSet.fromJSON(new JSONObject(objectMapper.writeValueAsString(response.getData())));
     }
 }

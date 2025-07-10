@@ -83,7 +83,6 @@ public class DigitalTwinApiController {
         } catch (Exception e) {
             log.error("执行孪生体[twinCode={}]中[serviceCode={}]服务失败。", twinCode, serviceCode, e);
 
-//            Map<String, Object> map = ResponseToJsonUtil.toJSON(Response.failure(String.format("DigitalTwin [%s] serviceCode [%s] invoke Failed. Failed reason is [%s]", twinCode, serviceCode, e.getMessage())));
             Response<Object> failure = Response.failure(String.format("执行孪生体[twinCode=%s]的[serviceCode=%s]服务失败，失败原因为[reason=%s]。", twinCode, serviceCode, e.getMessage()));
             return addTraceId(debug, failure);
         } finally {
