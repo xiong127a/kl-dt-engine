@@ -30,16 +30,19 @@ public class JavaScriptErrorReporter implements ErrorReporter {
         return formattedMessage;
     }
 
+    @Override
     public void warning(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
         LOG.warn(this.getMessage(message, sourceName, line, lineOffset));
     }
 
+    @Override
     public void error(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
         LOG.error(this.getMessage(message, sourceName, line, lineOffset));
         //语法校验错误直接抛出异常，可以抛出具体的偏移量 lineOffset
         throw new RuntimeException(this.getMessage(message, sourceName, line, lineOffset));
     }
 
+    @Override
     public EvaluatorException runtimeError(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
         LOG.error(this.getMessage(message, sourceName, line, lineOffset));
         return new EvaluatorException(message, sourceName, line, lineSource, lineOffset);

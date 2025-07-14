@@ -17,8 +17,6 @@ import com.zb.kl.kldtskeleton.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import org.mozilla.classfile.ClassFileWriter.ClassFileFormatException;
 import org.mozilla.javascript.*;
 import org.mozilla.javascript.ast.*;
@@ -26,8 +24,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-import java.util.List;
 import java.lang.reflect.Method;
+import java.util.List;
 
 
 /**
@@ -48,8 +46,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler implements 
     private Script compiledScript;
 
     private JavaScriptWrapFactory wrapFactory;
-
-    private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     @Override
     protected void initializeHandler() {
