@@ -1,6 +1,8 @@
-:: engine边缘端启动脚本
 @echo off
 setlocal
+
+:: 设置控制台编码为 UTF-8
+chcp 65001 >nul
 
 :: 设置脚本所在目录为当前工作目录
 set "scriptDir=%~dp0"
@@ -51,7 +53,7 @@ if not exist "%jarFile%" (
 )
 
 echo Starting Java application... >> "%logFile%"
-"%javaPath%" -jar -Xms2048m -Xmx2048m %JAVA_OPTS% "%jarFile%"
+"%javaPath%" -Dfile.encoding=UTF-8 -Xms1024m -Xmx1024m -XX:+UseZGC %JAVA_OPTS% -jar "%jarFile%"
 
 endlocal
 
