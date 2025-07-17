@@ -154,6 +154,8 @@ persistence:
       query: http://192.168.7.110:4242/api/query
 # Nebula Graph图数据库
 nebula:
+  # 是否启用nebula,true、false
+  enabled: false
   userName: root
   password: nebula
   #hostAddresses[0]: 192.168.1.88:9669
