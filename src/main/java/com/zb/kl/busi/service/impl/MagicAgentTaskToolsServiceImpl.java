@@ -443,6 +443,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 //功能树json入时序库
                 long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
                 try {
+                    log.info("功能树json入时序库,entityCode={},入参={}", entityCode, functionTree);
                     tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
                             .entityCode(entityCode)
                             .logResult(responseStr)
