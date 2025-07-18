@@ -105,15 +105,20 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
     @Override
     public JavaProcessor getInstance(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
-        initAndCache(clazz, serviceDefinition, null);
+        /*initAndCache(clazz, serviceDefinition, null);
 
-        return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getCode());
+        return REFLECTION_PROCESSOR_MAP.get(clazz).get(serviceDefinition.getCode());*/
+
+        // 每个孪生体服务对应一个JavaProcessorImpl实例
+        return new JavaProcessorImpl(clazz, serviceDefinition);
     }
 
     private void init(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
         String serviceCode = serviceDefinition.getCode();
-        boolean isFunded = false;
-        for (Method m : getMethods(clazz)) {
+        boolean isFound = false;
+        // 每个孪生体服务对应一个JavaProcessorImpl实例
+//        for (Method m : getMethods(clazz)) {
+        for (Method m : clazz.getMethods()) {
 
             // 服务如果定义在父类上，也需要绑定到当前类
             /*KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
@@ -124,14 +129,14 @@ public final class JavaProcessorImpl implements JavaProcessor {
             }*/
 
             if (m.getName().equalsIgnoreCase(serviceCode)) {
-                isFunded = compareJavaMethodToServiceDefinition(serviceDefinition, m);
+                isFound = compareJavaMethodToServiceDefinition(serviceDefinition, m);
 
-                if (isFunded) {
+                if (isFound) {
                     break;
                 }
             }
         }
-        if (null == method || !isFunded) {
+        if (null == method || !isFound) {
 
             throw new Exception("Unable to bind service [" + serviceCode + "] to method on class [" + clazz.getName() + "]");
         }

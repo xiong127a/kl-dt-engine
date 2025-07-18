@@ -364,7 +364,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
         //remove entityDataId of cache
         igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
-                ":" + twinEntity.getTwinName() + ":" + twinEntity.getEntityDataId());
+                ":" + twinEntity.getTwinCode() + ":" + twinEntity.getEntityCode());
 
         // 删除缓存中的实体基本信息
         igniteCacheAble.delKey(Constant.ENTITY_BASE_INFO_PRE + twinEntity.getEntityCode());

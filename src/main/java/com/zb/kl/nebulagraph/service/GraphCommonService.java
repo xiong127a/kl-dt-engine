@@ -10,12 +10,10 @@ import com.zb.kl.nebulagraph.dto.GraphShowInfo;
 import com.zb.kl.nebulagraph.exception.GraphExecuteException;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.nebulagraph.vo.AttributeVo;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.util.List;
 
 /**
@@ -48,7 +46,7 @@ public class GraphCommonService {
             }
             return JSONUtil.toList(results, voClass);
         } catch (Exception e) {
-            log.error("executeJson ql[{}] error, msg [{}]", gql, e.getMessage());
+            log.error("executeJson gql[{}] error, msg [{}]", gql, e.getMessage());
             throw new GraphExecuteException("execute gql error, gql: " + gql, e);
         }finally {
             if (session != null){
