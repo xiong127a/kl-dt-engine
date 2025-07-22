@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.Date;
 
 /**
@@ -74,15 +75,10 @@ public class AgentJob {
         String endTime = triggerConf.getEndTime();
         if (StrUtil.isEmpty(beginTime) || StrUtil.isEmpty(endTime)) {
             log.info("触发配置时间错误！");
-            String s = """
-                    {
-                        week: 'Sat',
-                        time: '23:23:24'
-                    }
-                    """;
             return;
         }
-        if (DateUtil.parse(beginTime).isAfter(new Date()) || DateUtil.parse(endTime).isBefore(new Date())) {
+        LocalDate localDate = LocalDate.now();
+        if (localDate.isBefore(LocalDate.parse(beginTime)) || localDate.isAfter(LocalDate.parse(endTime))) {
             log.info("不予执行，未达到执行期限！");
             return;
         }
