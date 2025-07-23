@@ -1,25 +1,20 @@
 package com.xxl.job.executor.service.jobhandler;
 
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.xxl.job.admin.core.model.XxlJobInfo;
 import com.xxl.job.core.context.XxlJobHelper;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import com.xxl.job.schedule.entity.ScheduledJobInfo;
 import com.xxl.job.schedule.model.TriggerConf;
 import com.xxl.job.schedule.service.IScheduledJobInfoService;
-import com.xxl.job.schedule.service.impl.SSEManager;
 import com.zb.kl.common.APIResponse;
-import com.zb.kl.common.ResponseCode;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.Date;

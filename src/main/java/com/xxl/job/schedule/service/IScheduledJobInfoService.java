@@ -1,19 +1,11 @@
 package com.xxl.job.schedule.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.xxl.job.admin.core.model.XxlJobUser;
 import com.xxl.job.core.biz.model.ReturnT;
 import com.xxl.job.schedule.entity.ScheduledJobInfo;
-import com.xxl.job.schedule.vo.ScheduledJobInfoVo;
-import org.springframework.web.multipart.MultipartFile;
-
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 import com.zb.kl.common.APIResponse;
-import com.zb.kl.common.PageInfo;
 
 import java.util.Date;
 import java.util.List;
