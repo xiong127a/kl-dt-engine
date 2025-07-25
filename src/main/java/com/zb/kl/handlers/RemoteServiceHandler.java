@@ -16,7 +16,14 @@ import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.json.JSONObject;
+import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Flux;
 
 import java.util.Map;
 
@@ -66,11 +73,16 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
                     String.format("Remote digital twin host address [%s] equal to local host address [%s]. Please check process.", hostAddress, localHostAddress));
         }
 
-        String url = hostAddress + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
+        String url = String.format("http://%s:7667/kunlun/dt/api/entity/%s/Services/%s", hostAddress, remoteDigitalTwin.getCode(), serviceCode);
+
+        log.info("Prepared remote invoke service, data url [{}] content [{}]", url, requestParams);
+
+        // 流式数据返回
+        if ("executeTask".equals(serviceCode)) {
+            return getFlux(requestParams.toMap(), url);
+        }
+
         String content = requestParams.toString();
-
-        log.info("Prepared remote invoke service, data url [{}] content [{}]", url, content);
-
         /*2. execute service*/
         String responseStr = HttpUtilities.postWithTrace(url, content);
 
@@ -79,10 +91,23 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         APIResponse<?> response = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
 
-        if (null == response.getData()){
+        if (null == response.getData()) {
             return new DataSet();
         }
 
         return DataSet.fromJSON(new JSONObject(objectMapper.writeValueAsString(response.getData())));
+    }
+
+    @NotNull
+    private static Flux<String> getFlux(Map<String, Object> params, String url) {
+        return WebClient.create()
+                .post()
+                .uri(url)
+                .header("X-Trace-Id", MDC.get("traceId") == null ? "" : MDC.get("traceId"))
+                .header(HttpHeaders.ACCEPT, MediaType.TEXT_EVENT_STREAM_VALUE)
+                .bodyValue(params)
+                .retrieve()
+                .onStatus(HttpStatusCode::is5xxServerError, r -> r.bodyToMono(String.class).map(body -> new RuntimeException("Client error: " + body)))
+                .bodyToFlux(String.class);
     }
 }

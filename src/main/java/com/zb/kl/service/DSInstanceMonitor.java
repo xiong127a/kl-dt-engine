@@ -28,6 +28,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
+ * ignite 瘦客户端启动时，需要package engine项目，需要存在一个 DSInstanceMonitor_bak2.class 类文件，否则会启动失败。
+ *
+ * <p>
  * @date 2025/3/11 15:13
  * @author chenghuikang
  * @version 1.0

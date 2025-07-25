@@ -72,9 +72,10 @@ public class DigitalTwinApiController {
                                            @RequestHeader(name = HttpUtilities.ACCEPT_HEADER, required = false) String accept,
                                            @RequestHeader(name = HttpUtilities.FORMAT_HEADER, required = false) String format,
                                            HttpServletResponse response) {
-        log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] format[{}] invoke start", twinCode, serviceCode, traceId, accept, format);
-
         try {
+            log.info("DigitalTwin [{}] serviceCode [{}] traceId[{}] accept[{}] format[{}] params[{}] invoke start",
+                    twinCode, serviceCode, traceId, accept, format, objectMapper.writeValueAsString(params));
+
             Object result = digitalTwinApiService.invokeDigitalTwinService(params, twinCode, serviceCode, accept, response, format);
             log.info("DigitalTwinApiController invokeDigitalTwinService completed! result = [{}]", objectMapper.writeValueAsString(result));
 
