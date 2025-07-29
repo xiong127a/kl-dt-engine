@@ -16,7 +16,7 @@ public class SafeZipExtractor {
 
     private static final long MAX_FILE_SIZE = 1024 * 1024 * 20; // 原始 10 MB 改为 20MB
     private static final long MAX_TOTAL_SIZE = 1024 * 1024 * 1000; // 原始 100 MB 改为 1000MB
-    private static final int MAX_ENTRIES = 10000;
+    private static final int MAX_ENTRIES = 100000;
 
     public static void extractZipFile(String zipFilePath, String outputDir) throws IOException {
 //        File zipFile = new File(zipFilePath);
