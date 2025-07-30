@@ -17,6 +17,7 @@
         <ignite.version>2.16.0</ignite.version>
         <h2.version>1.4.197</h2.version>
         <xxl.version>3.0.0</xxl.version>
+        <camunda.version>8.5.0</camunda.version>
     </properties>
 
     <parent>
@@ -107,11 +108,7 @@
             <artifactId>xxl-job-core</artifactId>
             <version>${xxl.version}</version>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>com.xuxueli</groupId>-->
-<!--            <artifactId>xxl-job-admin</artifactId>-->
-<!--            <version>3.0.0</version>-->
-<!--        </dependency>-->
+
         <!--   达梦     -->
         <dependency>
             <groupId>com.dameng</groupId>
@@ -124,25 +121,6 @@
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
             <version>3.5.12</version>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>com.baomidou</groupId>-->
-<!--            <artifactId>mybatis-plus-boot-starter</artifactId>-->
-<!--            <version>${mybatis-plus.version}</version>-->
-<!--            <exclusions>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>jsqlparser</artifactId>-->
-<!--                    <groupId>com.github.jsqlparser</groupId>-->
-<!--                </exclusion>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>mybatis</artifactId>-->
-<!--                    <groupId>org.mybatis</groupId>-->
-<!--                </exclusion>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>mybatis-spring</artifactId>-->
-<!--                    <groupId>org.mybatis</groupId>-->
-<!--                </exclusion>-->
-<!--            </exclusions>-->
-<!--        </dependency>-->
 
         <dependency>
             <groupId>org.json</groupId>
@@ -342,53 +320,6 @@
             <version>2.8.6</version>
         </dependency>
 
-<!--        &lt;!&ndash; 自定义 swagger starter&ndash;&gt;-->
-<!--        <dependency>-->
-<!--            <artifactId>norinrd-swagger2-spring-boot-starter</artifactId>-->
-<!--            <exclusions>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>guava</artifactId>-->
-<!--                    <groupId>com.google.guava</groupId>-->
-<!--                </exclusion>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>swagger-annotations</artifactId>-->
-<!--                    <groupId>io.swagger</groupId>-->
-<!--                </exclusion>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>javassist</artifactId>-->
-<!--                    <groupId>org.javassist</groupId>-->
-<!--                </exclusion>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>swagger-models</artifactId>-->
-<!--                    <groupId>io.swagger</groupId>-->
-<!--                </exclusion>-->
-<!--            </exclusions>-->
-<!--            <groupId>com.norinrd</groupId>-->
-<!--            <version>1.0.0</version>-->
-<!--        </dependency>-->
-<!--        <dependency>-->
-<!--            <groupId>io.springfox</groupId>-->
-<!--            <artifactId>springfox-swagger-ui</artifactId>-->
-<!--            <version>${swagger.version}</version>-->
-<!--            <exclusions>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>slf4j-api</artifactId>-->
-<!--                    <groupId>org.slf4j</groupId>-->
-<!--                </exclusion>-->
-<!--            </exclusions>-->
-<!--        </dependency>-->
-<!--        <dependency>-->
-<!--            <groupId>io.springfox</groupId>-->
-<!--            <artifactId>springfox-swagger2</artifactId>-->
-<!--            <version>${swagger.version}</version>-->
-<!--            <exclusions>-->
-<!--                <exclusion>-->
-<!--                    <artifactId>slf4j-api</artifactId>-->
-<!--                    <groupId>org.slf4j</groupId>-->
-<!--                </exclusion>-->
-<!--            </exclusions>-->
-<!--        </dependency>-->
-
         <dependency>
             <groupId>org.apache.curator</groupId>
             <artifactId>curator-framework</artifactId>
@@ -440,11 +371,6 @@
             </exclusions>
         </dependency>
         <dependency>
-            <groupId>net.opentsdb</groupId>
-            <artifactId>opentsdb</artifactId>
-            <version>2.4.1</version>
-        </dependency>
-        <dependency>
             <groupId>com.zb.kl</groupId>
             <artifactId>kl-dt-ppp</artifactId>
             <version>0.0.1-SNAPSHOT</version>
@@ -485,6 +411,37 @@
             <artifactId>logstash-logback-encoder</artifactId>
             <version>6.6</version>
         </dependency>
+
+
+        <!-- zeebe -->
+        <dependency>
+            <groupId>io.camunda.spring</groupId>
+            <artifactId>spring-boot-starter-camunda</artifactId>
+            <version>${camunda.version}</version>
+        </dependency>
+
+        <!-- 如果未来 Zeebe 引擎升级到更高 JDK 版本（如 JDK 21），你必须升级本地 JDK 或切换回 Testcontainers -->
+        <!-- 添加以下依赖可以使用jdk17 -->
+        <dependency>
+            <groupId>io.camunda</groupId>
+            <artifactId>zeebe-process-test-extension</artifactId>
+            <version>${camunda.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <artifactId>protobuf-java</artifactId>
+            <groupId>com.google.protobuf</groupId>
+            <version>3.25.3</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.camunda</groupId>
+            <artifactId>zeebe-protocol</artifactId>
+            <version>8.2.7</version>
+        </dependency>
+
+
     </dependencies>
 
     <!-- 分离打包 -->
@@ -494,12 +451,18 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>${maven-compiler-plugin.version}</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
-                    <testSource>${java.version}</testSource>
-                    <testTarget>${java.version}</testTarget>
+                    <!-- Lombok 注解处理器路径 -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </path>
+                    </annotationProcessorPaths>
+                    <!-- 编译器参数：保留方法参数名称 -->
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
 

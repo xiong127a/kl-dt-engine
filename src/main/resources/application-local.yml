@@ -16,7 +16,7 @@ spring:
       datasource:
         # SQLite配置
         xxl:
-          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
+          url: jdbc:sqlite:C:/data/sqlite_job.db?journal_mode=WAL
           driver-class-name: org.sqlite.JDBC
           username:
           password:
@@ -31,7 +31,7 @@ spring:
           username: kunlun
           password: Jd2019
         igniteBuilder:
-          url: jdbc:ignite:thin://192.168.6.104/BUILDER
+          url: jdbc:ignite:thin://192.168.6.104,192.168.6.86,192.168.6.87/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
@@ -145,6 +145,8 @@ management:
 
 logging:
   config: classpath:logback-spring.xml
+  level:
+    io.camunda.zeebe: DEBUG
 
 #swagger 开关（生产系统请关闭）
 swagger-show: true
@@ -180,12 +182,12 @@ zookeeper:
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: D:\server\igniteWorkDir
+  workDirectory: C:\server\igniteWorkDir
   zkDiscoverySpi:
     # zookeeper集群地址
     zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
-    zkNamespace: /ignite-local
+    zkNamespace: /ignite-local-wyt
     # session超时时间,ms
     sessionTimeout: 300000
     # 加入超时时间,ms
@@ -205,10 +207,10 @@ ignite:
     persistenceEnabled: true
   edge:
     # 边缘端模式
-    executeModel: edge
-    workDirectory:  D:\server\ignite\edge-engine
+    executeModel: Cluster
+    workDirectory:  C:\server\ignite\edge-engine
     zkDiscoverySpi:
-     zkNamespace: /ignite
+      zkNamespace: /ignite
     planExecuteTimeOut: 5
     knnDist: 0.5
 
@@ -254,3 +256,29 @@ mcp:
 rag:
   # 根据山哥工具生成功能树接口(刘岩)
   generateFunctionTreePyUrl: http://192.168.1.161:8135/parse_logs/
+
+
+# 8.4.5
+camunda:
+  client:
+    mode: simple
+    auth:
+      username: demo  # 自定义用户名
+      password: demo  # 自定义密码
+    zeebe:
+      # Zeebe专属配置
+      base-url: http://192.168.6.104:8088
+      gateway-url: http://192.168.6.104:26500
+      prefer-rest-over-grpc: true         # false:使用 gRPC 与 Zeebe Gateway 通信（默认）  true: 使用 REST API 与 Zeebe Gateway 通信
+      request-timeout: 180s                # 请求超时
+      keep-alive: 120s                     # 连接保活时间
+      message-time-to-live: 10m           # Job 消息从发布到 Broker 后，最多能被 Worker 消费的时间期限。
+      # --- 工作线程配置 ---
+      execution-threads: 8                  # 工作线程数
+      max-message-size: 268435456                 # 最大消息大小 单位字节  16 × 1024 × 1024 = 16,777,216
+    operate:
+      enabled: true
+      base-url: http://192.168.6.104:8083   # Operate 地址
+    tasklist:
+      enabled: true
+      base-url: http://192.168.6.104:8084  # Tasklist 地址

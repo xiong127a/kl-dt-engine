@@ -21,10 +21,14 @@ import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.QAUnit;
+import com.zb.kl.kldtskeleton.managers.ZeebeJobWorkerManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.zeebe.client.api.response.Topology;
+import io.camunda.zeebe.client.api.worker.JobWorker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -60,6 +64,35 @@ public class IgniteTestController {
         List<DigitalTwinEntity> digitalTwinEntities = digitalTwinEntityMapper.listDigitalSystemEntities();
 
         return null;
+    }
+    @Resource
+    private ZeebeClient zeebeClient;
+    @Resource
+    private ZeebeJobWorkerManager zeebeJobWorkerManager;
+
+    @GetMapping(value = "/testGRpc")
+    public void testGRpc(){
+        try{
+            JobWorker jobWorker = zeebeJobWorkerManager.getJobWorker("AIAgent");
+            System.out.println("jobWorker is open = " + jobWorker.isOpen());
+            Topology topology = zeebeClient.newTopologyRequest().send().join();
+            if (!topology.getBrokers().isEmpty()) {
+                System.out.println(" Broker 已就绪: " + topology.getBrokers());
+            }
+        }catch (Exception e){
+            System.err.println(" 检查连接失败: " + e.getMessage());
+        }
+    }
+
+    @Operation(summary = "addObjValue", description = "addObjValue")
+    @GetMapping(value = "/addObjValue/{key}")
+    public Response<Object> addObjValue(@PathVariable("key") String key) {
+        Map<String, Object> dataSourceParam = new HashMap<>();
+        dataSourceParam.put("id", "125");
+        dataSourceParam.put("dbType", "VLLM");
+        dataSourceParam.put("connectionParams", "{\"password\":\"\",\"model\":\"QwQ-32B\",\"host\":\"192.168.20.68\",\"path\":\"v1/chat/completions\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}");
+        igniteCacheAble.addObjValue(key, dataSourceParam);
+        return Response.success();
     }
 
     @GetMapping(value = "/setAngGetCacheTest")
