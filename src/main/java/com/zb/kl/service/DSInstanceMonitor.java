@@ -180,18 +180,18 @@ public class DSInstanceMonitor {
             return;
         }
 
-        DigitalSystem<?> existing = digitalSystemCollection.get(instanceId);
+        DigitalSystem<?, ?> existing = digitalSystemCollection.get(instanceId);
         Map<String, Object> originParams = existing.getDefinition().getDigitalSystemConnParam();
 
         if (isConnectionParamChanged(originParams, newValue)) {
-            DigitalSystem<?> updated = digitalSystemCollection.initDigitalSystem(abilityCode, newValue);
+            DigitalSystem<?, ?> updated = digitalSystemCollection.initDigitalSystem(abilityCode, newValue);
             digitalSystemCollection.put(instanceId, updated);
             log.info("数字系统实例[id={}]连接参数已更新", instanceId);
         }
     }
 
     private void handleSystemRemoval(String instanceId) {
-        DigitalSystem<?> removed = digitalSystemCollection.remove(instanceId);
+        DigitalSystem<?, ?> removed = digitalSystemCollection.remove(instanceId);
         if (removed != null) {
             log.info("数字系统实例[id={}]已销毁", instanceId);
         }
