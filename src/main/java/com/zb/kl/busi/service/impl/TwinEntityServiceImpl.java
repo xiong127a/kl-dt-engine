@@ -292,7 +292,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
 
             if (digitalTwin instanceof DigitalSystem<?> digitalSystem){
-                digitalSystem.destroyDatasource();
+                digitalSystem.destroyDatasource(entityCode);
             }
         }
 
