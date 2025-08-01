@@ -82,9 +82,9 @@ public class DigitalTwinApiController {
             // 若是调试模式，将traceId返回
             return addTraceId(debug, result);
         } catch (Exception e) {
-            log.error("执行孪生体[twinCode={}]中[serviceCode={}]服务失败。", twinCode, serviceCode, e);
+            log.error("执行孪生体[twinCode={}]中[serviceCode={}]追踪[traceId={}]服务失败。", twinCode, serviceCode, traceId, e);
 
-            Response<Object> failure = Response.failure(String.format("执行孪生体[twinCode=%s]的[serviceCode=%s]服务失败，失败原因为[reason=%s]。", twinCode, serviceCode, e.getMessage()));
+            Response<Object> failure = Response.failure(String.format("孪生体[%s]执行[%s]服务失败，具体原因请查看后台日志。", twinCode, serviceCode));
             return addTraceId(debug, failure);
         } finally {
             MDC.clear();
@@ -122,8 +122,8 @@ public class DigitalTwinApiController {
         } catch (Exception e) {
             log.error("执行孪生体[twinCode={}]上属性[propCode={}]的[serviceCode={}]服务时失败", twinCode, propCode, function, e);
 
-            Response<Object> failure = Response.failure(String.format("执行孪生体[twinCode=%s]属性[propCode=%s]上[serviceCode=%s]服务失败,失败原因为[reason=%s]，追踪id为[traceIc=%s]。",
-                    twinCode, propCode, function, e.getMessage(), traceId));
+            Response<Object> failure = Response.failure(String.format("孪生体[%s]属性[%s]执行[%s]服务失败,具体原因请查看后台日志。",
+                    twinCode, propCode, function));
             return addTraceId(debug, failure);
         } finally {
             MDC.clear();
