@@ -28,13 +28,13 @@ public class WorkPCController {
             description = "获取分身机信息，包括url、是否被锁定、及锁定用户的用户名"
     )
     @GetMapping(value = "/getWorkpcConfig")
-    public Response<WorkPCConfig> getWorkpcInfo() {
-        return Response.success(workPCService.getWorkpcInfo());
+    public Response<WorkPCConfig> getWorkPCConfig() {
+        return Response.success(workPCService.getWorkPCConfig());
     }
 
     @Operation(summary = "锁定分身机接口",
             description = "只有锁定分身机 才能获取分身机的使用权。" +
-                    "（客户端需要每10秒请求一次改接口 用于锁定该分身机的使用权 超过10秒钟自动释放该分身机的占用状态）",
+                    "（客户端需要以小于10秒的频次请求接口 用于锁定该分身机的使用权 超过10秒钟自动释放该分身机的占用状态）",
             parameters = {
                     @Parameter(name = "username", description = "用户名", required = true, example = "")
             }
