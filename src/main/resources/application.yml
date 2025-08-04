@@ -147,3 +147,9 @@ ok:
     max-idle-connections: 200
     # 连接空闲时间最多为 300 秒
     keep-alive-duration: 300
+# 分身机信息(只需在客户端配置，分身机上属性值都为空)，该属性配置是给客户端获取分身机信息使用的
+workpc:
+  # 分身机vnc访问url
+  url: http://192.168.1.64:8006
+  # 分身锁定接口
+  lock-api: http://127.0.0.1:7667/kunlun/workpc/lock
