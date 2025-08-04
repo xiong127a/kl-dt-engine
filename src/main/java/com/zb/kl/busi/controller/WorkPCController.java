@@ -24,8 +24,8 @@ public class WorkPCController {
     @Autowired
     private WorkPCService workPCService;
 
-    @Operation(summary = "获取分身机信息，包括url、是否被锁定、及锁定用户的用户名",
-            description = "获取分身机信息，包括url、是否被锁定、及锁定用户的用户名"
+    @Operation(summary = "获取分身机配置信息，包括vnc url、锁定接口url",
+            description = "获取分身机配置信息，包括vnc url、锁定接口url"
     )
     @GetMapping(value = "/getWorkpcConfig")
     public Response<WorkPCConfig> getWorkPCConfig() {
