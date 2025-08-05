@@ -14,16 +14,10 @@ import java.time.LocalDateTime;
 @Service
 public class WorkPCServiceImpl implements WorkPCService {
 
-    // private WorkPCInfoVo workPCInfoVo = null;
-
     @Autowired
     private WorkPCConfig workPCconfig;
 
-    private WorkPCStatusVo workPCStatusVo = new WorkPCStatusVo();
-
-    /*public WorkPCServiceImpl(@Value("${workpc.url}") String workpcUrl) {
-        this.workPCInfoVo = new WorkPCInfoVo(workpcUrl);
-    }*/
+    private final WorkPCStatusVo workPCStatusVo = new WorkPCStatusVo();
 
     /**
      * 分身机每次锁定十秒钟
@@ -69,7 +63,7 @@ public class WorkPCServiceImpl implements WorkPCService {
 
     /**
      * 刷新分身机锁定状态。
-     * 在获取分身机信息、锁定分身机操作时 先调用该方法刷新分身机信息
+     * 锁定分身机操作时 先调用该方法刷新分身机信息
      */
     private synchronized void freshLockInfo() {
         LocalDateTime lockTime = workPCStatusVo.getLockTime();
