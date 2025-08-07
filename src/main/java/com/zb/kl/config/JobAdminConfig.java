@@ -25,7 +25,7 @@ import org.springframework.context.annotation.DependsOn;
 
 //easy.poi.base.enable 不存在默认为true，若存在==true则创建，否则==false不创建
 @ConditionalOnProperty(prefix = "job-admin", name = "enable", matchIfMissing = false)
-@ComponentScan(basePackages = {"com.xxl.job.executor", "com.xxl.job.schedule"})
+@ComponentScan(basePackages = {"com.xxl.job.schedule"})
 @MapperScan(basePackages = {"com.xxl.job.schedule.mapper"})
 
 public class JobAdminConfig {

@@ -247,6 +247,8 @@ zb:
 
 job-admin:
   enable: false
+job-client:
+  enable: false
 
 # 是否开启MCP服务器
 mcp:
