@@ -396,4 +396,8 @@
         </if>
     </select>
 
+    <select id="organizationExistEntity" resultType="java.lang.Long">
+        SELECT count(1) FROM DIGITAL_TWIN_ENTITY WHERE ORGANIZATION_ID = #{organizationId} and ability_code = #{abilityCode}
+    </select>
+
 </mapper>

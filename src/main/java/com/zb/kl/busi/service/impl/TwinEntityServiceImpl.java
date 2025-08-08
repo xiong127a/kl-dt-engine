@@ -97,8 +97,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         twinEntity.setEntityName(twinEntityQuery.getName());
         Long pageNo = twinEntityQuery.getPageNo();
         Long pageSize = twinEntityQuery.getPageSize();
-        if(pageSize > 500){
-            throw new CommonException("查询条数不能大于500");
+        if(pageSize > 1000){
+            throw new CommonException("查询条数不能大于1000");
         }
         long total = 0;
 
@@ -447,6 +447,10 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public Boolean deleteOrganization(String abilityCode, String id) {
+        if(digitalTwinEntityMapper.organizationExistEntity(id, abilityCode) > 0){
+            return false;
+        }
+
         List<DigitalTwinEntityRelation> list = relationMapper.getTwinEntityByEntityType(abilityCode, 1, null);
         if (list.isEmpty()) {
             return false;
