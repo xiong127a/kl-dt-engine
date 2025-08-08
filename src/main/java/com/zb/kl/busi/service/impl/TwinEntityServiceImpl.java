@@ -447,7 +447,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Override
     public Boolean deleteOrganization(String abilityCode, String id) {
-        if(digitalTwinEntityMapper.organizationExistEntity(id, abilityCode) > 0){
+        if(digitalTwinEntityMapper.organizationExistEntity(abilityCode, id) > 0){
             return false;
         }
 
