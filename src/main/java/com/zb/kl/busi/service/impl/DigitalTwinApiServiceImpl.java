@@ -70,6 +70,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
         Object abilityCodeObj = params.get("abilityCode");
         Object entityCodeObj = params.get("entityCode");
+        //通过SSE接收结果时会传sessionId
+        Object sessionId = params.get("sessionId");
 
         // 能力中心code为必须参数的服务校验
         if (abilityCodeObj == null && ParamsVerifyUtil.ABILITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
@@ -95,6 +97,9 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         if (null != entityCodeObj) {
             entityCode = entityCodeObj.toString();
             storeInfoBuilder.entityCode(entityCode).entityDataId(entityCode);
+        }
+        if (null != sessionId) {
+            storeInfoBuilder.sessionId(sessionId.toString());
         }
 
         try {
