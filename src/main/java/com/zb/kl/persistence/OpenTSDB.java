@@ -24,6 +24,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
-import jakarta.annotation.Resource;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -719,7 +719,7 @@ public class OpenTSDB implements TSDBPersistence {
     @Override
     public List<Map<String, Object>> getLlmChatHistory(String sessionid) {
         // 实现查询逻辑
-        String metric = "llmChatHistory_" + sessionid;
+        String metric = "llmChatHistory_refactor_" + sessionid;
 
         List<QueryCondition> conditions = Lists.newArrayList();
         QueryCondition queryCondition = QueryCondition.builder()
@@ -729,8 +729,8 @@ public class OpenTSDB implements TSDBPersistence {
 
         // 获取当前时间的秒
         long end = System.currentTimeMillis() / 1000L;
-        // 计算三天前的时间的秒
-        long start = end - 3 * 24 * 60 * 60;
+        // 计算三十天前的时间的秒
+        long start = end - 30 * 24 * 60 * 60;
         QueryBody queryBody = QueryBody.builder()
                 .start(start)
                 .end(end)
