@@ -6,7 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.alibaba.fastjson.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.LLMChatService;
 import com.zb.kl.common.PageInfo;
@@ -19,14 +19,16 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
 import com.zb.kl.model.LLMConfigurationVo;
 import com.zb.kl.persistence.OpenTSDB;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @Author: wyt
@@ -81,54 +83,25 @@ public class LLMChatServiceImpl implements LLMChatService {
         }
 
         Map<String, Object> dps = (Map<String, Object>) llmChatHistory.get(0).get("dps");
-        Map.Entry<String, Object> maxEntry = dps.entrySet().stream()
-                .max(Comparator.comparingInt(entry -> Integer.parseInt(entry.getKey())))
-                .orElse(null);
 
-        Object maxValue = maxEntry != null ? maxEntry.getValue() : null;
-        if (null == maxValue) {
-            return result;
-        }
-        try {
-            // 更清晰的变量命名
-            List<Map<String, List<Map<String, Object>>>> parsedData = objectMapper.readValue(
-                    maxValue.toString(),
-                    new TypeReference<>() {
-                    }
-            );
 
-            List<Map<String, Object>> filteredMessages = new ArrayList<>();
-            for (Map<String, List<Map<String, Object>>> dataMap : parsedData) {
-                // 防御性空值处理
-                List<Map<String, Object>> messages = dataMap.getOrDefault("messages", Collections.emptyList());
+        dps.entrySet().stream().sorted(Comparator.comparingInt(entry -> Integer.parseInt(entry.getKey()))).forEach(entry -> {
+            JSONObject jsonObject = JSON.parseObject(entry.getValue().toString());
 
-                // 创建副本避免修改原始数据
-                List<Map<String, Object>> messagesCopy = new ArrayList<>(messages);
-                messagesCopy.removeIf(message ->
-                        "user".equals(message.get("role")) &&
-                                String.valueOf(message.get("content")).startsWith("您可以使用")
-                );
+            // 防御性空值处理
+            JSONArray messages = jsonObject.getJSONArray("messages");
 
-                filteredMessages.addAll(messagesCopy);
+            List<Map<String, Object>> oneRound = new ArrayList<>();
+            for (Object message : messages) {
+                Map<String, Object> map = JSON.parseObject(message.toString(), new TypeReference<Map<String, Object>>() {
+                });
+
+                oneRound.add(map);
             }
+            result.add(oneRound);
+        });
 
-            List<Map<String, Object>> currentGroup = null;
-            for (Map<String, Object> message : filteredMessages) {
-                if ("user".equals(message.get("role"))) {
-                    currentGroup = new ArrayList<>();
-                    result.add(currentGroup);
-                }
-
-                if (currentGroup != null) {
-                    currentGroup.add(message);
-                }
-            }
-            return result;
-        } catch (IOException e) {
-            // 处理JSON解析异常
-            throw new RuntimeException("Failed to parse input data", e);
-        }
-
+        return result;
     }
 
     @Override
@@ -136,7 +109,7 @@ public class LLMChatServiceImpl implements LLMChatService {
         DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityId(vo.getEntityId());
         DigitalTwinEntity entity = digitalTwinEntityMapper.selectById(vo.getEntityId());
         DateTime dateTime = DateUtil.date();
-        if(llmConfiguration == null){
+        if (llmConfiguration == null) {
             JSONObject data0 = new JSONObject();
             setDataSet(data0, vo);
             JSONArray data = new JSONArray();
@@ -148,14 +121,14 @@ public class LLMChatServiceImpl implements LLMChatService {
         }
         JSONObject dataSet;
         String settingInfo = llmConfiguration.getConfigInfo();
-        if(StrUtil.isEmpty(settingInfo)){
+        if (StrUtil.isEmpty(settingInfo)) {
             dataSet = JSON.parseObject(getDataSet());
-        }else{
+        } else {
             dataSet = JSON.parseObject(settingInfo);
         }
         JSONObject data0;
         JSONArray data = dataSet.getJSONArray("data");
-        if(data == null){
+        if (data == null) {
             data = new JSONArray();
             data0 = new JSONObject();
             data.add(data0);
@@ -167,16 +140,16 @@ public class LLMChatServiceImpl implements LLMChatService {
     }
 
     public void setDataSet(JSONObject data0, LLMConfigurationVo vo) {
-        if(StrUtil.isNotEmpty(vo.getSystemPrompt())){
+        if (StrUtil.isNotEmpty(vo.getSystemPrompt())) {
             data0.put("systemPrompt", vo.getSystemPrompt());
         }
-        if(StrUtil.isNotEmpty(vo.getNextStepPrompt())){
+        if (StrUtil.isNotEmpty(vo.getNextStepPrompt())) {
             data0.put("nextStepPrompt", vo.getNextStepPrompt());
         }
-        if(StrUtil.isNotEmpty(vo.getVllmDatasource())){
+        if (StrUtil.isNotEmpty(vo.getVllmDatasource())) {
             data0.put("vllmDatasource", vo.getVllmDatasource());
         }
-        if(StrUtil.isNotEmpty(vo.getToolCodeArray())){
+        if (StrUtil.isNotEmpty(vo.getToolCodeArray())) {
             JSONObject toolCodeArray = JSON.parseObject(vo.getToolCodeArray());
             data0.put("toolCodeArray", toolCodeArray.toJSONString());
         }
