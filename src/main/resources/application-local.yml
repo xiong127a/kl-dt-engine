@@ -16,7 +16,7 @@ spring:
       datasource:
         # SQLite配置
         xxl:
-          url: jdbc:sqlite:D:/data/sqlite_job.db?journal_mode=WAL
+          url: jdbc:sqlite:C:/data/sqlite_job.db?journal_mode=WAL
           driver-class-name: org.sqlite.JDBC
           username:
           password:
@@ -31,7 +31,7 @@ spring:
           username: kunlun
           password: Jd2019
         igniteBuilder:
-          url: jdbc:ignite:thin://192.168.6.104/BUILDER
+          url: jdbc:ignite:thin://192.168.6.104,192.168.6.86,192.168.6.87/BUILDER
           driver-class-name: org.apache.ignite.IgniteJdbcThinDriver
           username:
           password:
@@ -256,3 +256,15 @@ mcp:
 rag:
   # 根据山哥工具生成功能树接口(刘岩)
   generateFunctionTreePyUrl: http://192.168.1.161:8135/parse_logs/
+
+
+# 向量数据库地址
+manticoreSearch:
+  url: http://192.168.6.86:9308
+# 文本向量
+embedding:
+  apiUrl: http://192.168.20.68:3001
+  apiPath: /v1/embeddings
+  model: bce-embedding-base_v1
+  apiKey: Bearer your-api-key
+  dim: 768
