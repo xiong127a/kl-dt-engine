@@ -410,6 +410,20 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                 if ("true".equals(format)) {
                     return Response.success(dataSetResult.toJSONFormatMap());
                 }
+
+                /**
+                 * 判断ThreadLocal中有没有sessionId
+                 * 有sessionId时发送事件
+                 */
+                try {
+                    if (null != ThreadLocalUtil.getSessionId()) {
+                        //【sessionId-事件编码】全局缓存
+                        //CopyOnWriteArraySet<String> eventCodeSet = igniteCacheAble.getHashValue("sessionToEvents", ThreadLocalUtil.getSessionId());
+                        digitalTwin.fireEventNoEventCode((DataSet) dataSet);
+                    }
+                } catch (Exception e) {
+                    log.error("服务执行完后发送事件异常,e={}", e);
+                }
                 return Response.success(dataSetResult.toJSON().toMap());
             } else if (dataSet instanceof Mono<?> mono) {
                 return APIResponse.success(mono.block());
