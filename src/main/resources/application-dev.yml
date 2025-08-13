@@ -143,6 +143,7 @@ persistence:
     url:
       put: http://192.168.6.86:4242/api/put
       query: http://192.168.6.86:4242/api/query
+      day: 30
 # Nebula Graph图数据库
 nebula:
   # 是否启用nebula,true、false

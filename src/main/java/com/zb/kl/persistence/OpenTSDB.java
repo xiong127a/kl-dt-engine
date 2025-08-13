@@ -56,6 +56,9 @@ public class OpenTSDB implements TSDBPersistence {
     @Value("${persistence.openTSDB.url.query}")
     private String queryUrl;
 
+    @Value("${persistence.openTSDB.url.day:30}")
+    private Integer day;
+
     @Resource
     private ObjectMapper objectMapper;
 
@@ -730,7 +733,7 @@ public class OpenTSDB implements TSDBPersistence {
         // 获取当前时间的秒
         long end = System.currentTimeMillis() / 1000L;
         // 计算三十天前的时间的秒
-        long start = end - 30 * 24 * 60 * 60;
+        long start = end - day * 24 * 60 * 60;
         QueryBody queryBody = QueryBody.builder()
                 .start(start)
                 .end(end)
