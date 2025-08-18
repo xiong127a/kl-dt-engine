@@ -25,7 +25,6 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
@@ -290,10 +289,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (digitalTwin != null) {
             digitalTwin.deleteTableByEntityCode(abilityCode, entityCode);
             digitalTwin.twinEntityLifeCycleEvent(twinCode, entityCode, "DESTROY");
-
-            if (digitalTwin instanceof DigitalSystem<?, ?> digitalSystem){
-                digitalSystem.destroyDatasource(entityCode);
-            }
         }
 
         // 删除实体缓存
