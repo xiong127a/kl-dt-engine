@@ -22,12 +22,12 @@ import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.util.*;
 
 /**
@@ -53,7 +53,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
     private YmlPropConfig ymlPropConfig;
 
     @Value("${agent.toolAgentsCode}")
-    private List<String > toolAgentsCodes;
+    private List<String> toolAgentsCodes;
 
     @Value("${ontology.code}")
     private List<String> ontologyCodes;
@@ -311,6 +311,15 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("parentName")
                 .propertyName("父孪生体code").build());
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("lineage")
+                .propertyName("血缘链").build());
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("organizationTree")
+                .propertyName("组织树").build());
+        propertyList.add(TwinEntityPropertyDto.builder()
+                .propertyCode("alias")
+                .propertyName("别名").build());
         graphOperationService.createTwinEntity(TwinEntityCreateDto.builder()
                 .propertyList(propertyList)
                 .twinCode(digitalTwin.getCode()).build());
