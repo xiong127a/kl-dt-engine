@@ -180,12 +180,12 @@ zookeeper:
 # ignite配置
 ignite:
   # 持久化数据存放目录
-  workDirectory: D:\server\igniteWorkDir
+  workDirectory: C:\server\igniteWorkDir
   zkDiscoverySpi:
     # zookeeper集群地址
     zkConnectionString: dev-zk1:2181,dev-zk2:2181,dev-zk3:2181
     # 命名空间,本地启动时要新开一个,不要用线上的,否则可以和线上组不成集群导致启动失败
-    zkNamespace: /ignite-local
+    zkNamespace: /ignite-local-wyt
     # session超时时间,ms
     sessionTimeout: 300000
     # 加入超时时间,ms
@@ -205,10 +205,10 @@ ignite:
     persistenceEnabled: true
   edge:
     # 边缘端模式
-    executeModel: edge
-    workDirectory:  D:\server\ignite\edge-engine
+    executeModel: Cluster
+    workDirectory:  C:\server\ignite\edge-engine
     zkDiscoverySpi:
-     zkNamespace: /ignite
+     zkNamespace: /ignite-local-wyt
     planExecuteTimeOut: 5
     knnDist: 0.5
 
