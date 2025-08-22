@@ -269,3 +269,9 @@ embedding:
   model: bce-embedding-base_v1
   apiKey: Bearer your-api-key
   dim: 768
+
+ocr:
+  ocrPath: C:/Program Files/Tesseract-OCR
+  Language: chi_sim+eng
+  PageSegMode: 6
+  EngineMode: 2
