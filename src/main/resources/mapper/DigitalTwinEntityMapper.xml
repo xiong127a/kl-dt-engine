@@ -65,6 +65,14 @@
         delete from DIGITAL_TWIN_ENTITY where ID = #{id}
     </delete>
 
+    <!-- 根据实体名称删除实体 -->
+    <delete id="deleteByEntityNameAndTwinName">
+        delete from DIGITAL_TWIN_ENTITY
+               where ability_code = #{abilityCode}
+                 AND TWIN_NAME = #{twinName}
+                 AND entity_name = #{entityName}
+    </delete>
+
     <select id="getAllElementTwin" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY where ENTITY_TYPE = #{entityType}
     </select>
