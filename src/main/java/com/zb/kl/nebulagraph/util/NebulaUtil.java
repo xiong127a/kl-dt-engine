@@ -934,4 +934,18 @@ public class NebulaUtil {
         log.info("根据一个点查询其关联的所有点信息-gql语句:{}", vertexTagsQuery);
         return vertexTagsQuery;
     }
+
+    /**
+     * 执行原生ngql
+     * @param request
+     * @return
+     */
+    public static String executeNGQL(GraphRelationQuery request) {
+        String space = request.getSpace();
+        String ngql = request.getNgql();
+        String vertexTagsQuery = String.format("USE `%s`; %s", space, ngql);
+        log.info("执行gql语句:{}", vertexTagsQuery);
+        return vertexTagsQuery;
+    }
+
 }
