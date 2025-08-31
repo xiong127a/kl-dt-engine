@@ -1,5 +1,6 @@
 package com.zb.kl.service.graphdb;
 
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
@@ -296,8 +297,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         log.info("executeNGQL,入参={}", request);
         List<Map<String, Object>> result = new ArrayList<>();
         try {
+            //空间名没传时使用配置文件中的
             GraphRelationQuery graphRelationQuery = GraphRelationQuery.builder()
-                    .space(abilityCenterCode)
+                    .space(StrUtil.isEmpty(request.getSpaceName()) ? abilityCenterCode : request.getSpaceName())
                     .ngql(request.getNGQL())
                     .build();
             List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.executeNGQL(graphRelationQuery), AttributeVo.class);
