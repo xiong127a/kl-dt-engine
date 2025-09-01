@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
+import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.nebulagraph.dto.*;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
@@ -237,6 +238,52 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 return Response.failure();
             }
         } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 创建孪生体实体关系表
+     * @param request
+     * @return
+     */
+    @Override
+    public Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            // 孪生体实体关联表字段
+            List<PropertyBean> propertyList = new ArrayList<>();
+            //默认关联属性
+            List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("entityCode", "string", "源实体code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("relaEntityCode", "string", "关联实体code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("relationCode", "string", "关联code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("relationName", "string", "关联名称", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("linkType", "string", "关联类型", "NULL", "NULL"));
+
+            //附加关联属性,从本体配置中取
+            for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
+                propertyList.add(new PropertyBean(twinEntityRelaPropDto.getEntityRelaPropCode(), "string", twinEntityRelaPropDto.getEntityRelaPropName(), "NULL", "NULL"));
+            }
+
+            GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()
+                    //.space(request.getAbilityCode() == null ? abilityCenterCode : request.getAbilityCode())//能力中心code
+                    .space(abilityCenterCode)
+                    .tagEdgeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+                    .tagEdgeComment("孪生体实体关系")
+                    .propertyList(propertyList)//字段
+                    .type("edge")
+                    .color("")
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.createTagEdge(graphCreateTagEdge), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            log.error("createKnowledgeGraphEdge异常：{}", e.getMessage());
             return Response.failure(e.getMessage());
         }
         return Response.success(list);
