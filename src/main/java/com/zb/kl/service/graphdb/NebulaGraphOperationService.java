@@ -296,28 +296,30 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     public Response executeNGQL(NGQLQueryDto request) {
         log.info("executeNGQL,入参={}", request);
         List<Map<String, Object>> result = new ArrayList<>();
+        List<AttributeVo> attributeVoList;
         try {
             //空间名没传时使用配置文件中的
             GraphRelationQuery graphRelationQuery = GraphRelationQuery.builder()
                     .space(StrUtil.isEmpty(request.getSpaceName()) ? abilityCenterCode : request.getSpaceName())
                     .ngql(request.getNGQL())
                     .build();
-            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.executeNGQL(graphRelationQuery), AttributeVo.class);
+            attributeVoList = graphCommonService.executeJson(NebulaUtil.executeNGQL(graphRelationQuery), AttributeVo.class);
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
-            for (AttributeVo attributeVo : attributeVoList) {
+            /*for (AttributeVo attributeVo : attributeVoList) {
                 List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
                 for (AttributeVo.DataBean dataBean : dataBeanList) {
                     List<String> row = dataBean.getRow();
                     Map<String, Object> map = convertRowToMap(row);
                     result.add(map);
                 }
-            }
+            }*/
         } catch (Exception e) {
-            return Response.failure(e.getMessage());
+            log.error("executeNGQL,异常={}", e);
+            return Response.failure(-1, e.getMessage());
         }
-        return Response.success(result);
+        return Response.success(attributeVoList);
     }
 
     /**
