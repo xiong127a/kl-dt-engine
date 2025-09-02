@@ -372,6 +372,18 @@ public class NebulaUtil {
 
     /**
      * @return java.lang.String
+     * @Description 删除edge
+     * @Param [graphDeleteEdge]
+     **/
+    public static String dropEdge(GraphDropEdge graphDropEdge) {
+        String dropEdge = String.format("USE `%s`; DROP EDGE `%s`;"
+                , graphDropEdge.getSpace(), graphDropEdge.getEdgeName());
+        log.info("删除edge -gql语句:{}", dropEdge);
+        return dropEdge;
+    }
+
+    /**
+     * @return java.lang.String
      * @Description 删除边, 解除点的绑定关系
      * @Param [graphDeleteEdge]
      **/

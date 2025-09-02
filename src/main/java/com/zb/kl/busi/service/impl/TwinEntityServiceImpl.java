@@ -22,6 +22,7 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDropDto;
 import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
@@ -479,7 +480,28 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         // 删除具体实体
         digitalTwinEntityMapper.deleteById(id);
+        //若该组织实体的本体是【知识图谱】,则删除相应的Nebula中EDGE
+        deleteKnowledgeGraphEdge(abilityCode, id);
         return true;
+    }
+
+    /**
+     * 若该组织实体的本体是【知识图谱】,则删除相应的Nebula中EDGE
+     * @param abilityCode
+     * @param id
+     */
+    private void deleteKnowledgeGraphEdge(String abilityCode, String id) {
+        try {
+            DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.getById(id);
+            if (digitalTwinEntity != null && StringUtils.equals(digitalTwinEntity.getTwinCode(), "KnowledgeGraph")){
+                graphDBOperations.dropKnowledgeGraphEdge(KnowledgeGraphEdgeDropDto.builder()
+                        .abilityCode(abilityCode)
+                        .organizationEntityCode(digitalTwinEntity.getEntityCode())
+                        .build());
+            }
+        } catch (Exception e) {
+            log.error("deleteKnowledgeGraphEdge异常,e={}", e);
+        }
     }
 
     @Override

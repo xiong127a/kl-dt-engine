@@ -291,6 +291,31 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 删除知识图谱关系表EDGE
+     *
+     * @param request
+     * @return
+     */
+    @Override
+    public Response dropKnowledgeGraphEdge(KnowledgeGraphEdgeDropDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            GraphDropEdge graphDropEdge = GraphDropEdge.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .edgeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.dropEdge(graphDropEdge), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
      * 插入孪生体实体关系数据
      * @param request
      * @return
