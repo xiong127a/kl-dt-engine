@@ -1,5 +1,6 @@
 package com.zb.kl.config;
 
+import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
@@ -155,6 +156,40 @@ public class MinioImpl implements MinioAble {
     }
 
     /**
+     * 列出存储桶中的所有对象
+     * @param bucketName 存储桶名称
+     * @param prefix 前缀
+     * @return 存储桶中的所有对象
+     */
+    @SneakyThrows
+    public Iterable<Result<Item>> listObjects(String bucketName, String prefix, Boolean recursive) {
+        ListObjectsArgs.Builder builder = ListObjectsArgs.builder().bucket(bucketName);
+        if (StrUtil.isNotBlank(prefix)) {
+            builder.prefix(prefix);
+        }
+        if (recursive != null) {
+            builder.recursive(recursive);
+        }
+        return minioClient.listObjects(builder.build());
+    }
+
+    /**
+     * 列出存储桶中的所有对象名称
+     * @param bucketName 存储桶名称
+     * @return 存储桶中的所有对象名称
+     */
+    @SneakyThrows
+    public List<String> listObjectNames(String bucketName, String prefix, Boolean recursive) {
+        List<String> ret = Lists.newArrayList();
+        Iterable<Result<Item>> myObjects = listObjects(bucketName, prefix, recursive);
+        for (Result<Item> result : myObjects) {
+            Item item = result.get();
+            ret.add(item.objectName());
+        }
+        return ret;
+    }
+
+    /**
      * 文件上传
      * @param bucketName 桶名
      * @param multipartFile 文件流
@@ -250,6 +285,9 @@ public class MinioImpl implements MinioAble {
      * @return expiry
      */
     private static int expiryHandle(Integer expiry) {
+        if (expiry == null || expiry <= 0) {
+            return 7 * 24 * 60 * 60;
+        }
         expiry = expiry * 60;
         if (expiry > 604800) {
             return 604800;
