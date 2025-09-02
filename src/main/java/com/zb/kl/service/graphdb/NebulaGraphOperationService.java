@@ -258,8 +258,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //默认关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
             propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("entityCode", "string", "源实体code", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("relaEntityCode", "string", "关联实体code", "NULL", "NULL"));
+            //edge的vid就是实体code,不需要再放到属性中了
+            /*propertyList.add(new PropertyBean("entityCode", "string", "源实体code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("relaEntityCode", "string", "关联实体code", "NULL", "NULL"));*/
             propertyList.add(new PropertyBean("relationCode", "string", "关联code", "NULL", "NULL"));
             propertyList.add(new PropertyBean("relationName", "string", "关联名称", "NULL", "NULL"));
             propertyList.add(new PropertyBean("linkType", "string", "关联类型", "NULL", "NULL"));
@@ -329,6 +330,48 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 return Response.failure();
             }
         } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 插入孪生体实体关系数据
+     * @param request
+     * @return
+     */
+    @Override
+    public Response insertKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataInsertDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            List<String> edgeList = new ArrayList<>();
+            List<Object> edgeValueList = new ArrayList<>();
+
+            //关联属性
+            List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            edgeList.add("abilityCode");
+            edgeValueList.add(request.getAbilityCode());
+            for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
+                edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
+                edgeValueList.add(twinEntityRelaPropDto.getEntityRelaPropValue());
+            }
+
+            GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
+                    .srcVid(request.getEntityCode())//源实体code
+                    .dstVid(request.getRelaEntityCode())//关联实体code
+                    .edgeList(edgeList)
+                    .edgeValueList(edgeValueList)
+                    .build();
+            String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
+            list = graphCommonService.executeJson(NebulaUtil.insertEdge(graphInsertEdge, vidType), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            log.error("insertKnowledgeGraphEdgeData异常：{}", e);
             return Response.failure(e.getMessage());
         }
         return Response.success(list);
@@ -419,6 +462,33 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
                     .edgeName("twin_entity_rela_" + request.getTwinCode() + "_" + request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
+                    .srcVid(request.getEntityCode())
+                    .dstVid(request.getRelaEntityCode())
+                    .build();
+            String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
+            list = graphCommonService.executeJson(NebulaUtil.deleteEdge(graphInsertEdge, vidType), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 删除孪生体实体关系数据
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataDeleteDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
                     .build();
