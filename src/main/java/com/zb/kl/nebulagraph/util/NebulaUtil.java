@@ -372,6 +372,18 @@ public class NebulaUtil {
 
     /**
      * @return java.lang.String
+     * @Description 删除edge
+     * @Param [graphDeleteEdge]
+     **/
+    public static String dropEdge(GraphDropEdge graphDropEdge) {
+        String dropEdge = String.format("USE `%s`; DROP EDGE `%s`;"
+                , graphDropEdge.getSpace(), graphDropEdge.getEdgeName());
+        log.info("删除edge -gql语句:{}", dropEdge);
+        return dropEdge;
+    }
+
+    /**
+     * @return java.lang.String
      * @Description 删除边, 解除点的绑定关系
      * @Param [graphDeleteEdge]
      **/
@@ -934,4 +946,18 @@ public class NebulaUtil {
         log.info("根据一个点查询其关联的所有点信息-gql语句:{}", vertexTagsQuery);
         return vertexTagsQuery;
     }
+
+    /**
+     * 执行原生ngql
+     * @param request
+     * @return
+     */
+    public static String executeNGQL(GraphRelationQuery request) {
+        String space = request.getSpace();
+        String ngql = request.getNgql();
+        String vertexTagsQuery = String.format("USE `%s`; %s", space, ngql);
+        log.info("执行gql语句:{}", vertexTagsQuery);
+        return vertexTagsQuery;
+    }
+
 }

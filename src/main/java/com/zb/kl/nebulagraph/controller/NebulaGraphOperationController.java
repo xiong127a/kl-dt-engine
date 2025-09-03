@@ -3,6 +3,7 @@ package com.zb.kl.nebulagraph.controller;
 
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
+import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

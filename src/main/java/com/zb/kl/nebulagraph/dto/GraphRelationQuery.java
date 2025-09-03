@@ -16,13 +16,16 @@ import lombok.NoArgsConstructor;
 @Schema(title = "根据一个点查询其关联的点信息", description = "根据一个点查询其关联的点信息")
 public class GraphRelationQuery {
 
-    @Schema(description = "空间名称", example = "movies", required = true)
+    @Schema(description = "空间名称", example = "movies")
     private String space;
 
-    @Schema(description = "点", required = true)
+    @Schema(description = "点")
     private String vid;
 
-    @Schema(description = "边类型", required = true)
+    @Schema(description = "边类型")
     private String edge;
+
+    @Schema(description = "ngql原生语句")
+    private String ngql;
 
 }
