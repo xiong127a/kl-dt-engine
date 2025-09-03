@@ -478,10 +478,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             // 删除关联关系
             relationMapper.deleteById(entity.getId());
         }
-        // 删除具体实体
-        digitalTwinEntityMapper.deleteById(id);
         //若该组织实体的本体是【知识图谱】,则删除相应的Nebula中EDGE
         deleteKnowledgeGraphEdge(abilityCode, id);
+
+        // 删除具体实体
+        digitalTwinEntityMapper.deleteById(id);
         return true;
     }
 
@@ -492,6 +493,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
      */
     private void deleteKnowledgeGraphEdge(String abilityCode, String id) {
         try {
+            log.info("删除【知识图谱】下的组织实体,同时删除Nebula中EDGE,abilityCode={},id={}", abilityCode, id);
             DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.getById(id);
             if (digitalTwinEntity != null && StringUtils.equals(digitalTwinEntity.getTwinCode(), "KnowledgeGraph")){
                 graphDBOperations.dropKnowledgeGraphEdge(KnowledgeGraphEdgeDropDto.builder()

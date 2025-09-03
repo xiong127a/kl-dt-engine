@@ -418,5 +418,18 @@
         </if>
     </select>
 
+    <!-- 根据实体code查询父级组织实体 -->
+    <select id="getParentOrganizationEntity" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT b.*
+        FROM DIGITAL_TWIN_ENTITY a
+        LEFT JOIN DIGITAL_TWIN_ENTITY b
+        ON a.ORGANIZATION_ID = b.id
+        WHERE a.ENTITY_CODE = #{entityCode}
+        <if test="null != abilityCode and '' != abilityCode">
+            AND a.ABILITY_CODE = #{abilityCode}
+        </if>
+        LIMIT 1
+    </select>
+
 
 </mapper>
