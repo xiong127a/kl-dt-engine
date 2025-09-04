@@ -342,6 +342,30 @@
         SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{entityCode}
     </select>
 
+    <!-- 根据创建时间、实体名称精确查询所有实体 -->
+    <select id="getAllEntityByTimeAndEntityName" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY
+        WHERE ENTITY_NAME = TRIM(#{entityName})
+        <if test="startTime != null">
+            AND CREATE_TIME <![CDATA[>=]]> #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND CREATE_TIME <![CDATA[<=]]> #{endTime}
+        </if>
+    </select>
+
+    <!-- 根据创建时间、实体名称模糊查询所有实体 -->
+    <select id="getEntityListByTimeAndEntityNameFuzzy" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY
+        WHERE ENTITY_NAME LIKE concat('%',TRIM(#{entityName}),'%')
+        <if test="startTime != null">
+            AND CREATE_TIME <![CDATA[>=]]> #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND CREATE_TIME <![CDATA[<=]]> #{endTime}
+        </if>
+    </select>
+
     <select id="getEntityByTwinCodes" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         select * from DIGITAL_TWIN_ENTITY
         where ENTITY_TYPE = #{entityType} and TWIN_CODE in
