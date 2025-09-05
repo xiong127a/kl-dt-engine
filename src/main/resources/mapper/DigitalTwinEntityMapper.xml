@@ -472,10 +472,10 @@
             </foreach>
             )
         </if>
-        <if test="startTime != null">
+        <if test="null != startTime and '' != startTime">
             AND CREATE_TIME <![CDATA[>=]]> #{startTime}
         </if>
-        <if test="endTime != null">
+        <if test="null != endTime and '' != endTime">
             AND CREATE_TIME <![CDATA[<=]]> #{endTime}
         </if>
     </select>
