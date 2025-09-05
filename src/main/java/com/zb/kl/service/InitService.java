@@ -87,7 +87,7 @@ public class InitService {
     public void initSettings() {
         //this.delGatewayTwinRela();
 
-        //this.recoverDigitalTwinEntityIds();
+        this.recoverDigitalTwinEntityIds();
         DataSourceConf conf = new DataSourceConf();
         conf.setDriverClassName(driverClassName);
         conf.setUrl(url);
@@ -141,9 +141,12 @@ public class InitService {
      * 恢复孪生体实体id
      */
     void recoverDigitalTwinEntityIds() {
+        log.info("重新加载实体code到ignite缓存,key={}", Constant.DIGITAL_TWIN_ENTITY_CODE);
         List<DigitalTwinEntity> digitalTwinEntities = entityMapper.listDigitalSystemEntities();
 
         if (CollUtil.isNotEmpty(digitalTwinEntities)) {
+            //将实体code缓存删除重新加载
+            igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_CODE);
             for (DigitalTwinEntity digitalTwinEntity : digitalTwinEntities) {
                 igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, digitalTwinEntity.getEntityCode());
             }

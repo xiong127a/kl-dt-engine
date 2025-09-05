@@ -357,18 +357,22 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     }
 
     public void deleteEntityCache(DigitalTwinEntity twinEntity) {
-        //remove already created entityCode of cache
-        igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, twinEntity.getEntityCode());
+        try {
+            //remove already created entityCode of cache
+            igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, twinEntity.getEntityCode());
 
-        //remove dbEntityCode mapping entityCode relation
-        igniteCacheAble.delKey(Constant.ENTITY_MAPPING_PRE + twinEntity.getEntityCode());
+            //remove dbEntityCode mapping entityCode relation
+            igniteCacheAble.delKey(Constant.ENTITY_MAPPING_PRE + twinEntity.getEntityCode());
 
-        //remove entityDataId of cache
-        igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
-                ":" + twinEntity.getTwinCode() + ":" + twinEntity.getEntityCode());
+            //remove entityDataId of cache
+            igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + twinEntity.getAbilityCode() +
+                    ":" + twinEntity.getTwinCode() + ":" + twinEntity.getEntityCode());
 
-        // 删除缓存中的实体基本信息
-        igniteCacheAble.delKey(Constant.ENTITY_BASE_INFO_PRE + twinEntity.getEntityCode());
+            // 删除缓存中的实体基本信息
+            igniteCacheAble.delKey(Constant.ENTITY_BASE_INFO_PRE + twinEntity.getEntityCode());
+        } catch (Exception e) {
+            log.error("deleteEntityCache异常,e={}", e);
+        }
     }
 
 

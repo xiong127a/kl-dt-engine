@@ -346,10 +346,10 @@
     <select id="getAllEntityByTimeAndEntityName" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY
         WHERE ENTITY_NAME = TRIM(#{entityName})
-        <if test="startTime != null">
+        <if test="null != startTime and '' != startTime">
             AND CREATE_TIME <![CDATA[>=]]> #{startTime}
         </if>
-        <if test="endTime != null">
+        <if test="null != endTime and '' != endTime">
             AND CREATE_TIME <![CDATA[<=]]> #{endTime}
         </if>
     </select>
@@ -358,10 +358,10 @@
     <select id="getEntityListByTimeAndEntityNameFuzzy" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY
         WHERE ENTITY_NAME LIKE concat('%',TRIM(#{entityName}),'%')
-        <if test="startTime != null">
+        <if test="null != startTime and '' != startTime">
             AND CREATE_TIME <![CDATA[>=]]> #{startTime}
         </if>
-        <if test="endTime != null">
+        <if test="null != endTime and '' != endTime">
             AND CREATE_TIME <![CDATA[<=]]> #{endTime}
         </if>
     </select>
@@ -453,6 +453,31 @@
             AND a.ABILITY_CODE = #{abilityCode}
         </if>
         LIMIT 1
+    </select>
+
+    <!--  -->
+    <select id="getEntityListByTwinCodeEntityNameTime" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY
+        WHERE 1=1
+        <if test="twinCodeList != null and twinCodeList.size() > 0">
+            AND TWIN_CODE IN
+            <foreach collection="twinCodeList" separator="," item="twinCode" open="(" close=")">
+                #{twinCode}
+            </foreach>
+        </if>
+        <if test="keyWordList != null and keyWordList.size() > 0">
+            AND (
+            <foreach collection="keyWordList" separator=" OR " item="keyWord">
+                ENTITY_NAME LIKE CONCAT('%', #{keyWord}, '%')
+            </foreach>
+            )
+        </if>
+        <if test="null != startTime and '' != startTime">
+            AND CREATE_TIME <![CDATA[>=]]> #{startTime}
+        </if>
+        <if test="null != endTime and '' != endTime">
+            AND CREATE_TIME <![CDATA[<=]]> #{endTime}
+        </if>
     </select>
 
 
