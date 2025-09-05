@@ -87,7 +87,7 @@ public class InitService {
     public void initSettings() {
         //this.delGatewayTwinRela();
 
-        this.recoverDigitalTwinEntityIds();
+        //this.recoverDigitalTwinEntityIds();
         DataSourceConf conf = new DataSourceConf();
         conf.setDriverClassName(driverClassName);
         conf.setUrl(url);
