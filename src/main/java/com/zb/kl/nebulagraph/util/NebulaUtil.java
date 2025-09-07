@@ -186,6 +186,42 @@ public class NebulaUtil {
      * @return java.lang.String
      * @Description 增加某个属性的 子属性
      * @Param [graphAddAttribute]
+     *
+     * ALTER TAG t1 ADD (
+     *   p5 double NOT NULL DEFAULT 0.4 COMMENT 'p5',
+     *   p6 int32 DEFAULT 0 COMMENT 'p6',
+     *   p7 fixed_string(20) COMMENT 'p7'
+     * )
+     **/
+    public static String addAttributeProperties(GraphAddAttributes graphAddAttributes) {
+        List<PropertyBean> propertyList = graphAddAttributes.getPropertyList();
+        StringBuilder propertiesBuilder = new StringBuilder();
+        if (CollectionUtil.isNotEmpty(propertyList)) {
+            for (int i = 0; i < propertyList.size(); i++) {
+                PropertyBean propertyBean = propertyList.get(i);
+                //propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
+                propertiesBuilder.append(" ")
+                        .append(propertyBean.getPropertyName()).append(" ")
+                        .append(propertyBean.getPropertyType()).append(" ")
+                        .append(propertyBean.getIsNull()).append(" ")
+                        .append(propertyBean.getDefaultValue())
+                        .append(" COMMENT '").append(propertyBean.getPropertyComment()).append("'");
+                if (i < propertyList.size() - 1) {
+                    propertiesBuilder.append(",\n  ");
+                }
+            }
+        }
+
+        String addAttributeProperties = String.format("USE `%s`;ALTER %s `%s` ADD (\n  %s\n);"
+                , graphAddAttributes.getSpace(), graphAddAttributes.getAttribute(), graphAddAttributes.getAttributeName(),
+                propertiesBuilder.toString());
+        log.info("给TAG增加字段-gql语句:{}", addAttributeProperties);
+        return addAttributeProperties;
+    }
+
+    /**
+     * @Description 批量增加某个属性的 子属性
+     * @Param [graphAddAttribute]
      **/
     public static String addAttributeProperty(GraphAddAttribute graphAddAttribute) {
         String addAttributeProperty = String.format("USE `%s`;ALTER %s `%s` ADD (`%s` %s %s %s %s);"
@@ -628,7 +664,7 @@ public class NebulaUtil {
 
         String updateVertex = String.format("USE `%s`; UPDATE VERTEX ON `%s` %s  SET %s;"
                 , graphUpdateVertex.getSpace(), graphUpdateVertex.getTagName(), pointKey, stringBuffer);
-        log.info("修改点 -gql语句:{}", updateVertex);
+        log.info("修改点VERTEX-gql语句:{}", updateVertex);
         return updateVertex;
     }
 

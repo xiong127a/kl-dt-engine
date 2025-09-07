@@ -60,7 +60,7 @@ public class NebulaGraphOperationController {
 
     @PostMapping("/insertTwinEntityData")
     @Operation(summary = "孪生体实体数据保存入参")
-    public Response insertTwinEntityData(@RequestBody TwinEntityDataInsertDto request) {
+    public Response insertTwinEntityData(@RequestBody TwinEntityDataInsertUpdateDto request) {
         request.setAbilityCode(abilityCenterCode);
         return nebulaGraphOperationService.insertTwinEntityData(request);
     }

@@ -73,6 +73,8 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
             });
 
             TwinningDefinition twinningDefinition = objectMapper.convertValue(digitalTwinDefine.get("twin"), TwinningDefinition.class);
+            //创建或更新图Tag表
+            createOrUpdateNebulaTag(digitalTwinDefine, twinningDefinition);
 
             if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
@@ -102,12 +104,30 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().createEntity(digitalTwin);
         DigitalTwinManager.getInstance().startDigitalTwin(digitalTwin);
 
-        if (ymlPropConfig.getNebulaEnabled()) {
-            createTwinTagDefinition(digitalTwin);
-            createTwinRelationEdgeDefinition(digitalTwin);
-        }
-
         log.info("Build digital twin [{}] completed.", digitalTwin.getCode());
+    }
+
+    /**
+     * 创建或更新图Tag表
+     * @param digitalTwinDefine
+     * @param twinningDefinition
+     * @throws Exception
+     */
+    private void createOrUpdateNebulaTag(Map<String, Object> digitalTwinDefine, TwinningDefinition twinningDefinition) throws Exception {
+        try {
+            if (ymlPropConfig.getNebulaEnabled()) {
+                List<BaseModelDefinition> allAspectDefinitions = getAspectDefinitions(digitalTwinDefine);
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
+                digitalTwin.setAspectDefinitionMap(allAspectDefinitions);
+
+                createTwinTagDefinition(digitalTwin);
+                createTwinRelationEdgeDefinition(digitalTwin);
+
+                log.info("创建或更新图Tag表完毕,表：twin_entity_{}", digitalTwin.getCode());
+            }
+        } catch (Exception e) {
+            log.error("创建或更新图Tag表异常,e={}", e);
+        }
     }
 
     @Override
@@ -320,7 +340,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("alias")
                 .propertyName("别名").build());
-        graphOperationService.createTwinEntity(TwinEntityCreateDto.builder()
+
+        //创建或更新TAG表
+        graphOperationService.createOrUpdateTagDefinition(TwinEntityCreateDto.builder()
                 .propertyList(propertyList)
                 .twinCode(digitalTwin.getCode()).build());
     }

@@ -47,7 +47,8 @@ public class GraphCommonService {
             return JSONUtil.toList(results, voClass);
         } catch (Exception e) {
             log.error("executeJson gql[{}] error, msg [{}]", gql, e.getMessage());
-            throw new GraphExecuteException("execute gql error, gql: " + gql, e);
+            return null;
+            //throw new GraphExecuteException("execute gql error, gql: " + gql, e);
         }finally {
             if (session != null){
                 session.release();
