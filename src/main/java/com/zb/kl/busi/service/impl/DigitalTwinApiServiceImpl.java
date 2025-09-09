@@ -228,7 +228,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeDatasourceService(Map<String, Object> params, String datasourceInstanceId, String serviceCode) {
         DigitalSystemManager systemManager = DigitalSystemManager.getInstance();
 
-        DigitalSystem<?, ?> digitalSystem = systemManager.getEntity(datasourceInstanceId);
+        DigitalSystem<?> digitalSystem = systemManager.getEntity(datasourceInstanceId);
         if (null == digitalSystem) {
             log.error("未获取到[{}]数据源实例，请先初始化。", datasourceInstanceId);
             return Response.failure(String.format("未获取到[%s]数据源实例，请先初始化。", datasourceInstanceId));
