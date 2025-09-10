@@ -212,8 +212,6 @@ ignite:
     planExecuteTimeOut: 5
     knnDist: 0.5
 
-  a2aProtocolProxyEntities: a,b,c
-
 persistence:
   openTSDB:
     url:
