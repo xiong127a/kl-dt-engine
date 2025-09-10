@@ -9,7 +9,7 @@ import com.zb.kl.nebulagraph.config.NebulaSession;
 import com.zb.kl.nebulagraph.dto.GraphShowInfo;
 import com.zb.kl.nebulagraph.exception.GraphExecuteException;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
-import com.zb.kl.nebulagraph.vo.AttributeVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -47,7 +47,8 @@ public class GraphCommonService {
             return JSONUtil.toList(results, voClass);
         } catch (Exception e) {
             log.error("executeJson gql[{}] error, msg [{}]", gql, e.getMessage());
-            throw new GraphExecuteException("execute gql error, gql: " + gql, e);
+            return null;
+            //throw new GraphExecuteException("execute gql error, gql: " + gql, e);
         }finally {
             if (session != null){
                 session.release();

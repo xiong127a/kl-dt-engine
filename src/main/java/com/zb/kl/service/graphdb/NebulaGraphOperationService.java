@@ -1,5 +1,6 @@
 package com.zb.kl.service.graphdb;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
@@ -10,8 +11,8 @@ import com.zb.kl.nebulagraph.dto.*;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
 import com.zb.kl.nebulagraph.service.SpaceService;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
-import com.zb.kl.nebulagraph.vo.AttributeVo;
-import com.zb.kl.nebulagraph.vo.CommonVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.CommonVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -96,6 +97,52 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 创建或更新TAG表
+     * @param request
+     */
+    public void createOrUpdateTagDefinition(TwinEntityCreateDto request) {
+        //查询TAG表是否已经存在
+        GraphShowInfo graphShowInfo = GraphShowInfo.builder()
+                .space(request.getAbilityCode() == null ? abilityCenterCode : request.getAbilityCode())//能力中心code
+                .attribute("tag")
+                .attributeName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 【孪生体code】
+                .build();
+        //attributeVoList=[{"latencyInUs":1465,"spaceName":"kl_ability_center","data":[{"meta":[null,null,null,null,null],"ro w":["entityCode","string","NO","NULL","孪生体实体code"]},{"meta":[null,null,null,null,null],"row":["entityName","string","YES","NULL","孪生体实体名称"]},{"meta":[null,null,null,null,null],"row":["abilityCode","string","YES","NULL","能力中心code"]},{"meta":[null,null,null,null,null],"row":["PROP_taikongliliangshuxingxinxi·A ttr_fenbianlv","string","YES","NULL","分辨率"]},{"meta":[null,null,null,null,null],"row":["PROP_taikongliliangshuxingxinxi·Attr_fugaifanwei","string","YES","NULL","覆盖范围"]},{"meta":[null,null,null,null,null],"row":["PROP_taikongliliangshuxingxinxi·Attr_weixingshuliang","string","YES","NULL","卫星数量"]},{"meta":[null,null,null,null,null],"row":["PROP_taikongliliangshuxingxinxi·Attr_guidaoleixing","string","YES","NULL","轨道类型"]},{"meta":[null,null,null,null,null],"row":["code","string","YES","NULL","编码"]},{"meta":[null,null,null,null,null],"row":["name","string","YES","NULL","名称"]},{"meta":[null,null,null,null,null],"row":["descrip tion","string","YES","NULL","描述"]},{"meta":[null,null,null,null,null],"row":["parentName","string","YES","NULL","父孪生体code"]},{"meta":[null,null,null,null,null],"row":["lineage","string","YES","NULL","血缘链"]},{"meta":[null,null,null,null,null],"row":["organizationTree","string","YES","NULL","组织树"]},{"meta":[null,null,null,null,null],"row":["alias","string","YES","NULL","别名"]}],"columns":["Field","Type","Null","Default","Comment"],"errors":{"code":0}}]
+        List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), AttributeVo.class);
+        log.info("attributeVoList={}", JSON.toJSON(attributeVoList));
+        //TAG已经存在,更新
+        if (attributeVoList != null){
+            AttributeVo attributeVo = attributeVoList.get(0);
+            List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+            //TAG已有的列
+            List<String> columns = new ArrayList<>();
+            for (AttributeVo.DataBean dataBean : dataBeanList) {
+                String columnName = dataBean.getRow().get(0);
+                columns.add(columnName);
+            }
+            log.info("columns={}", columns);
+
+            //要创建的列
+            List<TwinEntityPropertyDto> propertys = request.getPropertyList();
+            log.info("propertys移除前={}", request.getPropertyList());
+            // 移除已存在的属性
+            propertys.removeIf(property -> columns.contains(property.getPropertyCode()));
+            if (CollUtil.isEmpty(propertys)){
+                log.info("Nebula TAG:twin_entity_{}中没有要新增的字段,不处理", request.getTwinCode());
+                return;
+            }
+            log.info("propertys移除后={}", request.getPropertyList());
+            //将TAG缺少的字段补充上
+            updateTwinEntityTag(request);
+
+        }else{
+            //TAG不存在,创建
+            createTwinEntity(request);
+        }
+
+    }
+
+    /**
      * 创建孪生体实体表
      * @param request
      * @return
@@ -135,12 +182,48 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 更新孪生体实体表
+     * @param request
+     * @return
+     */
+    @Override
+    public Response updateTwinEntityTag(TwinEntityCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            // 孪生体实体表字段
+            List<PropertyBean> propertyList = new ArrayList<>();
+            List<TwinEntityPropertyDto> propertys = request.getPropertyList();
+            //实体属性，动态生成
+            for (TwinEntityPropertyDto property : propertys) {
+                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), "NULL", "NULL"));
+            }
+
+            //propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
+
+            GraphAddAttributes graphAddAttributes = GraphAddAttributes.builder()
+                    .space(request.getAbilityCode() == null ? abilityCenterCode : request.getAbilityCode())//能力中心code
+                    .attribute("tag")
+                    .attributeName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 【孪生体code】
+                    .propertyList(propertyList)//字段
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.addAttributeProperties(graphAddAttributes), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
      * 孪生体实体数据保存入参
      * @param request
      * @return
      */
     @Override
-    public Response insertTwinEntityData(TwinEntityDataInsertDto request) {
+    public Response insertTwinEntityData(TwinEntityDataInsertUpdateDto request) {
         request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
@@ -171,6 +254,52 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .tagValueList(tagValueList)//要插入的字段的值,顺序要和字段一致
                     .build();
             list = graphCommonService.executeJson(NebulaUtil.createPoint(graphCreateVertex, vidType), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 更新TAG中VERTEX
+     * @param request
+     * @return
+     */
+    @Override
+    public Response updateTwinEntityData(TwinEntityDataInsertUpdateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            String vidType = graphCommonService.getVidType(request.getAbilityCode());
+            List<TwinEntityPropertyDto> propertyList = request.getPropertyList();
+
+            //字段名
+            List<String> tagList = new ArrayList<>();
+            //字段值
+            List<Object> tagValueList = new ArrayList<>();
+            tagList.add("abilityCode");
+            tagValueList.add(request.getAbilityCode());
+            tagList.add("entityCode");
+            tagValueList.add(request.getEntityCode());
+            tagList.add("entityName");
+            tagValueList.add(request.getEntityName());
+
+            for (TwinEntityPropertyDto property : propertyList) {
+                tagList.add(property.getPropertyCode());
+                tagValueList.add(property.getPropertyValue());
+            }
+
+            GraphUpdateVertex graphUpdateVertex = GraphUpdateVertex.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .tagName("twin_entity_" + request.getTwinCode())//表名：twimin_entity_ + 孪生体id
+                    .pointKey(request.getEntityCode())//主键,entityCode
+                    .tagList(tagList)//要更新的字段
+                    .tagValueList(tagValueList)//要更新的字段的值,顺序要和字段一致
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.updateVertex(graphUpdateVertex, vidType), CommonVo.class);
             if (list.isEmpty()) {
                 return Response.failure();
             }
@@ -408,7 +537,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @return
      */
     @Override
-    public Response executeNGQL(NGQLQueryDto request) {
+    public Response<List<AttributeVo>> executeNGQL(NGQLQueryDto request) {
         log.info("executeNGQL,入参={}", request);
         List<Map<String, Object>> result = new ArrayList<>();
         List<AttributeVo> attributeVoList;
@@ -611,4 +740,5 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         }
         return result;
     }
+
 }
