@@ -6,9 +6,9 @@ import com.zb.kl.nebulagraph.dto.GraphCreateSpace;
 import com.zb.kl.nebulagraph.dto.GraphShowAttribute;
 import com.zb.kl.nebulagraph.dto.GraphShowInfo;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
-import com.zb.kl.nebulagraph.vo.AttributeVo;
-import com.zb.kl.nebulagraph.vo.CommonVo;
-import com.zb.kl.nebulagraph.vo.DetailSpace;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.CommonVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.DetailSpace;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

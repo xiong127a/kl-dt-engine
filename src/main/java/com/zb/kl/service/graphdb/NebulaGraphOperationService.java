@@ -11,8 +11,8 @@ import com.zb.kl.nebulagraph.dto.*;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
 import com.zb.kl.nebulagraph.service.SpaceService;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
-import com.zb.kl.nebulagraph.vo.AttributeVo;
-import com.zb.kl.nebulagraph.vo.CommonVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.CommonVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -537,7 +537,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @return
      */
     @Override
-    public Response executeNGQL(NGQLQueryDto request) {
+    public Response<List<AttributeVo>> executeNGQL(NGQLQueryDto request) {
         log.info("executeNGQL,入参={}", request);
         List<Map<String, Object>> result = new ArrayList<>();
         List<AttributeVo> attributeVoList;
