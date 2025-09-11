@@ -368,7 +368,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     }
                     //多个本体间是且的关系
                     if (!firstTwin) {
-                        entityCondition.append(" OR ");
+                        entityCondition.append(" AND ");
                     }
                     firstTwin = false;
 
