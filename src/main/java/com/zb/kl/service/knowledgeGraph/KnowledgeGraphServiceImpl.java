@@ -5,11 +5,8 @@ import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
-import com.zb.kl.common.ResponseCode;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.CreateSubGraphParamsDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.EntityPropertyDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.RelationPropertyCodeAndValueDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.TwinCodeAndPropertiesDto;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.*;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -19,6 +16,7 @@ import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
@@ -41,7 +39,86 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     @Resource
     private GraphDBOperations graphDBOperations;
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    @Resource
+    private DigitalTwinEntityMapper digitalTwinEntityMapper;
 
+
+    /**
+     * @param startTime
+     * @param endTime
+     * @param queryType
+     * @param queryContent
+     * @return
+     */
+    @Override
+    public APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent) {
+        try {
+            String ngql = "";
+            //边关系属性查询条件,要区分精确还是模糊,默认为精确
+            String relationQuery = " == \"" + queryContent + "\" ";;
+            //符合条件的实体
+            List<DigitalTwinEntity> entityList = null;
+            //有搜索条件时
+            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || StrUtil.isNotEmpty(queryContent)) {
+                if ("1".equalsIgnoreCase(queryType)) {
+                    //通过实体名精确查
+                    entityList = digitalTwinEntityMapper.getAllEntityByTimeAndEntityName(startTime, endTime, queryContent);
+                } else if ("2".equalsIgnoreCase(queryType)) {
+                    //通过实体名模糊查
+                    entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
+                    relationQuery = " =~ \".*" + queryContent + ".*\" ";
+                }
+            }
+
+            // 如果有实体code，则构建NGQL查询语句
+            if (CollUtil.isNotEmpty(entityList)) {
+                // 收集所有实体代码
+                List<String> entityCodes = new ArrayList<>();
+                for (DigitalTwinEntity digitalTwinEntity : entityList) {
+                    entityCodes.add(digitalTwinEntity.getEntityCode());
+                }
+                StringBuilder entityCodesBuilder = new StringBuilder();
+                entityCodesBuilder.append("[");
+                for (int i = 0; i < entityCodes.size(); i++) {
+                    entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
+                    if (i < entityCodes.size() - 1) {
+                        entityCodesBuilder.append(", ");
+                    }
+                }
+                entityCodesBuilder.append("]");
+
+                String entityCodesStr = entityCodesBuilder.toString();
+
+                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                        " WHERE id(a) IN " + entityCodesStr +
+                        " OR id(b) IN " + entityCodesStr;
+                if (StrUtil.isNotEmpty(queryContent)){
+                    ngql += " OR e.relationName " + relationQuery;
+                }
+            }else{
+                //只有queryContent时
+                if (StrUtil.isNotEmpty(queryContent)){
+                    ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                            " WHERE e.relationName " + relationQuery;
+                }
+            }
+
+            if (StrUtil.isEmpty(ngql)){
+                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)";
+            }
+
+            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 5000";
+
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            Response response = graphDBOperations.executeNGQL(request);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("queryKnowledgeGraph异常,e={}", e);
+            return APIResponse.failure(-1, "查询异常:" + e);
+        }
+    }
 
     /**
      * 创建子图
@@ -79,6 +156,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             String queryParamsString = queryParams.toString();
             CreateSubGraphParamsDto createSubGraphParamsDto = JSON.parseObject(queryParamsString, CreateSubGraphParamsDto.class);
 
+            if (CollUtil.isEmpty(createSubGraphParamsDto.getTwinCodeAndProperties()) && CollUtil.isEmpty(createSubGraphParamsDto.getRelations())){
+                return APIResponse.failure(-1, "请至少提供本体和属性条件或者关系条件");
+            }
+
             if (CollUtil.isNotEmpty(createSubGraphParamsDto.getTwinCodeAndProperties())){
                 entityCondition.append(" AND (");
                 boolean firstTwin = true;
@@ -93,7 +174,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     }
 
                     if (!firstTwin) {
-                        entityCondition.append(" OR ");
+                        entityCondition.append(" AND ");
                     }
                     firstTwin = false;
 
@@ -217,6 +298,129 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
         }
         return null;
+    }
+
+    /**
+     * 查询子图
+     * @param graphCode
+     * @param queryContent
+     * @param twinCodeAndProperties
+     * @return
+     */
+    @Override
+    public APIResponse<Object> querySubKnowledgeGraph(String graphCode, String queryContent, List<JSONObject> twinCodeAndProperties) {
+        try {
+            if (StrUtil.isEmpty(graphCode)){
+                return APIResponse.failure(-1, "子图编码graphCode不能为空");
+            }
+            if (twinCodeAndProperties == null){
+                return APIResponse.failure(-1, "查询条件twinCodeAndProperties不能为空");
+            }
+
+            //EDGE表名
+            String edgeName = "knowledge_" + graphCode;
+            String ngql = "MATCH (a)-[e:"+edgeName+"]->(b) WHERE 1==1 ";
+
+            //关键词查实体名
+            if (StrUtil.isNotEmpty(queryContent)){
+                //通过实体名模糊查
+                List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(null, null, queryContent);
+                // 如果有实体code，则构建NGQL查询语句
+                if (CollUtil.isNotEmpty(entityList)) {
+                    // 收集所有实体代码
+                    List<String> entityCodes = new ArrayList<>();
+                    for (DigitalTwinEntity digitalTwinEntity : entityList) {
+                        entityCodes.add(digitalTwinEntity.getEntityCode());
+                    }
+                    StringBuilder entityCodesBuilder = new StringBuilder();
+                    entityCodesBuilder.append("[");
+                    for (int i = 0; i < entityCodes.size(); i++) {
+                        entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
+                        if (i < entityCodes.size() - 1) {
+                            entityCodesBuilder.append(", ");
+                        }
+                    }
+                    entityCodesBuilder.append("]");
+
+                    String entityCodesStr = entityCodesBuilder.toString();
+
+                    ngql += " AND (id(a) IN " + entityCodesStr +
+                            " OR id(b) IN " + entityCodesStr + " OR e.relationName =~ \".*" + queryContent + ".*\" " + ")";
+                }else{
+                    ngql += " AND e.relationName =~ \".*" + queryContent + ".*\" ";
+                }
+            }
+
+            StringBuilder entityCondition = new StringBuilder();
+            if (CollUtil.isNotEmpty(twinCodeAndProperties)){
+                entityCondition.append(" AND (");
+                boolean firstTwin = true;
+                for (JSONObject twinCodeAndPropertyObj : twinCodeAndProperties) {
+                    TwinCodeAndPropertiesDto twinCodeAndProperty = JSON.parseObject(twinCodeAndPropertyObj.toString(), TwinCodeAndPropertiesDto.class);
+
+                    String twinCode = twinCodeAndProperty.getTwinCode();
+                    if (StrUtil.isEmpty(twinCode)){
+                        continue;
+                    }
+                    List<EntityPropertyDto> properties = twinCodeAndProperty.getProperties();
+                    if (CollUtil.isEmpty(properties)) {
+                        continue;
+                    }
+                    //多个本体间是且的关系
+                    if (!firstTwin) {
+                        entityCondition.append(" OR ");
+                    }
+                    firstTwin = false;
+
+                    entityCondition.append("(");
+                    for (int i = 0; i < properties.size(); i++) {
+                        EntityPropertyDto property = properties.get(i);
+                        String propertyCode = property.getPropertyCode();
+                        String condition = property.getCondition();
+                        //属性值
+                        List<String> propertyValues = property.getPropertyValues();
+                        //多个属性值之间是或的关系
+                        if (i > 0) {
+                            entityCondition.append(" OR ");
+                        }
+                        entityCondition.append("a.twin_entity_").append(twinCode).append(".").append(propertyCode);
+                        if ("IN".equalsIgnoreCase(condition)) {
+                            entityCondition.append(" IN [");
+                            for (int j = 0; j < propertyValues.size(); j++) {
+                                if (j > 0) {
+                                    entityCondition.append(", ");
+                                }
+                                entityCondition.append("'").append(propertyValues.get(j)).append("'");
+                            }
+                            entityCondition.append("]");
+                        } else {
+                            // 其他条件处理
+                            entityCondition.append(" ").append(condition).append(" '").append(propertyValues.get(0)).append("'");
+                        }
+                    }
+                    entityCondition.append(")");
+                }
+                entityCondition.append(")");
+            }
+
+            // 添加实体属性条件
+            if (entityCondition.length() > 0) {
+                ngql += entityCondition.toString();
+            }
+
+            //生成插入子图的nGQL,子图名为:knowledge_【twinCode】
+            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 5000";
+            log.info("生成查询子图的nGQL={}", ngql);
+
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            Response response = graphDBOperations.executeNGQL(request);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("querySubKnowledgeGraph异常,e={}", e);
+            return APIResponse.failure(-1, "查询子图异常,e={}", e);
+        }
     }
 
     /**
