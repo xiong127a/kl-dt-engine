@@ -127,7 +127,6 @@ agent:
   toolAgentsCode: AIAgent,ToolAgent,MagicAgent,PlanExecuteAgent
   # 工具智能类路径,用于执行孪生体服务时不用传实体code判断
   toolAgentsClassPath: com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent
-
 # 本体类包路径
 ontology:
   # 启动时云端跟边缘端需要创建的本体code

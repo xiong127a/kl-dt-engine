@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -38,4 +39,6 @@ public interface DigitalTwinApiService {
     Object invokeDatasourceService(Map<String, Object> params, String datasourceInstanceId, String serviceCode);
 
     Object invokeModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode, String serviceCode) throws Exception;
+
+    Object invokeDigitalTwinStreamService(MultipartFile file, String twinCode, Map<String, Object> params);
 }
