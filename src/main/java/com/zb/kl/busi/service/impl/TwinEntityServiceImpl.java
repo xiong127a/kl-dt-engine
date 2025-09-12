@@ -856,6 +856,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return digitalTwinEntityMapper.countByNameUserId(entityName, userId, twinCode) > 0;
     }
 
+    @Override
+    public List<DigitalTwinEntity> orgNameCheck(String abilityCode, String entityName, Integer entityType) {
+        return digitalTwinEntityMapper.orgNameCheck(abilityCode, entityName, entityType);
+    }
+
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity) {
         Date date = new Date();
         DigitalTwinEntityRelation relation = new DigitalTwinEntityRelation();

@@ -62,6 +62,14 @@ public class IgniteTestController {
         return null;
     }
 
+    @GetMapping(value = "/addObjValue/{key}")
+    public Response<Object> addObjValue(@PathVariable("key") String key, @RequestBody Object object){
+        LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) object;
+        System.out.println( map);
+        igniteCacheAble.addObjValue(key, map);
+        return Response.success();
+    }
+
     @GetMapping(value = "/setAngGetCacheTest")
     public Response setAngGetCacheTest() {
         igniteCacheAble.addValue("name", "yjh");

@@ -8,6 +8,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.model.*;
+import org.apache.ibatis.annotations.Param;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -95,4 +96,6 @@ public interface TwinEntityService {
     void deleteDataTable(String twinCode, String propCodes);
 
     Boolean doubleNameCheck(String entityName, String userId, String twinCode);
+
+    List<DigitalTwinEntity> orgNameCheck(String abilityCode, String entityName, Integer entityType);
 }
