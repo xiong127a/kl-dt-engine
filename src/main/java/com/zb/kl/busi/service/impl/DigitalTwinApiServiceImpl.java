@@ -354,7 +354,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeDigitalTwinStreamService(MultipartFile file, String twinCode, Map<String, Object> params) {
         String directory = null;
         String entityCode = null;
-        if (!params.isEmpty()) {
+        if (params != null && !params.isEmpty()) {
             Object dirObj = params.get("directory");
             directory = dirObj != null ? dirObj.toString() : null;
             Object entityCodeObj = params.get("entityCode");
