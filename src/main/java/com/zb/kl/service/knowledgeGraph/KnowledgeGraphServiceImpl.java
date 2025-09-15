@@ -293,8 +293,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     return APIResponse.success(0, "没有符合条件的数据");
                 }
             }
-
-            return APIResponse.success("生成子图中,请稍等...");
         } catch (Exception e) {
             log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
         }
