@@ -1,0 +1,241 @@
+package com.zb.kl.busi.controller;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateTime;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
+import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtppp.entity.dto.nebula.*;
+import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * @Author: wyt
+ * @CreateTime: 2025-09-15  11:16
+ * @Description: TODO
+ */
+@Slf4j
+@RestController
+@AllArgsConstructor
+@RequestMapping("/nebulaGraph")
+public class NebulaGraphController {
+
+    private final GraphDBOperations graphDBOperations;
+    private final DigitalTwinEntityConfigMapper configMapper;
+    private final DigitalTwinEntityMapper entityMapper;
+
+    /**
+     * 关系属性添加到知识图谱中
+     */
+    @PostMapping(value = "addKnowledgeGraphEdgeColumns")
+    public Response addKnowledgeGraphEdgeColumns(@RequestBody KnowledgeGraphEdgeColumnsDto request){
+
+        if(StrUtil.isEmpty(request.getGraphEntityCode()) || CollUtil.isEmpty(request.getKgNebulaEdgeSchemaList())){
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "参数错误");
+        }
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(request.getGraphEntityCode());
+        if(entity == null){
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
+        }
+        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(request.getGraphEntityCode());
+        // 如果configuration为null，则直接创建新的配置
+        if (configuration == null) {
+            JSONObject settingInfo = configAssemble(request);
+            // 创建新的配置对象
+            DateTime dateTime = DateTime.now();
+            configuration = new DigitalTwinEntityConfig();
+            configuration.setId(String.valueOf(IdUtil.getSnowflakeNextId()));
+            configuration.setEntityId(entity.getId());
+            configuration.setEntityCode(request.getGraphEntityCode());
+            configuration.setConfigInfo(settingInfo.toString());
+            configuration.setCreateTime(dateTime);
+            configuration.setUpdateTime(dateTime);
+            // 保存配置
+            configMapper.insertOrUpdate(configuration);
+
+            // 直接调用addKnowledgeGraphEdgeColumns方法
+            return graphDBOperations.addKnowledgeGraphEdgeColumns(request);
+        }
+        // 如果configuration存在但configInfo为空，则创建新的settingInfo
+        if (StringUtils.isBlank(configuration.getConfigInfo())) {
+            JSONObject settingInfo = configAssemble(request);
+            configuration.setConfigInfo(settingInfo.toString());
+
+            // 保存配置
+            configMapper.insertOrUpdate(configuration);
+
+            // 直接调用addKnowledgeGraphEdgeColumns方法
+            return graphDBOperations.addKnowledgeGraphEdgeColumns(request);
+        }
+
+        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+
+        if (!settingInfo.has("KGNebulaEdgeSchema") || settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("该实体[%s] 没有prompt节点", ThreadLocalUtil.getEntityCode()));
+        }
+
+        // 提取所有已存在的propertyCode
+        Set<String> existingCodes = new HashSet<>();
+        JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
+        for(int i = 0; i < dataArray.length(); i++){
+            JSONObject data = dataArray.getJSONObject( i);
+            String propertyCode = data.getString("propertyCode");
+
+            existingCodes.add(propertyCode);
+        }
+
+        // 直接过滤出不存在的propertyCode
+        List<KGNebulaEdgeSchemaDto> propertyCodes = request.getKgNebulaEdgeSchemaList().stream()
+                .filter(schema -> !existingCodes.contains(schema.getPropertyCode()))
+                .toList();
+        if(!propertyCodes.isEmpty()){
+            for(KGNebulaEdgeSchemaDto dto : propertyCodes){
+                dataArray.put(new JSONObject()
+                        .put("propertyCode", dto.getPropertyCode())
+                        .put("propertyName", dto.getPropertyName())
+                        .put("dataType", dto.getDataType())
+                        .put("allowNull", dto.getAllowNull())
+                        .put("defautlValue", dto.getDefautlValue()));
+            }
+            settingInfo.put("KGNebulaEdgeSchema", dataArray);
+            configuration.setConfigInfo(settingInfo.toString());
+            configMapper.insertOrUpdate(configuration);
+
+            request.setKgNebulaEdgeSchemaList(propertyCodes);
+            return graphDBOperations.addKnowledgeGraphEdgeColumns(request);
+        }
+
+        return Response.success();
+    }
+
+    public JSONObject configAssemble(KnowledgeGraphEdgeColumnsDto request){
+        JSONObject settingInfo = new JSONObject();
+        JSONArray dataArray = new JSONArray();
+
+        // 将request中的数据添加到新的配置中
+        for(KGNebulaEdgeSchemaDto dto : request.getKgNebulaEdgeSchemaList()){
+            dataArray.put(new JSONObject()
+                    .put("propertyCode", dto.getPropertyCode())
+                    .put("propertyName", dto.getPropertyName())
+                    .put("dataType", dto.getDataType())
+                    .put("allowNull", dto.getAllowNull())
+                    .put("defautlValue", dto.getDefautlValue()));
+        }
+
+        settingInfo.put("KGNebulaEdgeSchema", dataArray);
+        return settingInfo;
+    }
+
+
+    /**
+     * 删除关系属性
+     */
+    @PostMapping(value = "deleteKnowledgeGraphEdgeColumns")
+    public Response deleteKnowledgeGraphEdgeColumns(@RequestBody KnowledgeGraphEdgeColumnsDto request){
+        if(StrUtil.isEmpty(request.getGraphEntityCode()) || CollUtil.isEmpty(request.getKgNebulaEdgeSchemaList())){
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "参数错误");
+        }
+        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(request.getGraphEntityCode());
+        if(configuration == null){
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "配置不存在");
+        }
+        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+        if (!settingInfo.has("KGNebulaEdgeSchema") || settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("该实体[%s] 没有prompt节点", ThreadLocalUtil.getEntityCode()));
+        }
+        JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
+
+        // 获取需要删除的propertyCode列表
+        Set<String> deleteCodes = request.getKgNebulaEdgeSchemaList().stream()
+                .map(KGNebulaEdgeSchemaDto::getPropertyCode)
+                .collect(Collectors.toSet());
+
+        // 创建新的JSONArray，只保留不需要删除的数据
+        JSONArray newArray = new JSONArray();
+        for(int i = 0; i < dataArray.length(); i++){
+            JSONObject data = dataArray.getJSONObject(i);
+            String propertyCode = data.getString("propertyCode");
+
+            // 如果propertyCode不在删除列表中，则保留
+            if (!deleteCodes.contains(propertyCode)) {
+                newArray.put(data);
+            }
+        }
+        // 更新配置
+        settingInfo.put("KGNebulaEdgeSchema", newArray);
+        configuration.setConfigInfo(settingInfo.toString());
+        configMapper.insertOrUpdate(configuration);
+
+        return graphDBOperations.deleteKnowledgeGraphEdgeColumns(request);
+    }
+
+    /**
+     * 插入关系数据
+     */
+    @PostMapping(value = "insertKnowledgeGraphEdgeData")
+    public Response insertKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataInsertDto request){
+        if(CollUtil.isEmpty(request.getRelaPropList())){
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "参数错误");
+        }
+
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(request.getEntityCode());
+        if(entity == null){
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
+        }
+
+        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(request.getOrganizationCode());
+        if(configuration == null){
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "配置不存在");
+        }
+        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+        if (!settingInfo.has("KGNebulaEdgeSchema") || settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("该实体[%s] 没有prompt节点", ThreadLocalUtil.getEntityCode()));
+        }
+        // 提取所有已存在的propertyCode
+        Set<String> existingCodes = new HashSet<>();
+        JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
+        for(int i = 0; i < dataArray.length(); i++){
+            JSONObject data = dataArray.getJSONObject( i);
+            String propertyCode = data.getString("propertyCode");
+
+            existingCodes.add(propertyCode);
+        }
+        List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList().stream().filter(prop -> existingCodes.contains(prop.getEntityRelaPropCode())).toList();
+        if(relaPropList.isEmpty()){
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "relaPropList is null");
+        }
+
+        request.setRelaPropList(relaPropList);
+        return graphDBOperations.insertKnowledgeGraphEdgeData(request);
+    }
+
+    /**
+     * 删除关系数据
+     */
+    @PostMapping(value = "deleteKnowledgeGraphEdgeData")
+    public Response deleteKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataDeleteDto request){
+        List<DigitalTwinEntity> entityList = entityMapper.queryEntityByCodeList(request.getEntityCode(), request.getAbilityCode());
+        List<DigitalTwinEntity> orgEntityList = entityMapper.queryEntityByCodeList(request.getOrganizationCode(), request.getAbilityCode());
+        if(CollUtil.isEmpty(entityList) || CollUtil.isEmpty(orgEntityList)){
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
+        }
+        return graphDBOperations.deleteKnowledgeGraphEdgeData(request);
+    }
+}
