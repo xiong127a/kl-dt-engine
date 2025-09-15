@@ -428,7 +428,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体表字段
             List<PropertyBean> propertyList = new ArrayList<>();
-            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaDtoList();
+            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaList();
             //实体属性，动态生成
             for (KGNebulaEdgeSchemaDto property : propertys) {
                 String allowNull = StrUtil.isNotEmpty(property.getAllowNull()) ? property.getAllowNull() : "NULL";
@@ -464,7 +464,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体表字段
             List<String> propertyNameList = new ArrayList<>();
-            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaDtoList();
+            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaList();
             //实体属性，动态生成
             for (KGNebulaEdgeSchemaDto property : propertys) {
                 propertyNameList.add(property.getPropertyCode());
