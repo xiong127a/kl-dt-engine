@@ -631,7 +631,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }
             relationCondition.append(")");
 
-            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE 1==1 ";
+            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== " + entityCode;
 
             // 添加关系属性条件
             if (relationCondition.length() > 0) {

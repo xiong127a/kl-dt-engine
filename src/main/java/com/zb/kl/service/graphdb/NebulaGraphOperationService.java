@@ -844,6 +844,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response getEntityDetailByEntityCode(String entityCode) {
+        List<Map<String, Object>> result = new ArrayList<>();
         try {
             //根据vertex的id查询vertex
             List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.queryMatchVertex(abilityCenterCode, Collections.singletonList(entityCode))
@@ -851,11 +852,19 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
+            for (AttributeVo attributeVo : attributeVoList) {
+                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                for (AttributeVo.DataBean dataBean : dataBeanList) {
+                    List<String> row = dataBean.getRow();
+                    Map<String, Object> map = convertRowToMap(row);
+                    result.add(map);
+                }
+            }
         } catch (Exception e) {
             log.error("getEntityDetailByTwinCodeAndEntityCode异常：e={}", e);
+            return Response.failure(-1, "查询实体详情异常,e:"+e);
         }
-
-        return null;
+        return Response.success(result);
     }
 
 }
