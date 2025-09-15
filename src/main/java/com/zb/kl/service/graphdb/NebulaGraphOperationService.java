@@ -371,7 +371,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 创建孪生体实体关系表
+     * 【知识图谱】-创建EDGE表
      * @param request
      * @return
      */
@@ -418,7 +418,32 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 给【知识图谱】的EDGE TYPE添加字段
+     * 【知识图谱】-查询EDGE表的字段
+     * @param request
+     * @return
+     */
+    @Override
+    public Response showKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            GraphShowInfo graphShowInfo = GraphShowInfo.builder()
+                    .space(abilityCenterCode)
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        }catch (Exception e){
+            log.error("showKnowledgeGraphEdgeColumns异常：{}", e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * 【知识图谱】-给EDGE TYPE添加字段
      * @param request
      * @return
      */
@@ -454,7 +479,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 给【知识图谱】的EDGE TYPE删除字段
+     * 【知识图谱】-给EDGE TYPE删除字段
      * @param request
      * @return
      */
@@ -487,7 +512,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 删除知识图谱关系表EDGE
+     * 【知识图谱】-删除EDGE
      *
      * @param request
      * @return

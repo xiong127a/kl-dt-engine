@@ -470,14 +470,37 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         }finally {
             Map<String, Object> params = null;
             try {
-                //异步通知抽取结果
+                // 异步通知抽取结果，notifyURL如http://192.168.6.26:8001/rgzn-api/zlfxMxtlSltp/updateGjzt?satoken=53099376-53b9-4f54-ac1d-52251ada6ed2
                 if (StrUtil.isNotEmpty(notifyURL)) {
+                    // 分隔URL和参数
+                    String[] urlParts = notifyURL.split("\\?");
+                    String url = urlParts[0];
+                    String token = "";
+                    if (urlParts.length > 1) {
+                        String[] paramsArray = urlParts[1].split("&");
+                        for (String param : paramsArray) {
+                            if (param.startsWith("satoken=")) {
+                                token = param.substring(8); // 获取token值
+                                break;
+                            }
+                        }
+                    }
+
+                    // 构建请求参数
                     params = new HashMap<>();
                     params.put("subGraphCode", subGraphCode);
                     params.put("subGraphId", subGraphId);
                     params.put("code", code);
                     params.put("msg", msg);
-                    String result = HttpUtil.post(notifyURL, params);
+
+                    // 发送POST请求，并将token放入header
+                    log.info("异步通知抽取结果,url={},satoken={},入参={}", url, token, JSON.toJSON(params));
+                    String result = HttpUtil.createPost(url)
+                            .header("satoken", token)
+                            .body(JSON.toJSONString(params))
+                            .execute()
+                            .body();
+                    log.info("异步通知抽取结果响应结果={}", result);
                 }
             } catch (Exception e) {
                 log.error("异步通知抽取结果异常notifyURL={},入参={},e={}", notifyURL, JSON.toJSON(params), e);
@@ -647,6 +670,17 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      */
     @Override
     public APIResponse<Object> getEntityDataByTwinCode(String graphCode, String twinCode, String sortBy, String sortOrder) {
+        return null;
+    }
+
+    /**
+     * 查询图谱字段定义
+     *
+     * @param graphCode
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getKnowledgeGraphEdgeSchema(String graphCode) {
         return null;
     }
 
