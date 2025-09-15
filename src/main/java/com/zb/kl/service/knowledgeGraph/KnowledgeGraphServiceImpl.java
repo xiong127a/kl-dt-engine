@@ -13,6 +13,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
+import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
@@ -670,7 +671,16 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      */
     @Override
     public APIResponse<Object> getEntityDataByTwinCode(String graphCode, String twinCode, String sortBy, String sortOrder) {
-        return null;
+        try {
+            KnowledgeGraphEdgeCreateDto entityCode = KnowledgeGraphEdgeCreateDto.builder()
+                    .organizationEntityCode(graphCode)
+                    .build();
+            Response response = graphDBOperations.getKnowledgeGraphEdgeColumns(entityCode);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("getKnowledgeGraphEdgeSchema异常,e={}", e);
+            return APIResponse.failure(-1, "查询图谱字段定义异常:"+e);
+        }
     }
 
     /**
@@ -681,7 +691,16 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      */
     @Override
     public APIResponse<Object> getKnowledgeGraphEdgeSchema(String graphCode) {
-        return null;
+        try {
+            KnowledgeGraphEdgeCreateDto entityCode = KnowledgeGraphEdgeCreateDto.builder()
+                    .organizationEntityCode(graphCode)
+                    .build();
+            Response response = graphDBOperations.getKnowledgeGraphEdgeColumns(entityCode);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("getKnowledgeGraphEdgeSchema异常,e={}", e);
+            return APIResponse.failure(-1, "查询图谱字段定义异常:"+e);
+        }
     }
 
 }

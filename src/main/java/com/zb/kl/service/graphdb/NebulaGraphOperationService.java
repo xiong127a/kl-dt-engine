@@ -423,7 +423,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @return
      */
     @Override
-    public Response showKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request) {
+    public Response getKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request) {
         request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
