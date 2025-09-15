@@ -502,6 +502,7 @@ public class NebulaUtil {
 
         Object pointKey = graphVertexTatsQuery.getPointKey();
         if (ObjectUtil.isNotNull(pointKey)) {
+            //字段类型为字符串时加上引号
             if (vidType.contains("STRING")) {
                 pointKey = "WHERE id(v) IN ['" + pointKey.toString() + "']";
             } else {

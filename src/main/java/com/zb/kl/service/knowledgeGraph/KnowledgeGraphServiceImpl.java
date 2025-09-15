@@ -107,7 +107,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)";
             }
 
-            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 5000";
+            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e ";
 
             NGQLQueryDto request = NGQLQueryDto.builder()
                     .nGQL(ngql)
@@ -281,7 +281,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         log.info("开始抽取子图,子图实体code={}", subGraphCode);
                         StopWatch stopWatch = new StopWatch();
                         stopWatch.start();
-                        extractSubGraph(organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, dataList);
+                        extractSubGraph(organizationId, subGraphCode, subGraphId, subGraphName, subGraphDesc, notifyURL, dataList);
                         stopWatch.stop();
                         log.info("结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
                     });
@@ -428,13 +428,14 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      *
      * @param organizationId
      * @param subGraphCode
+     * @param subGraphId
      * @param subGraphName
      * @param subGraphDesc
      * @param notifyURL
      * @param dataList
      * @throws Exception
      */
-    private void extractSubGraph(String organizationId, String subGraphCode, String subGraphName, String subGraphDesc, String notifyURL, List<AttributeVo> dataList) {
+    private void extractSubGraph(String organizationId, String subGraphCode, String subGraphId, String subGraphName, String subGraphDesc, String notifyURL, List<AttributeVo> dataList) {
         //抽取结果:  0:成功;-1:失败
         Integer code = 0;
         //抽取结果信息
@@ -472,6 +473,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 //异步通知抽取结果
                 if (StrUtil.isNotEmpty(notifyURL)) {
                     params = new HashMap<>();
+                    params.put("subGraphCode", subGraphCode);
+                    params.put("subGraphId", subGraphId);
                     params.put("code", code);
                     params.put("msg", msg);
                     String result = HttpUtil.post(notifyURL, params);
@@ -535,6 +538,115 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         } catch (Exception e) {
             log.error("createSubGraphEntity异常,e={}", e);
         }
+        return null;
+    }
+
+    /**
+     * 通过实体code查实体详情
+     *
+     * @param entityCode
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getEntityDetailByEntityCode(String entityCode) {
+        try {
+            Response response = graphDBOperations.getEntityDetailByEntityCode(entityCode);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("getEntityDetailByEntityCode异常,e={}", e);
+        }
+        return null;
+    }
+
+    /**
+     * 通过实体code和关系查关系实体
+     *
+     * @param graphCode
+     * @param entityCode
+     * @param relations
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getRelaEntitiesByEntityCodeAndRelation(String graphCode, String entityCode, List<JSONObject> relations) {
+        try {
+            //组装关系条件
+            StringBuilder relationCondition = new StringBuilder();
+
+            relationCondition.append(" AND (");
+            for (int i = 0; i < relations.size(); i++) {
+                //多个关系间是或
+                if (i > 0) {
+                    relationCondition.append(" OR ");
+                }
+                RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
+
+                /**
+                 * 关系属性和关系值,接拼成下面的格式
+                 * 单个值：AND e.relationName == '对抗'
+                 * 多个值：AND e.relationName IN ['对抗', '协同']
+                 */
+                String relationPropertyCode = relation.getRelationPropertyCode();
+                String condition = relation.getCondition();
+                List<String> relationPropertyValues = relation.getRelationPropertyValues();
+                //编码、条件和值都不为空时才组合条件
+                if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)) {
+                    relationCondition.append("e.").append(relationPropertyCode);
+                    if ("IN".equalsIgnoreCase(condition)) {
+                        relationCondition.append(" IN [");
+                        for (int j = 0; j < relationPropertyValues.size(); j++) {
+                            if (j > 0) {
+                                relationCondition.append(", ");
+                            }
+                            relationCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
+                        }
+                        relationCondition.append("]");
+                    } else {
+                        relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
+                    }
+                }
+            }
+            relationCondition.append(")");
+
+            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE 1==1 ";
+
+            // 添加关系属性条件
+            if (relationCondition.length() > 0) {
+                ngql += relationCondition.toString();
+            }
+            ngql += " RETURN properties(b) as endTag ";
+
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
+            Response response = graphDBOperations.executeNGQL(request);
+            if (Response.success().getCode() == response.getCode()) {
+                // 处理返回的row数据
+                List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                if (CollUtil.isNotEmpty(dataList)) {
+                    return APIResponse.success(dataList);
+                } else {
+                    log.info("执行ngql={}没有符合条件的数据", ngql);
+                    return APIResponse.failure(-1, "没有符合条件的数据");
+                }
+            }
+        } catch (Exception e) {
+            log.error("getRelaEntitiesByEntityCodeAndRelation异常,e={}", e);
+        }
+        return null;
+    }
+
+    /**
+     * 通过本体code查询当前本体下所有实体
+     *
+     * @param graphCode
+     * @param twinCode
+     * @param sortBy
+     * @param sortOrder
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getEntityDataByTwinCode(String graphCode, String twinCode, String sortBy, String sortOrder) {
         return null;
     }
 
