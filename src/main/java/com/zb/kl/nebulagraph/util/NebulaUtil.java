@@ -361,8 +361,9 @@ public class NebulaUtil {
             stringBufferEdge.append("`").append(edge).append("`").append(",");
         }
         String str = stringBufferEdge.toString();
+        String rank = StrUtil.isNotEmpty(graphInsertEdge.getRank())?graphInsertEdge.getRank():"0";
 
-        String insertEdge = String.format("USE `%s`; INSERT EDGE IF NOT EXISTS `%s` (%s) VALUES %s->%s:( %s );"
+        String insertEdge = String.format("USE `%s`; INSERT EDGE IF NOT EXISTS `%s` (%s) VALUES %s->%s@"+rank+":( %s );"
                 , graphInsertEdge.getSpace(), graphInsertEdge.getEdgeName(), StrUtil.isNotBlank(str) ? str.substring(0, str.length() - 1) : "",
                 srcVid, dstVid, bufferString);
         log.info("插入边 -gql语句:{}", insertEdge);
@@ -431,7 +432,9 @@ public class NebulaUtil {
             srcVid = "'" + srcVid.toString() + "'";
             dstVid = "'" + dstVid.toString() + "'";
         }
-        String deleteEdge = String.format("USE `%s`; DELETE EDGE `%s` %s -> %s @0;"
+        String rank = StrUtil.isNotEmpty(graphDeleteEdge.getRank()) ? graphDeleteEdge.getRank() : "0";
+        //DELETE EDGE knowledge_ENTITY_KnowledgeGraph "ENTITY_2025nian3yueyinduduizhongguoEVzhengshoufanb"->"ENTITY_2025nian7yueyindujujuezhongguo5Gshebei"@1;
+        String deleteEdge = String.format("USE `%s`; DELETE EDGE `%s` %s -> %s @"+rank+";"
                 , graphDeleteEdge.getSpace(), graphDeleteEdge.getEdgeName(), srcVid, dstVid);
         log.info("删除边 -gql语句:{}", deleteEdge);
         return deleteEdge;

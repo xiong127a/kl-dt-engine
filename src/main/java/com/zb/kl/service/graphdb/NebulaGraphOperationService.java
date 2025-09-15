@@ -585,6 +585,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .dstVid(request.getRelaEntityCode())//关联实体code
                     .edgeList(edgeList)
                     .edgeValueList(edgeValueList)
+                    .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.insertEdge(graphInsertEdge, vidType), CommonVo.class);
@@ -685,6 +686,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .edgeName("twin_entity_rela_" + request.getTwinCode() + "_" + request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
+                    .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.deleteEdge(graphInsertEdge, vidType), CommonVo.class);
@@ -712,6 +714,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
+                    .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.deleteEdge(graphInsertEdge, vidType), CommonVo.class);
