@@ -2,10 +2,13 @@ package com.zb.kl.busi.controller;
 
 import cn.hutool.core.convert.Convert;
 import com.zb.kl.busi.service.DigitalTwinService;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +29,7 @@ import java.util.Map;
 @RequestMapping("/digitalTwin")
 public class TwinController {
     private final DigitalTwinService digitalTwinService;
+    private final IgniteCacheAble igniteCacheAble;
 
     @RequestMapping("/create")
     @Operation(summary = "创建孪生体", description = "创建孪生体")
@@ -120,4 +124,13 @@ public class TwinController {
         }
     }
     /* ***更新结束****/
+
+    @GetMapping("/isTwinExists")
+    public Response<Void> isTwinExists(String twinCode) {
+        String fullTwinDefinition = igniteCacheAble.getString(twinCode);
+        if (null == fullTwinDefinition) {
+            return Response.failure();
+        }
+        return Response.success();
+    }
 }
