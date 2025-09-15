@@ -454,6 +454,39 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 给【知识图谱】的EDGE TYPE删除字段
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request) {
+        List list = null;
+        try {
+            // 孪生体实体表字段
+            List<String> propertyNameList = new ArrayList<>();
+            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaDtoList();
+            //实体属性，动态生成
+            for (KGNebulaEdgeSchemaDto property : propertys) {
+                propertyNameList.add(property.getPropertyCode());
+            }
+
+            GraphDelAttribute graphDelAttributes = GraphDelAttribute.builder()
+                    .space(abilityCenterCode)//能力中心code
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【实体code】
+                    .propertyNameList(propertyNameList)//字段
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.delAttributeProperty(graphDelAttributes), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
      * 删除知识图谱关系表EDGE
      *
      * @param request
