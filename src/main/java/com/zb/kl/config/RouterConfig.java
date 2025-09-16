@@ -1,10 +1,6 @@
 package com.zb.kl.config;
 
-import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
-import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
 import io.modelcontextprotocol.server.transport.WebMvcSseServerTransportProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.function.RouterFunction;
