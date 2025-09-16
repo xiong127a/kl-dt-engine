@@ -432,7 +432,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .attribute("edge")
                     .attributeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
                     .build();
-            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), CommonVo.class);
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), AttributeVo.class);
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
