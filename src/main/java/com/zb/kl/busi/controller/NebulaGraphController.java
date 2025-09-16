@@ -112,7 +112,7 @@ public class NebulaGraphController {
                         .put("propertyName", dto.getPropertyName())
                         .put("dataType", dto.getDataType())
                         .put("allowNull", dto.getAllowNull())
-                        .put("defautlValue", dto.getDefautlValue()));
+                        .put("defaultValue", dto.getDefaultValue()));
             }
             settingInfo.put("KGNebulaEdgeSchema", dataArray);
             configuration.setConfigInfo(settingInfo.toString());
@@ -136,7 +136,7 @@ public class NebulaGraphController {
                     .put("propertyName", dto.getPropertyName())
                     .put("dataType", dto.getDataType())
                     .put("allowNull", dto.getAllowNull())
-                    .put("defautlValue", dto.getDefautlValue()));
+                    .put("defautlValue", dto.getDefaultValue()));
         }
 
         settingInfo.put("KGNebulaEdgeSchema", dataArray);

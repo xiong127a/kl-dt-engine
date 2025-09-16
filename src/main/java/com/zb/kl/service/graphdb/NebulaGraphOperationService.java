@@ -3,7 +3,6 @@ package com.zb.kl.service.graphdb;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.zb.kl.common.APIResponse;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.entity.dto.nebula.*;
@@ -467,8 +466,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //实体属性，动态生成
             for (KGNebulaEdgeSchemaDto property : propertys) {
                 String allowNull = StrUtil.isNotEmpty(property.getAllowNull()) ? property.getAllowNull() : "NULL";
-                String defaultValue = StrUtil.isNotEmpty(property.getDefautlValue()) ? property.getDefautlValue() : "NULL";
-                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), property.getAllowNull(), property.getDefautlValue()));
+                String defaultValue = StrUtil.isNotEmpty(property.getDefaultValue()) ? property.getDefaultValue() : "NULL";
+                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), property.getAllowNull(), property.getDefaultValue()));
                 //propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
             }
 
@@ -635,6 +634,35 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 查询知识图谱关系数据
+     *
+     * @param graphCode 图谱code
+     * @return
+     */
+    @Override
+    public Response getKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataQueryDto request) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        List<AttributeVo> attributeVoList;
+        try {
+            //空间名没传时使用配置文件中的
+            GraphPageEdge graphPageEdge = GraphPageEdge.builder()
+                    .space(abilityCenterCode)
+                    .edge("knowledge_"+request.getGraphEntityCode())
+                    .build();
+            graphPageEdge.setPageNum(request.getPageNum());
+            graphPageEdge.setPageSize(request.getPageSize());
+            attributeVoList = graphCommonService.executeJson(NebulaUtil.edgePage(graphPageEdge), AttributeVo.class);
+            if (attributeVoList.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            log.error("executeNGQL,异常={}", e);
+            return Response.failure(-1, e.getMessage());
+        }
+        return Response.success(attributeVoList);
+    }
+
+    /**
      * 执行nGQL语句
      * @param request
      * @return
@@ -654,14 +682,6 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
-            /*for (AttributeVo attributeVo : attributeVoList) {
-                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
-                for (AttributeVo.DataBean dataBean : dataBeanList) {
-                    List<String> row = dataBean.getRow();
-                    Map<String, Object> map = convertRowToMap(row);
-                    result.add(map);
-                }
-            }*/
         } catch (Exception e) {
             log.error("executeNGQL,异常={}", e);
             return Response.failure(-1, e.getMessage());
