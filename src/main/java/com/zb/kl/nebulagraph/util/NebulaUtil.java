@@ -563,7 +563,7 @@ public class NebulaUtil {
 
         int skip = (pageNum - 1) * pageSize;
         String tag = "";
-        tag = ":twin_entity_`" + twinCode + "`";
+        tag = ":twin_entity_" + twinCode;
 
         String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v %s) return v,v."+sortBy+" AS orderColumn ORDER BY orderColumn "
                 +sortOrder+" SKIP " + skip + " limit " + pageSize + ";",

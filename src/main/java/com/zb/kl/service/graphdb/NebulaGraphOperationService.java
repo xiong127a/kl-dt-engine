@@ -893,8 +893,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //根据vertex的id查询vertex
             List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.getEntityDataByTwinCode(abilityCenterCode, twinCode, sortBy, sortOrder, pageNum, pageSize)
                     , AttributeVo.class);
-            if (attributeVoList.isEmpty()) {
-                return Response.failure();
+            if (CollUtil.isEmpty(attributeVoList)) {
+                return Response.failure(-1, "没有符合要求的数据");
             }
             for (AttributeVo attributeVo : attributeVoList) {
                 List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
