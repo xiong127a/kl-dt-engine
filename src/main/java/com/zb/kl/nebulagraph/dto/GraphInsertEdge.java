@@ -33,6 +33,9 @@ public class GraphInsertEdge {
     @Schema(description = "点的目的VID", example = "12", required = true)
     private String dstVid;
 
+    @Schema(description = "关系权重,不传默认为0")
+    private String rank;
+
     @Schema(description = "边edge的属性值集合", required = false)
     private List<Object> edgeValueList;
 }

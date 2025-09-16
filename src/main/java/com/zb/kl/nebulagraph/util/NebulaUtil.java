@@ -361,8 +361,9 @@ public class NebulaUtil {
             stringBufferEdge.append("`").append(edge).append("`").append(",");
         }
         String str = stringBufferEdge.toString();
+        String rank = StrUtil.isNotEmpty(graphInsertEdge.getRank())?graphInsertEdge.getRank():"0";
 
-        String insertEdge = String.format("USE `%s`; INSERT EDGE IF NOT EXISTS `%s` (%s) VALUES %s->%s:( %s );"
+        String insertEdge = String.format("USE `%s`; INSERT EDGE IF NOT EXISTS `%s` (%s) VALUES %s->%s@"+rank+":( %s );"
                 , graphInsertEdge.getSpace(), graphInsertEdge.getEdgeName(), StrUtil.isNotBlank(str) ? str.substring(0, str.length() - 1) : "",
                 srcVid, dstVid, bufferString);
         log.info("插入边 -gql语句:{}", insertEdge);
@@ -431,7 +432,9 @@ public class NebulaUtil {
             srcVid = "'" + srcVid.toString() + "'";
             dstVid = "'" + dstVid.toString() + "'";
         }
-        String deleteEdge = String.format("USE `%s`; DELETE EDGE `%s` %s -> %s @0;"
+        String rank = StrUtil.isNotEmpty(graphDeleteEdge.getRank()) ? graphDeleteEdge.getRank() : "0";
+        //DELETE EDGE knowledge_ENTITY_KnowledgeGraph "ENTITY_2025nian3yueyinduduizhongguoEVzhengshoufanb"->"ENTITY_2025nian7yueyindujujuezhongguo5Gshebei"@1;
+        String deleteEdge = String.format("USE `%s`; DELETE EDGE `%s` %s -> %s @"+rank+";"
                 , graphDeleteEdge.getSpace(), graphDeleteEdge.getEdgeName(), srcVid, dstVid);
         log.info("删除边 -gql语句:{}", deleteEdge);
         return deleteEdge;
@@ -502,6 +505,7 @@ public class NebulaUtil {
 
         Object pointKey = graphVertexTatsQuery.getPointKey();
         if (ObjectUtil.isNotNull(pointKey)) {
+            //字段类型为字符串时加上引号
             if (vidType.contains("STRING")) {
                 pointKey = "WHERE id(v) IN ['" + pointKey.toString() + "']";
             } else {
@@ -540,6 +544,32 @@ public class NebulaUtil {
                 graphVertexTatsQuery.getSpace(),//Joiner.on(":").join(graphVertexTatsQuery.getTagList()));
                 tag, pointKey);
         log.info("根据tag标签分页查询点 -gql语句:{}", vertexTagsQuery);
+        return vertexTagsQuery;
+    }
+
+    /**
+     * 根据本体code查询本体下所有实体
+     * MATCH (v:twin_entity_DT_EVENT)
+     * RETURN
+     *   v,v.PROP_shijian_Info.Attr_shijian AS orderColumn
+     * ORDER BY orderColumn DESC
+     * SKIP 2
+     * LIMIT 12;
+     * @return java.lang.String
+     * @Description 根据twinCode查询点
+     * @Param [spaceName, twinCode, sortBy, sortOrder, pageNum, pageSize]
+     **/
+    public static String getEntityDataByTwinCode(String spaceName, String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize) {
+
+        int skip = (pageNum - 1) * pageSize;
+        String tag = "";
+        tag = ":twin_entity_`" + twinCode + "`";
+
+        String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v %s) return v,v."+sortBy+" AS orderColumn ORDER BY orderColumn "
+                +sortOrder+" SKIP " + skip + " limit " + pageSize + ";",
+                spaceName,
+                tag);
+        log.info("根据本体code查询本体下所有实体 -gql语句:{}", vertexTagsQuery);
         return vertexTagsQuery;
     }
 

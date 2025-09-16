@@ -19,10 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import jakarta.annotation.Resource;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+
+import java.util.*;
 
 
 /**
@@ -133,7 +131,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             }
             log.info("propertys移除后={}", request.getPropertyList());
             //将TAG缺少的字段补充上
-            updateTwinEntityTag(request);
+            addTagColumns(request);
 
         }else{
             //TAG不存在,创建
@@ -182,12 +180,12 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 更新孪生体实体表
+     * 给TAG添加字段
      * @param request
      * @return
      */
     @Override
-    public Response updateTwinEntityTag(TwinEntityCreateDto request) {
+    public Response addTagColumns(TwinEntityCreateDto request) {
         request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
@@ -373,7 +371,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 创建孪生体实体关系表
+     * 【知识图谱】-创建EDGE表
      * @param request
      * @return
      */
@@ -420,7 +418,110 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 删除知识图谱关系表EDGE
+     * 【知识图谱】-查询EDGE表的字段
+     * @param request
+     * @return
+     */
+    @Override
+    public Response getKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            GraphShowInfo graphShowInfo = GraphShowInfo.builder()
+                    .space(abilityCenterCode)
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+                    .build();
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), CommonVo.class);
+            if (attributeVoList.isEmpty()) {
+                return Response.failure();
+            }
+            for (AttributeVo attributeVo : attributeVoList) {
+                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                for (AttributeVo.DataBean dataBean : dataBeanList) {
+                    List<String> row = dataBean.getRow();
+                    Map<String, Object> map = convertRowToMap(row);
+                    result.add(map);
+                }
+            }
+        }catch (Exception e){
+            log.error("showKnowledgeGraphEdgeColumns异常：{}", e.getMessage());
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(result);
+    }
+
+    /**
+     * 【知识图谱】-给EDGE TYPE添加字段
+     * @param request
+     * @return
+     */
+    @Override
+    public Response addKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request) {
+        List list = null;
+        try {
+            // 孪生体实体表字段
+            List<PropertyBean> propertyList = new ArrayList<>();
+            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaList();
+            //实体属性，动态生成
+            for (KGNebulaEdgeSchemaDto property : propertys) {
+                String allowNull = StrUtil.isNotEmpty(property.getAllowNull()) ? property.getAllowNull() : "NULL";
+                String defaultValue = StrUtil.isNotEmpty(property.getDefautlValue()) ? property.getDefautlValue() : "NULL";
+                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), property.getAllowNull(), property.getDefautlValue()));
+                //propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
+            }
+
+            GraphAddAttributes graphAddAttributes = GraphAddAttributes.builder()
+                    .space(abilityCenterCode)//能力中心code
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【实体code】
+                    .propertyList(propertyList)//字段
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.addAttributeProperties(graphAddAttributes), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 【知识图谱】-给EDGE TYPE删除字段
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request) {
+        List list = null;
+        try {
+            // 孪生体实体表字段
+            List<String> propertyNameList = new ArrayList<>();
+            List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaList();
+            //实体属性，动态生成
+            for (KGNebulaEdgeSchemaDto property : propertys) {
+                propertyNameList.add(property.getPropertyCode());
+            }
+
+            GraphDelAttribute graphDelAttributes = GraphDelAttribute.builder()
+                    .space(abilityCenterCode)//能力中心code
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【实体code】
+                    .propertyNameList(propertyNameList)//字段
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.delAttributeProperty(graphDelAttributes), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
+     * 【知识图谱】-删除EDGE
      *
      * @param request
      * @return
@@ -513,11 +614,12 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
+                    .edgeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【组织实体code】
                     .srcVid(request.getEntityCode())//源实体code
                     .dstVid(request.getRelaEntityCode())//关联实体code
                     .edgeList(edgeList)
                     .edgeValueList(edgeValueList)
+                    .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.insertEdge(graphInsertEdge, vidType), CommonVo.class);
@@ -618,6 +720,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .edgeName("twin_entity_rela_" + request.getTwinCode() + "_" + request.getTwinRelationCode())//表名：twin_entity_rela_【孪生体code】_【孪生体关联code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
+                    .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.deleteEdge(graphInsertEdge, vidType), CommonVo.class);
@@ -642,9 +745,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
+                    .edgeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【组织实体code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
+                    .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
             list = graphCommonService.executeJson(NebulaUtil.deleteEdge(graphInsertEdge, vidType), CommonVo.class);
@@ -721,6 +825,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 }
             }
         } catch (Exception e) {
+            log.error("getRelaEntitys异常,e={}", e);
             return Response.failure(e.getMessage());
         }
         return Response.success(result);
@@ -739,6 +844,71 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             result.putAll(JSON.parseObject(item, Map.class));
         }
         return result;
+    }
+
+    /**
+     * 根据实体code查询实体详情
+     *
+     * @param entityCode
+     * @return
+     */
+    @Override
+    public Response getEntityDetailByEntityCode(String entityCode) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            //根据vertex的id查询vertex
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.queryMatchVertex(abilityCenterCode, Collections.singletonList(entityCode))
+                    , AttributeVo.class);
+            if (attributeVoList.isEmpty()) {
+                return Response.failure();
+            }
+            for (AttributeVo attributeVo : attributeVoList) {
+                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                for (AttributeVo.DataBean dataBean : dataBeanList) {
+                    List<String> row = dataBean.getRow();
+                    Map<String, Object> map = convertRowToMap(row);
+                    result.add(map);
+                }
+            }
+        } catch (Exception e) {
+            log.error("getEntityDetailByTwinCodeAndEntityCode异常：e={}", e);
+            return Response.failure(-1, "查询实体详情异常,e:"+e);
+        }
+        return Response.success(result);
+    }
+
+    /**
+     * 根据孪生体code查询孪生体数据
+     * @param twinCode
+     * @param sortBy
+     * @param sortOrder
+     * @param pageNum
+     * @param pageSize
+     * @return
+     */
+    @Override
+    public Response getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            //根据vertex的id查询vertex
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.getEntityDataByTwinCode(abilityCenterCode, twinCode, sortBy, sortOrder, pageNum, pageSize)
+                    , AttributeVo.class);
+            if (attributeVoList.isEmpty()) {
+                return Response.failure();
+            }
+            for (AttributeVo attributeVo : attributeVoList) {
+                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                for (AttributeVo.DataBean dataBean : dataBeanList) {
+                    List<String> row = dataBean.getRow();
+                    Map<String, Object> map = convertRowToMap(row);
+                    result.add(map);
+                }
+            }
+        } catch (Exception e) {
+            log.error("getEntityDataByTwinCode异常：e={}", e);
+            return Response.failure(-1, "根据孪生体code查询孪生体数据异常,e:"+e);
+        }
+        return Response.success(result);
     }
 
 }

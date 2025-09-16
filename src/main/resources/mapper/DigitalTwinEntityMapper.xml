@@ -480,5 +480,8 @@
         </if>
     </select>
 
+    <select id="orgNameCheck" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT id, ENTITY_CODE,ENTITY_NAME,TWIN_ID,TWIN_CODE,TWIN_NAME,ORGANIZATION_ID FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND ENTITY_TYPE = #{entityType} AND ENTITY_NAME = #{entityName}
+    </select>
 
 </mapper>

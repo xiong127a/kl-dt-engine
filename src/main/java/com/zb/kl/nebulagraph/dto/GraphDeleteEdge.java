@@ -28,4 +28,7 @@ public class GraphDeleteEdge {
     @Schema(description = "点的目的VID", example = "12", required = true)
     private Object dstVid;
 
+    @Schema(description = "关系权重,默认为0")
+    private String rank;
+
 }

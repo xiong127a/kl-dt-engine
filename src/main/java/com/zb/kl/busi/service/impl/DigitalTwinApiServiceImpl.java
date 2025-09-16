@@ -1,6 +1,7 @@
 package com.zb.kl.busi.service.impl;
 
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
@@ -8,6 +9,7 @@ import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -22,11 +24,9 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
-import com.zb.kl.kldtskeleton.skeleton.BaseAspectModel;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
-import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.skeleton.*;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.MinioAble;
 import com.zb.kl.kldtskeleton.utils.ParamsVerifyUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import jakarta.annotation.Resource;
@@ -35,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -58,6 +59,8 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
+    @Resource
+    private MinioAble minioAble;
 
     @DS("igniteBuilder")
     @Override
@@ -344,6 +347,58 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
         } finally {
             ThreadLocalUtil.clear();
+        }
+    }
+
+    @Override
+    public Object invokeDigitalTwinStreamService(MultipartFile file, String twinCode, Map<String, Object> params) {
+        String directory = null;
+        String entityCode = null;
+        if (params != null && !params.isEmpty()) {
+            Object dirObj = params.get("directory");
+            directory = dirObj != null ? dirObj.toString() : null;
+            Object entityCodeObj = params.get("entityCode");
+            entityCode = entityCodeObj != null ? entityCodeObj.toString() : null;
+        }
+        try {
+            if (StrUtil.isEmpty(entityCode)) {
+                return Response.failure("[参数错误] 缺少实体编码！");
+            }
+            String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
+            Map<Object, Object> entityBaseInfo = igniteCacheAble.getHashEntries(baseInfoCacheKey);
+            if (null == entityBaseInfo) {
+                return Response.failure("[参数错误] 文档库实体不存在！");
+            }
+            if (entityBaseInfo.containsKey("lineage")) {
+                List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
+                if (lineage == null || lineage.isEmpty() || !lineage.contains(FileRepository.class.getSimpleName())) {
+                    return Response.failure("[参数错误] 当前本体不是文档库！");
+                }
+            }
+
+//            Map<String, Object> tmpParams = new HashMap<>();
+//            tmpParams.put("entityCode", entityCode);
+//            Object flagResult = this.invokeDigitalTwinService(tmpParams, "DigitalTwin", "hasTwinEntity", null, response, null);
+//            log.info("调用“实体是否存在”服务参数: [{}], 结果result: [{}]", JSON.toJSONString(tmpParams), JSON.toJSONString(flagResult));
+//            DataSet dataSet = DataSet.fromJSON(new org.json.JSONObject(flagResult));
+//            KVCollection row = dataSet.getRow(0);
+//            if (row == null) {
+//                return Response.failure("[参数错误] 文档库实体不存在！");
+//            }
+            String realDirectory = StrUtil.isNotEmpty(directory) ? twinCode + "/" + entityCode + "/" + directory : twinCode + "/" + entityCode;
+            MinIoUploadResDTO result = minioAble.upload(file, FileRepository.FILE_REPOSITORY_BUCKET_NAME, realDirectory + "/");
+
+            JSONObject resultObj = new JSONObject();
+            resultObj.put("name", StrUtil.isNotEmpty(result.getMinFileName()) ? result.getMinFileName().replace(twinCode + "/" + entityCode + "/", "") : result.getMinFileName());
+            resultObj.put("url", result.getMinFileUrl());
+
+            log.info("invokeDigitalTwinStreamService completed [result={}].", resultObj);
+
+            return Response.success(resultObj);
+        } catch (Exception e) {
+            log.error("invokeDigitalTwinStreamService error", e);
+
+            return Response.failure();
         }
     }
 

@@ -13,7 +13,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,6 +38,54 @@ public class DigitalTwinApiController {
     static {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
+    }
+
+    /**
+     * 执行孪生体实体服务接口
+     * {
+     *     "entityCode": "demo_twin202405101016",
+     *     "directory": "dir"
+     * }
+     *
+     * @param params
+     * @param twinCode
+     * @return
+     */
+    @Operation(summary = "孪生体服务接口", description = "执行孪生体实体服务接口",
+            parameters = {
+                    @Parameter(name = "file", description = "上传的文档", required = false),
+                    @Parameter(name = "params", description = "服务执行参数，需要abilityCode，可能需要entityCode", required = false),
+                    @Parameter(name = "twinCode", description = "孪生体编码", required = true),
+//                    @Parameter(name = "serviceCode", description = "服务编码", required = true),
+                    @Parameter(name = "X-Trace-Id", description = "追踪id"),
+                    @Parameter(name = "Debug", description = "是否调试模式")
+            })
+//    @PostMapping("/dt/api/stream/twin/{twinCode}/entity/{entityCode}/service/{serviceCode}")
+    @PostMapping(value = "/dt/api/twin/{twinCode}/stream/put", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    public Object invokeDigitalTwinStreamService(@RequestPart(value = "file", required = false)MultipartFile file,
+                                                 @RequestPart(value = "params", required = false) Map<String, Object> params,
+                                                 @PathVariable("twinCode") String twinCode,
+//                                                 @PathVariable("serviceCode") String serviceCode,
+                                                 @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                                                 @RequestHeader(name = HttpUtilities.DEBUG_HEADER, required = false) String debug,
+                                                 HttpServletResponse response) {
+        try {
+            log.info("DigitalTwin [{}] traceId[{}] params[{}] invoke start",
+                    twinCode, traceId, objectMapper.writeValueAsString(params));
+
+            Object result = digitalTwinApiService.invokeDigitalTwinStreamService(file, twinCode, params);
+            log.info("DigitalTwinApiController invokeDigitalTwinStreamService completed! result = [{}]", objectMapper.writeValueAsString(result));
+
+            // 若是调试模式，将traceId返回
+            return addTraceId(debug, result);
+        } catch (Exception e) {
+            log.error("执行孪生体[twinCode={}]文档上传 追踪[traceId={}]服务失败。", twinCode, traceId, e);
+
+            Response<Object> failure = Response.failure(String.format("孪生体[%s]执行文档上传服务失败，具体原因请查看后台日志。", twinCode));
+            return addTraceId(debug, failure);
+        } finally {
+            MDC.clear();
+        }
     }
 
     /**

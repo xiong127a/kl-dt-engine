@@ -365,4 +365,15 @@ public class TwinEntityController {
         }
         return Response.success();
     }
+
+    @Operation(summary = "查询实体重名", description = "查询某个领域内元素或者组织实体名称是否重复",
+            parameters = {
+                    @Parameter(name = "abilityCode", description = "领域code", required = true),
+                    @Parameter(name = "entityName", description = "实体名称", required = true),
+                    @Parameter(name = "entityType", description = "1：组织实体，2：元素实体", required = true),
+            })
+    @GetMapping(value = "/orgNameCheck")
+    public Response<Object> orgNameCheck(String abilityCode, String entityName, Integer entityType) {
+        return Response.success(entityService.orgNameCheck(abilityCode, entityName, entityType));
+    }
 }
