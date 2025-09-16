@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service;
 
+import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
@@ -7,6 +8,7 @@ import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.model.*;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.web.multipart.MultipartFile;
@@ -98,4 +100,9 @@ public interface TwinEntityService {
     Boolean doubleNameCheck(String entityName, String userId, String twinCode);
 
     List<DigitalTwinEntity> orgNameCheck(String abilityCode, String entityName, Integer entityType);
+
+
+    PageInfo<JSONObject> getTwinEntityProperty(TwinEntityQuery query);
+
+    JSONObject entityPropertyDetails(String entityId, String propertyCode);
 }
