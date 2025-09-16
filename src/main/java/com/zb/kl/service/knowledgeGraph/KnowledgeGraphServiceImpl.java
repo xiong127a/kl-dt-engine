@@ -659,29 +659,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     }
 
     /**
-     * 通过本体code查询当前本体下所有实体
-     *
-     * @param graphCode
-     * @param twinCode
-     * @param sortBy
-     * @param sortOrder
-     * @return
-     */
-    @Override
-    public APIResponse<Object> getEntityDataByTwinCode(String graphCode, String twinCode, String sortBy, String sortOrder) {
-        try {
-            KnowledgeGraphEdgeCreateDto entityCode = KnowledgeGraphEdgeCreateDto.builder()
-                    .organizationEntityCode(graphCode)
-                    .build();
-            Response response = graphDBOperations.getKnowledgeGraphEdgeColumns(entityCode);
-            return APIResponse.success(response.getData());
-        } catch (Exception e) {
-            log.error("getKnowledgeGraphEdgeSchema异常,e={}", e);
-            return APIResponse.failure(-1, "查询图谱字段定义异常:"+e);
-        }
-    }
-
-    /**
      * 查询图谱字段定义
      *
      * @param graphCode
@@ -698,6 +675,27 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         } catch (Exception e) {
             log.error("getKnowledgeGraphEdgeSchema异常,e={}", e);
             return APIResponse.failure(-1, "查询图谱字段定义异常:"+e);
+        }
+    }
+
+    /**
+     * 通过本体code查询当前本体下所有实体
+     *
+     * @param twinCode
+     * @param sortBy
+     * @param sortOrder
+     * @param pageNum
+     * @param pageSize
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize) {
+        try {
+            Response response = graphDBOperations.getEntityDataByTwinCode(twinCode, sortBy, sortOrder, pageNum, pageSize);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("getEntityDataByTwinCode异常,e={}", e);
+            return APIResponse.failure(-1, "通过本体code查询当前本体下所有实体:"+e);
         }
     }
 

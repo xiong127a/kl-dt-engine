@@ -548,6 +548,32 @@ public class NebulaUtil {
     }
 
     /**
+     * 根据本体code查询本体下所有实体
+     * MATCH (v:twin_entity_DT_EVENT)
+     * RETURN
+     *   v,v.PROP_shijian_Info.Attr_shijian AS orderColumn
+     * ORDER BY orderColumn DESC
+     * SKIP 2
+     * LIMIT 12;
+     * @return java.lang.String
+     * @Description 根据twinCode查询点
+     * @Param [spaceName, twinCode, sortBy, sortOrder, pageNum, pageSize]
+     **/
+    public static String getEntityDataByTwinCode(String spaceName, String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize) {
+
+        int skip = (pageNum - 1) * pageSize;
+        String tag = "";
+        tag = ":twin_entity_`" + twinCode + "`";
+
+        String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v %s) return v,v."+sortBy+" AS orderColumn ORDER BY orderColumn "
+                +sortOrder+" SKIP " + skip + " limit " + pageSize + ";",
+                spaceName,
+                tag);
+        log.info("根据本体code查询本体下所有实体 -gql语句:{}", vertexTagsQuery);
+        return vertexTagsQuery;
+    }
+
+    /**
      * @return java.lang.String
      * @Description 根据tag标签属性查询点
      * @Param [graphVertexTatAttributeQuery]
