@@ -630,11 +630,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
                 relationCondition.append(")");
             }
-
-            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== " + entityCode;
-
-            // 添加关系属性条件
-            if (relationCondition.length() > 0) {
+            //接拼后的格式：MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE id(a)== 'ENTITY_DT_lianmengouyajingjilianmeng' RETURN properties(b) as endTag
+            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== '" + entityCode + "'";
+            // 添加关系属性条件,判断下为AND ()时不接拼
+            if (relationCondition.length() > 0 && !relationCondition.toString().equalsIgnoreCase("AND ()")) {
                 ngql += relationCondition.toString();
             }
             ngql += " RETURN properties(b) as endTag ";
