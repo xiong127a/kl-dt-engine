@@ -614,7 +614,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             GraphInsertEdge graphInsertEdge = GraphInsertEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
+                    .edgeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【组织实体code】
                     .srcVid(request.getEntityCode())//源实体code
                     .dstVid(request.getRelaEntityCode())//关联实体code
                     .edgeList(edgeList)
@@ -745,7 +745,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             GraphDeleteEdge graphInsertEdge = GraphDeleteEdge.builder()
                     .space(request.getAbilityCode())//能力中心code
-                    .edgeName("knowledge_" + request.getOrganizationCode())//表名：knowledge_【组织实体code】
+                    .edgeName("knowledge_" + request.getGraphEntityCode())//表名：knowledge_【组织实体code】
                     .srcVid(request.getEntityCode())
                     .dstVid(request.getRelaEntityCode())
                     .rank(request.getRank())
@@ -849,7 +849,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     /**
      * 根据实体code查询实体详情
      *
-     * @param request
+     * @param entityCode
      * @return
      */
     @Override
