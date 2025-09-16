@@ -594,40 +594,42 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             //组装关系条件
             StringBuilder relationCondition = new StringBuilder();
 
-            relationCondition.append(" AND (");
-            for (int i = 0; i < relations.size(); i++) {
-                //多个关系间是或
-                if (i > 0) {
-                    relationCondition.append(" OR ");
-                }
-                RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
+            if (CollUtil.isNotEmpty(relations)) {
+                relationCondition.append(" AND (");
+                for (int i = 0; i < relations.size(); i++) {
+                    //多个关系间是或
+                    if (i > 0) {
+                        relationCondition.append(" OR ");
+                    }
+                    RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
 
-                /**
-                 * 关系属性和关系值,接拼成下面的格式
-                 * 单个值：AND e.relationName == '对抗'
-                 * 多个值：AND e.relationName IN ['对抗', '协同']
-                 */
-                String relationPropertyCode = relation.getRelationPropertyCode();
-                String condition = relation.getCondition();
-                List<String> relationPropertyValues = relation.getRelationPropertyValues();
-                //编码、条件和值都不为空时才组合条件
-                if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)) {
-                    relationCondition.append("e.").append(relationPropertyCode);
-                    if ("IN".equalsIgnoreCase(condition)) {
-                        relationCondition.append(" IN [");
-                        for (int j = 0; j < relationPropertyValues.size(); j++) {
-                            if (j > 0) {
-                                relationCondition.append(", ");
+                    /**
+                     * 关系属性和关系值,接拼成下面的格式
+                     * 单个值：AND e.relationName == '对抗'
+                     * 多个值：AND e.relationName IN ['对抗', '协同']
+                     */
+                    String relationPropertyCode = relation.getRelationPropertyCode();
+                    String condition = relation.getCondition();
+                    List<String> relationPropertyValues = relation.getRelationPropertyValues();
+                    //编码、条件和值都不为空时才组合条件
+                    if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)) {
+                        relationCondition.append("e.").append(relationPropertyCode);
+                        if ("IN".equalsIgnoreCase(condition)) {
+                            relationCondition.append(" IN [");
+                            for (int j = 0; j < relationPropertyValues.size(); j++) {
+                                if (j > 0) {
+                                    relationCondition.append(", ");
+                                }
+                                relationCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
                             }
-                            relationCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
+                            relationCondition.append("]");
+                        } else {
+                            relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
                         }
-                        relationCondition.append("]");
-                    } else {
-                        relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
                     }
                 }
+                relationCondition.append(")");
             }
-            relationCondition.append(")");
 
             String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== " + entityCode;
 
