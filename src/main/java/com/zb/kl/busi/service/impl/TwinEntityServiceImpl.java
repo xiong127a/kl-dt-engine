@@ -71,6 +71,10 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityRelationMapper relationMapper;
     @Resource
     private DigitalTwinEntityAliasMapper aliasMapper;
+    @Resource
+    private DigitalTwinEntityConfigMapper configMapper;
+    @Resource
+    private DigitalTwinEntityMcpMapper mcpMapper;
 
     @Resource
     private IgniteCacheAble igniteCacheAble;
@@ -273,6 +277,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
             aliasMapper.deleteByEntityId(twinEntity.getId());
+            configMapper.deleteByEntityId(twinEntity.getId());
+            mcpMapper.deleteByEntityId(twinEntity.getId());
 
             digitalTwinEntityMapper.deleteById(id);
 
