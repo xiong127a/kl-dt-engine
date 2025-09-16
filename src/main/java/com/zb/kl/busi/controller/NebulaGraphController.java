@@ -231,11 +231,22 @@ public class NebulaGraphController {
      */
     @PostMapping(value = "deleteKnowledgeGraphEdgeData")
     public Response deleteKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataDeleteDto request){
-        List<DigitalTwinEntity> entityList = entityMapper.queryEntityByCodeList(request.getEntityCode(), request.getAbilityCode());
-        List<DigitalTwinEntity> orgEntityList = entityMapper.queryEntityByCodeList(request.getGraphEntityCode(), request.getAbilityCode());
-        if(CollUtil.isEmpty(entityList) || CollUtil.isEmpty(orgEntityList)){
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
-        }
         return graphDBOperations.deleteKnowledgeGraphEdgeData(request);
+    }
+
+    /**
+     * 关系和属性管理-编辑回显
+     */
+    @PostMapping(value = "getKnowledgeGraphEdgeColumns")
+    public Response getKnowledgeGraphEdgeColumns(@RequestBody KnowledgeGraphEdgeCreateDto request){
+        return graphDBOperations.getKnowledgeGraphEdgeColumns(request);
+    }
+
+    /**
+     * 实体关系管理-编辑回显
+     */
+    @PostMapping(value = "getKnowledgeGraphEdgeData")
+    public Response getKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataQueryDto request){
+        return graphDBOperations.getKnowledgeGraphEdgeData(request);
     }
 }

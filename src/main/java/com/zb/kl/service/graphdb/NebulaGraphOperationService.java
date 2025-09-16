@@ -636,7 +636,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     /**
      * 查询知识图谱关系数据
      *
-     * @param graphCode 图谱code
+     * @param request 图谱code
      * @return
      */
     @Override

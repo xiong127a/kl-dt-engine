@@ -1,6 +1,7 @@
 package com.zb.kl.busi.controller;
 
 import cn.hutool.core.collection.CollUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.TwinEntityService;
@@ -375,5 +376,29 @@ public class TwinEntityController {
     @GetMapping(value = "/orgNameCheck")
     public Response<Object> orgNameCheck(String abilityCode, String entityName, Integer entityType) {
         return Response.success(entityService.orgNameCheck(abilityCode, entityName, entityType));
+    }
+
+    @Operation(summary = "查询实体属性列表", description = "查询实体属性列表",
+            parameters = {
+                    @Parameter(name = "abilityCode", description = "领域code", required = true),
+                    @Parameter(name = "twinCode", description = "孪生体code", required = true),
+                    @Parameter(name = "pageNo", description = "当前页数", required = true),
+                    @Parameter(name = "pageSize", description = "每页显示条数", required = true),
+                    @Parameter(name = "entityType", description = "1：组织实体，2：元素实体", required = true),
+                    @Parameter(name = "organizationCode", description = "组织code", required = true)
+            })
+    @GetMapping(value = "/getTwinEntityProperty")
+    public Response<Object> getTwinEntityProperty(TwinEntityQuery query) {
+        return Response.success(entityService.getTwinEntityProperty(query));
+    }
+
+    @Operation(summary = "查询实体属性详情", description = "查询实体属性详情",
+            parameters = {
+                    @Parameter(name = "entityId", description = "实体id", required = true),
+                    @Parameter(name = "propertyCode", description = "属性code", required = true)
+            })
+    @GetMapping(value = "/entityPropertyDetails")
+    public Response<Object> entityPropertyDetails(String entityId, String propertyCode){
+        return Response.success(entityService.entityPropertyDetails(entityId, propertyCode));
     }
 }

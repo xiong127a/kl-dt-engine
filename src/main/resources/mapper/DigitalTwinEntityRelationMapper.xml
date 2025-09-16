@@ -209,6 +209,9 @@
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
             AND TWIN_ID = #{twinEntity.twinId}
         </if>
+        <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
+            AND TWIN_CODE = #{twinEntity.twinCode}
+        </if>
         <if test="null != twinEntity.userId and '' != twinEntity.userId">
             AND USER_ID = #{twinEntity.userId}
         </if>
@@ -238,6 +241,9 @@
         </if>
         <if test="null != twinEntity.twinId and '' != twinEntity.twinId">
             AND TWIN_ID = #{twinEntity.twinId}
+        </if>
+        <if test="null != twinEntity.twinCode and '' != twinEntity.twinCode">
+            AND TWIN_CODE = #{twinEntity.twinCode}
         </if>
         <if test="null != twinEntity.userId and '' != twinEntity.userId">
             AND USER_ID = #{twinEntity.userId}
