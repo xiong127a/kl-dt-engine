@@ -466,8 +466,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //实体属性，动态生成
             for (KGNebulaEdgeSchemaDto property : propertys) {
                 String allowNull = StrUtil.isNotEmpty(property.getAllowNull()) ? property.getAllowNull() : "NULL";
-                String defaultValue = StrUtil.isNotEmpty(property.getDefautlValue()) ? property.getDefautlValue() : "NULL";
-                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), property.getAllowNull(), property.getDefautlValue()));
+                String defaultValue = StrUtil.isNotEmpty(property.getDefaultValue()) ? property.getDefaultValue() : "NULL";
+                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), property.getAllowNull(), property.getDefaultValue()));
                 //propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
             }
 
