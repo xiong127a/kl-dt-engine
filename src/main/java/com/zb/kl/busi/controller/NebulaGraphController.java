@@ -200,7 +200,7 @@ public class NebulaGraphController {
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
         }
 
-        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(request.getOrganizationCode());
+        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(request.getGraphEntityCode());
         if(configuration == null){
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, "配置不存在");
         }
@@ -232,7 +232,7 @@ public class NebulaGraphController {
     @PostMapping(value = "deleteKnowledgeGraphEdgeData")
     public Response deleteKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataDeleteDto request){
         List<DigitalTwinEntity> entityList = entityMapper.queryEntityByCodeList(request.getEntityCode(), request.getAbilityCode());
-        List<DigitalTwinEntity> orgEntityList = entityMapper.queryEntityByCodeList(request.getOrganizationCode(), request.getAbilityCode());
+        List<DigitalTwinEntity> orgEntityList = entityMapper.queryEntityByCodeList(request.getGraphEntityCode(), request.getAbilityCode());
         if(CollUtil.isEmpty(entityList) || CollUtil.isEmpty(orgEntityList)){
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
         }
