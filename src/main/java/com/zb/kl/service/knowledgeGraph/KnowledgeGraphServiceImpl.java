@@ -689,7 +689,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize) {
+    public APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, Integer pageNum, Integer pageSize) {
         try {
             Response response = graphDBOperations.getEntityDataByTwinCode(twinCode, sortBy, sortOrder, pageNum, pageSize);
             return APIResponse.success(response.getData());
