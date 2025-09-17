@@ -287,8 +287,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
             relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
             aliasMapper.deleteByEntityId(twinEntity.getId());
-            configMapper.deleteByEntityId(twinEntity.getId());
-            mcpMapper.deleteByEntityId(twinEntity.getId());
+//            configMapper.deleteByEntityId(twinEntity.getId());
+//            mcpMapper.deleteByEntityId(twinEntity.getId());
 
             digitalTwinEntityMapper.deleteById(id);
 
