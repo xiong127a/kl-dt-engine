@@ -234,9 +234,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //字段值
             List<Object> tagValueList = new ArrayList<>();
             tagList.add("abilityCode");
-            tagValueList.add(request.getEntityId());
-            tagList.add("entityId");
             tagValueList.add(request.getAbilityCode());
+            tagList.add("entityId");
+            tagValueList.add(request.getEntityId());
             tagList.add("entityCode");
             tagValueList.add(request.getEntityCode());
             tagList.add("entityName");
