@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.statistics.*;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.*;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.utils.response.Response;
@@ -697,6 +698,228 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         } catch (Exception e) {
             log.error("getEntityDataByTwinCode异常,e={}", e);
             return APIResponse.failure(-1, "通过本体code查询当前本体下所有实体:"+e);
+        }
+    }
+
+    /**
+     * 根据本体code+属性(可选)查所有实体数量
+     *
+     * @param twinCode
+     * @param relations
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getEntityNumByTwinCodeAndProperties(JSONObject request) {
+        try {
+            //组装属性过滤条件
+            StringBuilder propertyCondition = new StringBuilder();
+            KGEntityStatisticsRequestDto kgEntityStatisticsRequestDto = JSON.parseObject(request.toString(), KGEntityStatisticsRequestDto.class);
+            List<KGTwinCodeAndPropertiesDto> twinCodeAndProperties = kgEntityStatisticsRequestDto.getTwinCodeAndProperties();
+
+            if (CollUtil.isEmpty(twinCodeAndProperties)) {
+                return APIResponse.failure(-1, "twinCodeAndProperties不能为空");
+            }
+            List<KGEntityStatisticsResponseDto> resultList = new ArrayList<>();
+
+            for (KGTwinCodeAndPropertiesDto twinCodeAndProperty : twinCodeAndProperties) {
+                String twinCode = twinCodeAndProperty.getTwinCode();
+                //实体数量,默认为0
+                int entityNum = 0;
+                //属性和值,可选
+                List<KGPropertyCodeAndValuesDto> propertyCodeAndValues = twinCodeAndProperty.getPropertyCodeAndValues();
+                //不过滤属性
+                if (CollUtil.isNotEmpty(propertyCodeAndValues)) {
+                    /**
+                     * MATCH (v:twin_entity_DT_EVENT)
+                     * WHERE v.twin_entity_DT_EVENT.entityName == "中美气候特使上海会谈"
+                     * RETURN COUNT(v);
+                     */
+                    propertyCondition.append(" AND (");
+                    //遍历本体进行统计
+                    for (int i = 0; i < propertyCodeAndValues.size(); i++) {
+                        //多个属性是且
+                        if (i > 0) {
+                            propertyCondition.append(" AND ");
+                        }
+                        KGPropertyCodeAndValuesDto propertyCodeAndValuesDto = propertyCodeAndValues.get(i);
+
+                        /**
+                         * 关系属性和关系值,接拼成下面的格式
+                         * 单个值：AND e.relationName == '对抗'
+                         * 多个值：AND e.relationName IN ['对抗', '协同']
+                         */
+                        String propertyCode = propertyCodeAndValuesDto.getPropertyCode();
+                        String condition = propertyCodeAndValuesDto.getCondition();
+                        List<String> relationPropertyValues = propertyCodeAndValuesDto.getPropertyValues();
+                        //编码、条件和值都不为空时才组合条件
+                        if (StrUtil.isNotEmpty(propertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)) {
+                            propertyCondition.append("v.twin_entity_").append(twinCode).append(".").append(propertyCode);
+                            if ("IN".equalsIgnoreCase(condition)) {
+                                propertyCondition.append(" IN [");
+                                for (int j = 0; j < relationPropertyValues.size(); j++) {
+                                    if (j > 0) {
+                                        propertyCondition.append(", ");
+                                    }
+                                    propertyCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
+                                }
+                                propertyCondition.append("]");
+                            } else {
+                                //非IN时
+                                propertyCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
+                            }
+                        }
+                    }
+                    propertyCondition.append(")");
+                }
+                String tag = ":twin_entity_" + twinCode;
+                String ngql = String.format("MATCH p=(v %s) WHERE 1==1 ", tag);
+                // 添加关系属性条件,判断下为AND ()时不接拼
+                if (propertyCondition.length() > 0 && !propertyCondition.toString().trim().equalsIgnoreCase("AND ()")) {
+                    ngql += propertyCondition.toString();
+                }
+                ngql += " RETURN COUNT(v) ";
+
+                NGQLQueryDto ngqlQueryDto = NGQLQueryDto.builder()
+                        .nGQL(ngql)
+                        .build();
+                //取data->data中每个元素的row response={"code":0,"msg":"请求成功！","data":[{"latencyInUs":3367,"spaceName":"kl_ability_center","data":[{"meta":[null],"row":["2"]}],"columns":["COUNT(v)"],"errors":{"code":0}}]}
+                Response response = graphDBOperations.executeNGQL(ngqlQueryDto);
+                if (Response.success().getCode() == response.getCode()) {
+                    // 处理返回的row数据
+                    List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                    if (CollUtil.isNotEmpty(dataList)) {
+                        AttributeVo attributeVo = dataList.get(0);
+                        List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
+                        if (CollUtil.isNotEmpty(innerDataList)) {
+                            AttributeVo.DataBean dataBean = innerDataList.get(0);
+                            List<String> rowList = dataBean.getRow();
+                            if (CollUtil.isNotEmpty(rowList)) {
+                                entityNum = Integer.parseInt(rowList.get(0));
+                            }
+                        }
+                    } else {
+                        log.info("执行ngql={}没有符合条件的数据", ngql);
+                        return APIResponse.failure(-1, "没有符合条件的数据");
+                    }
+                }
+                KGEntityStatisticsResponseDto kgEntityStatisticsResponseDto = KGEntityStatisticsResponseDto.builder()
+                        .twinCode(twinCode)
+                        .entityNum(entityNum)
+                        .build();
+                resultList.add(kgEntityStatisticsResponseDto);
+            }
+            return APIResponse.success(resultList);
+        } catch (Exception e) {
+            log.error("getEntityNumByTwinCodeAndRelation异常,e={}", e);
+            return APIResponse.failure(-1, "获取实体数量异常:"+e);
+        }
+    }
+
+    /**
+     * 通过关系属性统计关系数量
+     *
+     * @param graphCode
+     * @param request
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, JSONObject request) {
+        try {
+            //组装属性过滤条件
+            StringBuilder propertyCondition = new StringBuilder();
+            KGRelationNumStatisticsRequestDto kgEntityStatisticsRequestDto = JSON.parseObject(request.toString(), KGRelationNumStatisticsRequestDto.class);
+            List<RelationPropertyCodeAndValueDto> relations = kgEntityStatisticsRequestDto.getRelations();
+
+            if (CollUtil.isEmpty(relations)) {
+                return APIResponse.failure(-1, "relations不能为空");
+            }
+            List<KGRelationNumStatisticsResponseDto> resultList = new ArrayList<>();
+
+            //组装关系条件
+            for (int i = 0; i < relations.size(); i++) {
+                //关系数量,默认为0
+                int relatioNum = 0;
+
+                StringBuilder relationCondition = new StringBuilder();
+                //多个关系间是或
+                if (i > 0) {
+                    relationCondition.append(" AND ( ");
+                }
+                RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
+
+                /**
+                 * 关系属性和关系值,接拼成下面的格式
+                 * 单个值：AND e.relationName == '对抗'
+                 * 多个值：AND e.relationName IN ['对抗', '协同']
+                 */
+                String relationPropertyCode = relation.getRelationPropertyCode();
+                String condition = relation.getCondition();
+                List<String> relationPropertyValues = relation.getRelationPropertyValues();
+                //编码、条件和值都不为空时才组合条件
+                if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)) {
+                    relationCondition.append("e.").append(relationPropertyCode);
+                    if ("IN".equalsIgnoreCase(condition)) {
+                        relationCondition.append(" IN [");
+                        for (int j = 0; j < relationPropertyValues.size(); j++) {
+                            if (j > 0) {
+                                relationCondition.append(", ");
+                            }
+                            relationCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
+                        }
+                        relationCondition.append("]");
+                    } else {
+                        relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
+                    }
+                }
+                relationCondition.append(")");
+                /**
+                 * 接拼后的nGQL
+                 * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)
+                 * WHERE 1==1
+                 * AND e.relationName =="包含"
+                 * RETURN COUNT(e)
+                 */
+                String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE 1==1 ";
+                // 添加关系属性条件,判断下为AND ()时不接拼
+                if (relationCondition.length() > 0 && !relationCondition.toString().trim().equalsIgnoreCase("AND ()")) {
+                    ngql += relationCondition.toString();
+                }
+                ngql += " RETURN COUNT(e) ";
+
+                NGQLQueryDto ngqlQueryDto = NGQLQueryDto.builder()
+                        .nGQL(ngql)
+                        .build();
+                //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
+                Response response = graphDBOperations.executeNGQL(ngqlQueryDto);
+                if (Response.success().getCode() == response.getCode()) {
+                    // 处理返回的row数据
+                    List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                    if (CollUtil.isNotEmpty(dataList)) {
+                        AttributeVo attributeVo = dataList.get(0);
+                        List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
+                        if (CollUtil.isNotEmpty(innerDataList)) {
+                            AttributeVo.DataBean dataBean = innerDataList.get(0);
+                            List<String> rowList = dataBean.getRow();
+                            if (CollUtil.isNotEmpty(rowList)) {
+                                relatioNum = Integer.parseInt(rowList.get(0));
+                            }
+                        }
+                    } else {
+                        log.info("执行ngql={}没有符合条件的数据", ngql);
+                        return APIResponse.failure(-1, "没有符合条件的数据");
+                    }
+                }
+                KGRelationNumStatisticsResponseDto kgEntityStatisticsResponseDto = KGRelationNumStatisticsResponseDto.builder()
+                        .relationPropertyCode(relationPropertyCode)
+                        .relationNum(relatioNum)
+                        .build();
+                resultList.add(kgEntityStatisticsResponseDto);
+            }
+
+            return APIResponse.success(resultList);
+        } catch (Exception e) {
+            log.error("getEntityNumByGraphCodeAndRelaProperties异常,e={}", e);
+            return APIResponse.failure(-1, "获取关系数量异常:"+e);
         }
     }
 
