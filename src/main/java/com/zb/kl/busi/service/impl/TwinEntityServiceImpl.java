@@ -10,6 +10,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
@@ -56,6 +57,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.annotation.Resource;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -988,6 +991,30 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public JSONArray dimEntityName(String entityName, Long pageNo, Long pageSize) {
+        if(pageNo == null || pageNo < 0){
+            pageNo = 1L;
+        }
+        if(pageSize == null || pageSize < 0){
+            pageSize = 10L;
+        }
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.dimEntityName(entityName, pageNo, pageSize);
+        if(list == null || list.isEmpty()){
+            return new JSONArray();
+        }
+        JSONArray array = new JSONArray();
+        for (DigitalTwinEntity entity : list){
+            JSONObject json = new JSONObject();
+            json.put("entityId", entity.getId());
+            json.put("entityCode", entity.getEntityCode());
+            json.put("entityName", entity.getEntityName());
+            json.put("twinCode", entity.getTwinCode());
+            array.add(json);
+        }
+        return array;
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity) {

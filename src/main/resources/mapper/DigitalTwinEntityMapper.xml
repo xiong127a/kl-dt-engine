@@ -484,4 +484,8 @@
         SELECT id, ENTITY_CODE,ENTITY_NAME,TWIN_ID,TWIN_CODE,TWIN_NAME,ORGANIZATION_ID FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{abilityCode} AND ENTITY_TYPE = #{entityType} AND ENTITY_NAME = #{entityName}
     </select>
 
+    <select id="dimEntityName" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ENTITY_NAME LIKE CONCAT('%', #{entityName}, '%') limit #{pageNo}, #{pageSize}
+    </select>
+
 </mapper>
