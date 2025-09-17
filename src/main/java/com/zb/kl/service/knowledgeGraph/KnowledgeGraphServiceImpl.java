@@ -800,6 +800,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         log.info("执行ngql={}没有符合条件的数据", ngql);
                         return APIResponse.failure(-1, "没有符合条件的数据");
                     }
+                }else{
+                    log.info("执行ngql={}错误：{}", ngql, response.getData());
                 }
                 KGEntityStatisticsResponseDto kgEntityStatisticsResponseDto = KGEntityStatisticsResponseDto.builder()
                         .twinCode(twinCode)
@@ -838,10 +840,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 int relatioNum = 0;
 
                 StringBuilder relationCondition = new StringBuilder();
-                //多个关系间是或
-                if (i > 0) {
-                    relationCondition.append(" AND ( ");
-                }
                 RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
 
                 /**
@@ -854,6 +852,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 List<String> relationPropertyValues = relation.getRelationPropertyValues();
                 //编码、条件和值都不为空时才组合条件
                 if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)) {
+                    //多个关系间是且
+                    relationCondition.append(" AND ");
                     relationCondition.append("e.").append(relationPropertyCode);
                     if ("IN".equalsIgnoreCase(condition)) {
                         relationCondition.append(" IN [");
@@ -868,7 +868,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
                     }
                 }
-                relationCondition.append(")");
                 /**
                  * 接拼后的nGQL
                  * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)
@@ -908,6 +907,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
                 KGRelationNumStatisticsResponseDto kgEntityStatisticsResponseDto = KGRelationNumStatisticsResponseDto.builder()
                         .relationPropertyCode(relationPropertyCode)
+                        .relationPropertyValues(relationPropertyValues)
                         .relationNum(relatioNum)
                         .build();
                 resultList.add(kgEntityStatisticsResponseDto);
