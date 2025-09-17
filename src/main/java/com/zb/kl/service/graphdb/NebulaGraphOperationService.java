@@ -332,6 +332,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 return Response.failure();
             }
         } catch (Exception e) {
+            log.error("deleteTwinEntityData异常,e={}", e);
             return Response.failure(e.getMessage());
         }
         return Response.success(list);
