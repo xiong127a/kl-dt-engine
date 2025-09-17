@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
@@ -105,4 +106,11 @@ public interface TwinEntityService {
     PageInfo<JSONObject> getTwinEntityProperty(TwinEntityQuery query);
 
     JSONObject entityPropertyDetails(String entityId, String propertyCode);
+
+    /**
+     * 模糊查询实体名称
+     * @param entityName
+     * @return
+     */
+    JSONArray dimEntityName(String entityName, Long pageNo, Long pageSize);
 }

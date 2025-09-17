@@ -10,12 +10,16 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.entity.*;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
@@ -24,7 +28,6 @@ import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDropDto;
@@ -48,6 +51,7 @@ import com.zb.kl.model.TwinBaseVo;
 import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.ColUtil;
 import com.zb.kl.util.MenuUtils;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,7 +60,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.annotation.Resource;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -308,7 +311,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         // 删除实体缓存
         deleteEntityCache(twinEntity);
 
-        graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+        graphDBOperations.dropTwinEntity(TwinEntityCreateDto.builder()
                 .abilityCode(abilityCenterCode)
                 .twinCode(twinEntity.getEntityCode())
                 .build());
@@ -988,6 +991,30 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public JSONArray dimEntityName(String entityName, Long pageNo, Long pageSize) {
+        if(pageNo == null || pageNo < 0){
+            pageNo = 1L;
+        }
+        if(pageSize == null || pageSize < 0){
+            pageSize = 10L;
+        }
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.dimEntityName(entityName, pageNo, pageSize);
+        if(list == null || list.isEmpty()){
+            return new JSONArray();
+        }
+        JSONArray array = new JSONArray();
+        for (DigitalTwinEntity entity : list){
+            JSONObject json = new JSONObject();
+            json.put("entityId", entity.getId());
+            json.put("entityCode", entity.getEntityCode());
+            json.put("entityName", entity.getEntityName());
+            json.put("twinCode", entity.getTwinCode());
+            array.add(json);
+        }
+        return array;
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity) {

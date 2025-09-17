@@ -2,7 +2,7 @@ package com.zb.kl.test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.TestApplication;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
+import io.a2a.spec.AgentCard;
 import lombok.extern.slf4j.Slf4j;
 
 /**
