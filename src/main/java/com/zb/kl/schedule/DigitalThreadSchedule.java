@@ -5,6 +5,7 @@ import com.zb.kl.kldtskeleton.entity.DigitalThreadEntity2;
 import com.zb.kl.kldtskeleton.managers.DigitalThreadManager;
 import com.zb.kl.mapper.DigitalThreadEntity2Mapper;
 import jakarta.annotation.Resource;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
