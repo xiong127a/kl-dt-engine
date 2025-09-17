@@ -43,8 +43,8 @@ public class OkHttpConfiguration {
     public OkHttpClient okHttpClient() {
         return new OkHttpClient.Builder()
                 .sslSocketFactory(sslSocketFactory(), x509TrustManager())
-                // 是否开启缓存
-                .retryOnConnectionFailure(false)
+                // 失败重试
+                .retryOnConnectionFailure(true)
                 .connectionPool(pool())
                 .connectTimeout(connectTimeout, TimeUnit.SECONDS)
                 //读取超时时间

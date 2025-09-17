@@ -4,10 +4,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.zb.kl.kldtskeleton.entity.DigitalThreadEntity2;
 import com.zb.kl.kldtskeleton.managers.DigitalThreadManager;
 import com.zb.kl.mapper.DigitalThreadEntity2Mapper;
-import org.springframework.scheduling.annotation.Scheduled;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.Resource;
 import java.util.List;
 
 /**
