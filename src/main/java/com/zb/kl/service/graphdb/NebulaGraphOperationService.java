@@ -316,7 +316,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @return
      */
     @Override
-    public Response deleteTwinEntity(TwinEntityCreateDto request) {
+    public Response dropTwinEntity(TwinEntityCreateDto request) {
         request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {
