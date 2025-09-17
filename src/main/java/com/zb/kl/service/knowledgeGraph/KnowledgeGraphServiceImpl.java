@@ -841,7 +841,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 if (i > 0) {
                     relationCondition.append(" AND ( ");
                 }
-                RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
+                RelationPropertyCodeAndValueDto relation = relations.get(i);
 
                 /**
                  * 关系属性和关系值,接拼成下面的格式
