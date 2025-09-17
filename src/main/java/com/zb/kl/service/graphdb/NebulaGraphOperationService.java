@@ -152,9 +152,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体表字段
             List<PropertyBean> propertyList = new ArrayList<>();
+            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("entityId", "string", "孪生体实体id", "NULL", "NULL"));
             propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
             propertyList.add(new PropertyBean("entityName", "string", "孪生体实体名称", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
             List<TwinEntityPropertyDto> propertys = request.getPropertyList();
             //实体属性，动态生成
             for (TwinEntityPropertyDto property : propertys) {
@@ -233,6 +234,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //字段值
             List<Object> tagValueList = new ArrayList<>();
             tagList.add("abilityCode");
+            tagValueList.add(request.getEntityId());
+            tagList.add("entityId");
             tagValueList.add(request.getAbilityCode());
             tagList.add("entityCode");
             tagValueList.add(request.getEntityCode());
