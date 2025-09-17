@@ -709,7 +709,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> getEntityNumByTwinCodeAndProperties(List<KGTwinCodeAndPropertiesDto> twinCodeAndProperties) {
+    public APIResponse<Object> getEntityNumByTwinCodeAndProperties(List<JSONObject> twinCodeAndProperties) {
         try {
             //组装属性过滤条件
             StringBuilder propertyCondition = new StringBuilder();
@@ -719,12 +719,13 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }
             List<KGEntityStatisticsResponseDto> resultList = new ArrayList<>();
 
-            for (KGTwinCodeAndPropertiesDto twinCodeAndProperty : twinCodeAndProperties) {
-                String twinCode = twinCodeAndProperty.getTwinCode();
+            for (JSONObject twinCodeAndPropertyJsonObj : twinCodeAndProperties) {
+                KGTwinCodeAndPropertiesDto twinCodeAndPropertyDto = JSON.parseObject(twinCodeAndPropertyJsonObj.toString(), KGTwinCodeAndPropertiesDto.class);
+                String twinCode = twinCodeAndPropertyDto.getTwinCode();
                 //实体数量,默认为0
                 int entityNum = 0;
                 //属性和值,可选
-                List<KGPropertyCodeAndValuesDto> propertyCodeAndValues = twinCodeAndProperty.getPropertyCodeAndValues();
+                List<KGPropertyCodeAndValuesDto> propertyCodeAndValues = twinCodeAndPropertyDto.getPropertyCodeAndValues();
                 //不过滤属性
                 if (CollUtil.isNotEmpty(propertyCodeAndValues)) {
                     /**
@@ -821,7 +822,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<RelationPropertyCodeAndValueDto> relations) {
+    public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<JSONObject> relations) {
         try {
             //组装属性过滤条件
             StringBuilder propertyCondition = new StringBuilder();
@@ -841,7 +842,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 if (i > 0) {
                     relationCondition.append(" AND ( ");
                 }
-                RelationPropertyCodeAndValueDto relation = relations.get(i);
+                RelationPropertyCodeAndValueDto relation = JSON.parseObject(relations.get(i).toString(), RelationPropertyCodeAndValueDto.class);
 
                 /**
                  * 关系属性和关系值,接拼成下面的格式
