@@ -311,6 +311,33 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 删除TAG中VERTEX
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteTwinEntityData(TwinEntityDataInsertUpdateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            String vidType = graphCommonService.getVidType(request.getAbilityCode());
+            List<TwinEntityPropertyDto> propertyList = request.getPropertyList();
+
+            GraphDeleteVertex graphDeleteVertex = GraphDeleteVertex.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .vid(request.getEntityCode())//实体code
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.deleteVertex(graphDeleteVertex, vidType), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
      * 删除孪生体实体表
      * @param request
      * @return
