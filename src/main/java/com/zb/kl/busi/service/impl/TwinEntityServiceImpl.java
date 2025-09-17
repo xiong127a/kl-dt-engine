@@ -31,7 +31,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDropDto;
-import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityCreateDto;
+import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityDataInsertUpdateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
@@ -311,9 +311,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         // 删除实体缓存
         deleteEntityCache(twinEntity);
 
-        graphDBOperations.dropTwinEntity(TwinEntityCreateDto.builder()
-                .abilityCode(abilityCenterCode)
-                .twinCode(twinEntity.getEntityCode())
+        //删除图数据库数据
+        graphDBOperations.deleteTwinEntityData(TwinEntityDataInsertUpdateDto.builder()
+                .entityCode(entityCode)
                 .build());
 
         DigitalEntitiesManager.getInstance().remove(entityCode);
