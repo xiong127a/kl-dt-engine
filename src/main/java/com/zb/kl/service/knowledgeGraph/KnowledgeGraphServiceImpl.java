@@ -709,12 +709,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> getEntityNumByTwinCodeAndProperties(JSONObject request) {
+    public APIResponse<Object> getEntityNumByTwinCodeAndProperties(List<KGTwinCodeAndPropertiesDto> twinCodeAndProperties) {
         try {
             //组装属性过滤条件
             StringBuilder propertyCondition = new StringBuilder();
-            KGEntityStatisticsRequestDto kgEntityStatisticsRequestDto = JSON.parseObject(request.toString(), KGEntityStatisticsRequestDto.class);
-            List<KGTwinCodeAndPropertiesDto> twinCodeAndProperties = kgEntityStatisticsRequestDto.getTwinCodeAndProperties();
 
             if (CollUtil.isEmpty(twinCodeAndProperties)) {
                 return APIResponse.failure(-1, "twinCodeAndProperties不能为空");
@@ -823,12 +821,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, JSONObject request) {
+    public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<RelationPropertyCodeAndValueDto> relations) {
         try {
             //组装属性过滤条件
             StringBuilder propertyCondition = new StringBuilder();
-            KGRelationNumStatisticsRequestDto kgEntityStatisticsRequestDto = JSON.parseObject(request.toString(), KGRelationNumStatisticsRequestDto.class);
-            List<RelationPropertyCodeAndValueDto> relations = kgEntityStatisticsRequestDto.getRelations();
 
             if (CollUtil.isEmpty(relations)) {
                 return APIResponse.failure(-1, "relations不能为空");
