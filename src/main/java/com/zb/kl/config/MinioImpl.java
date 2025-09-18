@@ -7,19 +7,19 @@ import com.zb.kl.kldtskeleton.utils.MinioAble;
 import io.minio.*;
 import io.minio.http.Method;
 import io.minio.messages.Bucket;
+import io.minio.messages.DeleteObject;
 import io.minio.messages.Item;
 import jakarta.annotation.Resource;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -381,6 +381,26 @@ public class MinioImpl implements MinioAble {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public void removeObjects(String bucketName, Set<String> fileNames) {
+        if (CollectionUtils.isEmpty(fileNames)) {
+            return;
+        }
+
+        Set<DeleteObject> objects = new HashSet<>();
+        for (String fileName : fileNames) {
+            if (!StringUtils.hasText(fileName)) {
+                continue;
+            }
+
+            objects.add(new DeleteObject(fileName));
+        }
+
+        minioClient.removeObjects(RemoveObjectsArgs.builder()
+                .bucket(bucketName)
+                .objects(objects)
+                .build());
     }
 
     /**

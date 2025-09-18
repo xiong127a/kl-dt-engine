@@ -13,12 +13,15 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @date 2024/1/26 17:03
@@ -41,17 +44,13 @@ public class DigitalTwinApiController {
     }
 
     /**
-     * 执行孪生体实体服务接口
-     * {
-     *     "entityCode": "demo_twin202405101016",
-     *     "directory": "dir"
-     * }
+     * 文件上传
      *
      * @param params
      * @param twinCode
      * @return
      */
-    @Operation(summary = "孪生体服务接口", description = "执行孪生体实体服务接口",
+    @Operation(summary = "文件上传", description = "文件上传",
             parameters = {
                     @Parameter(name = "file", description = "上传的文档", required = false),
                     @Parameter(name = "params", description = "服务执行参数，需要abilityCode，可能需要entityCode", required = false),
@@ -82,6 +81,62 @@ public class DigitalTwinApiController {
             log.error("执行孪生体[twinCode={}]文档上传 追踪[traceId={}]服务失败。", twinCode, traceId, e);
 
             Response<Object> failure = Response.failure(String.format("孪生体[%s]执行文档上传服务失败，具体原因请查看后台日志。", twinCode));
+            return addTraceId(debug, failure);
+        } finally {
+            MDC.clear();
+        }
+    }
+
+    @Operation(summary = "文件预览", description = "文件预览",
+            parameters = {
+                    @Parameter(name = "twinCode", description = "孪生体编码", required = true),
+                    @Parameter(name = "filename", description = "文件名", required = true),
+                    @Parameter(name = "X-Trace-Id", description = "追踪id"),
+                    @Parameter(name = "Debug", description = "是否调试模式")
+            })
+    @PostMapping("/dt/api/twin/{twinCode}/stream/previewFile")
+    public Object previewFile(@PathVariable("twinCode") String twinCode,
+                             @RequestParam("filename") String filename,
+                             @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                             @RequestHeader(name = HttpUtilities.DEBUG_HEADER, required = false) String debug) {
+        log.info("DigitalTwin [{}] traceId[{}] filename[{}] invoke start", twinCode, traceId, filename);
+        try {
+
+            ResponseEntity<ByteArrayResource> response = this.digitalTwinApiService.previewFile(filename);
+
+            return addTraceId(debug, response);
+        } catch (Exception e) {
+            log.error("执行孪生体[twinCode={}]文档预览 追踪[traceId={}]服务失败。", twinCode, traceId, e);
+
+            Response<Object> failure = Response.failure(String.format("孪生体[%s]执行文档预览失败，具体原因请查看后台日志。", twinCode));
+            return addTraceId(debug, failure);
+        } finally {
+            MDC.clear();
+        }
+    }
+
+    @Operation(summary = "移除文件", description = "移除文件",
+            parameters = {
+                    @Parameter(name = "twinCode", description = "孪生体编码", required = true),
+                    @Parameter(name = "filenames", description = "文件名", required = true),
+                    @Parameter(name = "X-Trace-Id", description = "追踪id"),
+                    @Parameter(name = "Debug", description = "是否调试模式")
+            })
+    @PostMapping("/dt/api/twin/{twinCode}/stream/removeFiles")
+    public Object previewFile(@PathVariable("twinCode") String twinCode,
+                              @RequestParam("filenames") Set<String> filenames,
+                              @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
+                              @RequestHeader(name = HttpUtilities.DEBUG_HEADER, required = false) String debug) {
+        log.info("DigitalTwin [{}] traceId[{}] filenames[{}] invoke start", twinCode, traceId, filenames);
+        try {
+
+            this.digitalTwinApiService.removeFiles(filenames);
+
+            return addTraceId(debug, null);
+        } catch (Exception e) {
+            log.error("执行孪生体[twinCode={}]移除文件 追踪[traceId={}]服务失败。", twinCode, traceId, e);
+
+            Response<Object> failure = Response.failure(String.format("孪生体[%s]执行移除文件失败，具体原因请查看后台日志。", twinCode));
             return addTraceId(debug, failure);
         } finally {
             MDC.clear();

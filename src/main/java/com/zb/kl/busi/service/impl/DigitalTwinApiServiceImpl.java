@@ -8,6 +8,7 @@ import com.baomidou.dynamic.datasource.annotation.DS;
 import com.google.common.collect.Lists;
 import com.zb.kl.busi.service.DigitalTwinApiService;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import com.zb.kl.kldtcommons.utils.response.Response;
@@ -32,16 +33,26 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StreamUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * @date 2024/4/11 15:26
@@ -399,6 +410,46 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             log.error("invokeDigitalTwinStreamService error", e);
 
             return Response.failure();
+        }
+    }
+
+    @Override
+    public ResponseEntity<ByteArrayResource> previewFile(String filename) {
+        if (!StringUtils.hasText(filename)) {
+            throw CommonException.error("文件名参数【filename】不能为空！");
+        }
+
+        InputStream object = this.minioAble.getObject(FileRepository.FILE_REPOSITORY_BUCKET_NAME, filename);
+        if (object == null) {
+            throw CommonException.error(String.format("文件 %s 不存在", filename));
+        }
+
+        try {
+            ByteArrayResource resource = new ByteArrayResource(StreamUtils.copyToByteArray(object));
+
+            Optional<MediaType> mediaType = MediaTypeFactory.getMediaType(filename);
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=" + filename)
+                    .contentType(mediaType.orElse(MediaType.APPLICATION_OCTET_STREAM))
+                    .body(resource);
+        } catch (Exception e) {
+            log.error(String.format("文件（%s）转换操作异常", filename), e);
+            throw CommonException.error(String.format("文件（%s）转换操作异常", filename));
+        }
+    }
+
+    @Override
+    public void removeFiles(Set<String> filenames) {
+        if (CollectionUtils.isEmpty(filenames)) {
+            throw CommonException.error("文件名参数【filenames】不能为空！");
+        }
+
+        try {
+            minioAble.removeObjects(FileRepository.FILE_REPOSITORY_BUCKET_NAME, filenames);
+        } catch (Exception e) {
+            log.error(String.format("批量移除文件【%s】异常", filenames), e);
+            throw CommonException.error("移除文件异常");
         }
     }
 

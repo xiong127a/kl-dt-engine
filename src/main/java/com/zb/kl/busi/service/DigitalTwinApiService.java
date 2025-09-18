@@ -1,9 +1,14 @@
 package com.zb.kl.busi.service;
 
+import com.zb.kl.kldtcommons.utils.response.Response;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @date 2024/4/11 15:25
@@ -41,4 +46,18 @@ public interface DigitalTwinApiService {
     Object invokeModelService(Map<String, Object> params, String abilityCode, String twinCode, String entityCode, String propCode, String serviceCode) throws Exception;
 
     Object invokeDigitalTwinStreamService(MultipartFile file, String twinCode, Map<String, Object> params);
+
+    /**
+     * 预览文件
+     * @param filename
+     * @return
+     */
+    ResponseEntity<ByteArrayResource> previewFile(String filename);
+
+    /**
+     * 移除文件
+     * @param filenames
+     * @return
+     */
+    void removeFiles(Set<String> filenames);
 }
