@@ -202,6 +202,9 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             }
                             entityCondition.append("]");
                         } else {
+                            if("=".equals(condition.trim())){
+                                condition = "==";
+                            }
                             // 其他条件处理
                             entityCondition.append(" ").append(condition).append(" '").append(propertyValues.get(0)).append("'");
                         }
@@ -291,7 +294,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
                 }else{
                     log.info("执行ngql={}没有符合条件的数据", ngql);
-                    return APIResponse.success(0, "没有符合条件的数据");
+                    return APIResponse.success(-1, "没有符合条件的数据");
                 }
             }
         } catch (Exception e) {
