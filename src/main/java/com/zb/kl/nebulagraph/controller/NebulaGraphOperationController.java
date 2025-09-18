@@ -55,7 +55,7 @@ public class NebulaGraphOperationController {
     @Operation(summary = "删除孪生体实体表")
     public Response deleteTwinEntity(@RequestBody TwinEntityCreateDto request) {
         request.setAbilityCode(abilityCenterCode);
-        return nebulaGraphOperationService.deleteTwinEntity(request);
+        return nebulaGraphOperationService.dropTwinEntity(request);
     }
 
     @PostMapping("/insertTwinEntityData")

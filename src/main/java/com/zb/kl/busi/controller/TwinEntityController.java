@@ -401,4 +401,15 @@ public class TwinEntityController {
     public Response<Object> entityPropertyDetails(String entityId, String propertyCode){
         return Response.success(entityService.entityPropertyDetails(entityId, propertyCode));
     }
+
+    @Operation(summary = "实体名称模糊查询", description = "实体名称模糊查询",
+            parameters = {
+                    @Parameter(name = "entityName", description = "实体名称", required = true),
+                    @Parameter(name = "pageNo", description = "当前页数", required = true),
+                    @Parameter(name = "pageSize", description = "每页显示条数", required = true)
+            })
+    @GetMapping(value = "/dimEntityName")
+    public Response<Object> dimEntityName(String entityName, Long pageNo, Long pageSize){
+        return Response.success(entityService.dimEntityName(entityName, pageNo, pageSize));
+    }
 }

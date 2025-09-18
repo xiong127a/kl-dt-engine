@@ -9,4 +9,8 @@
     <select id="getByEntityCode" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig">
         select * from DIGITAL_TWIN_ENTITY_CONFIG where ENTITY_CODE = #{entityCode}
     </select>
+
+    <delete id="deleteByEntityId">
+        delete from DIGITAL_TWIN_ENTITY_ALIAS where ENTITY_ID = #{entityId}
+    </delete>
 </mapper>

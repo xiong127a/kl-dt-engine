@@ -152,9 +152,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             // 孪生体实体表字段
             List<PropertyBean> propertyList = new ArrayList<>();
+            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("entityId", "string", "孪生体实体id", "NULL", "NULL"));
             propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));
             propertyList.add(new PropertyBean("entityName", "string", "孪生体实体名称", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
             List<TwinEntityPropertyDto> propertys = request.getPropertyList();
             //实体属性，动态生成
             for (TwinEntityPropertyDto property : propertys) {
@@ -234,6 +235,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<Object> tagValueList = new ArrayList<>();
             tagList.add("abilityCode");
             tagValueList.add(request.getAbilityCode());
+            tagList.add("entityId");
+            tagValueList.add(request.getEntityId());
             tagList.add("entityCode");
             tagValueList.add(request.getEntityCode());
             tagList.add("entityName");
@@ -308,12 +311,40 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 删除TAG中VERTEX
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteTwinEntityData(TwinEntityDataInsertUpdateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        List list = null;
+        try {
+            String vidType = graphCommonService.getVidType(request.getAbilityCode());
+            List<TwinEntityPropertyDto> propertyList = request.getPropertyList();
+
+            GraphDeleteVertex graphDeleteVertex = GraphDeleteVertex.builder()
+                    .space(request.getAbilityCode())//能力中心code
+                    .vid(request.getEntityCode())//实体code
+                    .build();
+            list = graphCommonService.executeJson(NebulaUtil.deleteVertex(graphDeleteVertex, vidType), CommonVo.class);
+            if (list.isEmpty()) {
+                return Response.failure();
+            }
+        } catch (Exception e) {
+            log.error("deleteTwinEntityData异常,e={}", e);
+            return Response.failure(e.getMessage());
+        }
+        return Response.success(list);
+    }
+
+    /**
      * 删除孪生体实体表
      * @param request
      * @return
      */
     @Override
-    public Response deleteTwinEntity(TwinEntityCreateDto request) {
+    public Response dropTwinEntity(TwinEntityCreateDto request) {
         request.setAbilityCode(abilityCenterCode);
         List list = null;
         try {

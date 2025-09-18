@@ -202,7 +202,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                         // 如果更新前实体表定义字段不包括现在实体表定义字段，则新建实体表定义
                         if (!originPropertiesSet.containsAll(prePropertiesSet)) {
                             // 先删除原来创建的实体定义表
-                            graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
+                            graphOperationService.dropTwinEntity(TwinEntityCreateDto.builder()
                                     .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                                     .twinCode(twinCode).build());
 
@@ -362,7 +362,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
 
         if (ymlPropConfig.getNebulaEnabled()) {
-            graphOperationService.deleteTwinEntity(TwinEntityCreateDto.builder()
+            graphOperationService.dropTwinEntity(TwinEntityCreateDto.builder()
                     .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                     .twinCode(twinCode).build());
         }

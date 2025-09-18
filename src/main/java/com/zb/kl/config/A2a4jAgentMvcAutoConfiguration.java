@@ -2,8 +2,10 @@ package com.zb.kl.config;
 
 
 import com.zb.kl.kldtmetadata.a2a.core.*;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.server.A2AServer;
+import io.a2a.server.tasks.InMemoryTaskStore;
+import io.a2a.server.tasks.TaskStore;
+import io.a2a.spec.AgentCard;
 import jakarta.validation.Validator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -19,13 +21,6 @@ import org.springframework.web.servlet.function.ServerResponse;
 @Configuration
 public class A2a4jAgentMvcAutoConfiguration {
 
-    @ConditionalOnMissingBean(PushNotificationSenderAuth.class)
-    @ConditionalOnClass(PushNotificationSenderAuth.class)
-    @Bean
-    public PushNotificationSenderAuth pushNotificationSenderAuth() {
-        return new PushNotificationSenderAuth();
-    }
-
     @ConditionalOnMissingBean(TaskStore.class)
     @ConditionalOnClass(InMemoryTaskStore.class)
     @Bean
@@ -37,16 +32,14 @@ public class A2a4jAgentMvcAutoConfiguration {
     @ConditionalOnClass(TaskManager.class)
     @Bean
     public TaskManager inMemoryTaskManager(AgentInvoker agentInvoker) {
-        return new InMemoryTaskManager(inMemoryTaskStore(), pushNotificationSenderAuth(), agentInvoker);
+        return new InMemoryTaskManager(inMemoryTaskStore(), agentInvoker);
     }
 
     @ConditionalOnMissingBean(ServerAdapter.class)
     @ConditionalOnClass(ServerAdapter.class)
     @Bean
-    public WebMvcSseServerAdapter webMvcSseServerAdapter(//AgentCard agentCard,
-                                                         TaskManager taskManager, Validator validator, PushNotificationSenderAuth pushNotificationSenderAuth) {
-
-        return new WebMvcSseServerAdapter(new AgentCard(), taskManager, validator, pushNotificationSenderAuth);
+    public WebMvcSseServerAdapter webMvcSseServerAdapter(TaskManager taskManager, Validator validator) {
+        return new WebMvcSseServerAdapter(taskManager, validator);
     }
 
     @ConditionalOnMissingBean(A2AServer.class)
