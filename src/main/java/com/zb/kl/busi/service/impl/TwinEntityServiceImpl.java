@@ -996,7 +996,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     @Override
     public JSONArray dimEntityName(String entityName, Long pageNo, Long pageSize) {
         if(pageNo == null || pageNo < 0){
-            pageNo = 1L;
+            pageNo = 0L;
         }
         if(pageSize == null || pageSize < 0){
             pageSize = 10L;
