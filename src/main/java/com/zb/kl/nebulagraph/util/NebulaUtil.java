@@ -567,7 +567,7 @@ public class NebulaUtil {
         String tag = "";
         tag = ":twin_entity_" + twinCode;
 
-        String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v %s) return v,v."+sortBy+" AS orderColumn ORDER BY orderColumn "
+        String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v %s) return v,v."+tag+"."+sortBy+" AS orderColumn ORDER BY orderColumn "
                 +sortOrder+" SKIP " + skip + " limit " + pageSize + ";",
                 spaceName,
                 tag);
