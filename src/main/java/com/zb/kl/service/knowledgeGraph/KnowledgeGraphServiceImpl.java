@@ -263,8 +263,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             if (relationCondition.length() > 0) {
                 ngql += relationCondition.toString();
             }
-            //生成插入子图的nGQL,子图名为:knowledge_【twinCode】
-            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType) VALUES \\\"' + id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + rank(e) + ':(\\\"' + e.abilityCode + '\\\",\\\"' + e.relationCode + '\\\",\\\"' + e.relationName + '\\\",\\\"' + e.linkType + '\\\");' AS insert_stmt";
+            //生成插入子图的nGQL,子图名为:knowledge_【子图实体code】
+            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) " +
+                    "VALUES \\\"' + id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + rank(e) " +
+                    "+ ':(\\\"' + e.abilityCode + '\\\",\\\"' + e.relationCode + '\\\",\\\"' + e.relationName + '\\\",\\\"' + e.linkType + '\\\",\\\"' + e.REF_guanxileixing + '\\\",\\\"' + e.REF_xianxingyinxing + '\\\");' AS insert_stmt";
 
             log.info("生成插入子图的nGQL={}", ngql);
             NGQLQueryDto request = NGQLQueryDto.builder()
