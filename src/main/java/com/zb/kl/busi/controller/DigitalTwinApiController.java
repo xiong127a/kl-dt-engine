@@ -115,34 +115,6 @@ public class DigitalTwinApiController {
         }
     }
 
-    @Operation(summary = "移除文件", description = "移除文件",
-            parameters = {
-                    @Parameter(name = "twinCode", description = "孪生体编码", required = true),
-                    @Parameter(name = "filenames", description = "文件名", required = true),
-                    @Parameter(name = "X-Trace-Id", description = "追踪id"),
-                    @Parameter(name = "Debug", description = "是否调试模式")
-            })
-    @PostMapping("/dt/api/twin/{twinCode}/stream/removeFiles")
-    public Object previewFile(@PathVariable("twinCode") String twinCode,
-                              @RequestParam("filenames") Set<String> filenames,
-                              @RequestHeader(name = HttpUtilities.TRACE_ID, required = false) String traceId,
-                              @RequestHeader(name = HttpUtilities.DEBUG_HEADER, required = false) String debug) {
-        log.info("DigitalTwin [{}] traceId[{}] filenames[{}] invoke start", twinCode, traceId, filenames);
-        try {
-
-            this.digitalTwinApiService.removeFiles(filenames);
-
-            return addTraceId(debug, null);
-        } catch (Exception e) {
-            log.error("执行孪生体[twinCode={}]移除文件 追踪[traceId={}]服务失败。", twinCode, traceId, e);
-
-            Response<Object> failure = Response.failure(String.format("孪生体[%s]执行移除文件失败，具体原因请查看后台日志。", twinCode));
-            return addTraceId(debug, failure);
-        } finally {
-            MDC.clear();
-        }
-    }
-
     /**
      * 执行孪生体实体服务接口
      * <p>

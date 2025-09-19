@@ -53,11 +53,4 @@ public interface DigitalTwinApiService {
      * @return
      */
     ResponseEntity<ByteArrayResource> previewFile(String filename);
-
-    /**
-     * 移除文件
-     * @param filenames
-     * @return
-     */
-    void removeFiles(Set<String> filenames);
 }

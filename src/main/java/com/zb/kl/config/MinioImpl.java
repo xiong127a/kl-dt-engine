@@ -383,26 +383,6 @@ public class MinioImpl implements MinioAble {
         }
     }
 
-    public void removeObjects(String bucketName, Set<String> fileNames) {
-        if (CollectionUtils.isEmpty(fileNames)) {
-            return;
-        }
-
-        Set<DeleteObject> objects = new HashSet<>();
-        for (String fileName : fileNames) {
-            if (!StringUtils.hasText(fileName)) {
-                continue;
-            }
-
-            objects.add(new DeleteObject(fileName));
-        }
-
-        minioClient.removeObjects(RemoveObjectsArgs.builder()
-                .bucket(bucketName)
-                .objects(objects)
-                .build());
-    }
-
     /**
      * 获取文件外链
      * @param bucketName bucket名称

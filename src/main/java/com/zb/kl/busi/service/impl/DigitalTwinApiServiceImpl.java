@@ -439,20 +439,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
         }
     }
 
-    @Override
-    public void removeFiles(Set<String> filenames) {
-        if (CollectionUtils.isEmpty(filenames)) {
-            throw CommonException.error("文件名参数【filenames】不能为空！");
-        }
-
-        try {
-            minioAble.removeObjects(FileRepository.FILE_REPOSITORY_BUCKET_NAME, filenames);
-        } catch (Exception e) {
-            log.error(String.format("批量移除文件【%s】异常", filenames), e);
-            throw CommonException.error("移除文件异常");
-        }
-    }
-
     private Object invokeDigitalTwinService(Map<String, Object> params, String serviceCode, DigitalTwin digitalTwin, String accept, HttpServletResponse response, String format) {
         Object dataSet = null;
         Object propertyCodeObj = params.get("propertyCode");
