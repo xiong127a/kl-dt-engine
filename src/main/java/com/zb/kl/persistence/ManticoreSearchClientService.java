@@ -2,6 +2,7 @@ package com.zb.kl.persistence;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -12,6 +13,7 @@ import com.manticoresearch.client.api.UtilsApi;
 import com.manticoresearch.client.model.*;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
+import com.zb.kl.util.QueryConverter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -52,6 +54,15 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
     private String embeddingApiKey;
     @Value("${embedding.dim}")
     private int embeddingDim;
+
+    @Value("${rerank.apiUrl}")
+    private String rankBaseUrl;
+    @Value("${rerank.model}")
+    private String rankModel;
+    @Value("${rerank.apiKey}")
+    private String rankApiKey;
+    @Value("${rerank.apiPath}")
+    private String rankaApiPath;
 
     @Override
     public SqlResponse exeSql(String body, Boolean rawResponse) {
@@ -238,6 +249,31 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         return searchApi.search(searchRequest);
     }
 
+    public Object fullTextSearch(String json){
+        SearchRequest searchRequest = new SearchRequest();
+        searchRequest.table("wyt_test");
+        // 设置返回字段
+        searchRequest.source("name,age,preference");
+
+        SearchQuery searchQuery = QueryConverter.convertToSearchQuery(json);
+        searchRequest.query(searchQuery);
+        try {
+            return searchApi.search(searchRequest);
+        } catch (ApiException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public String get11(){
+        List<String> list = List.of("人工智能起源于20世纪50年代，图灵测试是早期重要概念","深度学习在2010年后取得突破性进展","机器学习是人工智能的重要分支技术");
+        Map<String,  Object> param = Map.of("model", "bce-reranker-base_v1", "query", "人工智能的发展历史", "documents", list);
+        String url = "http://192.168.20.68:3002/v1/rerank";
+        HttpRequest request = HttpRequest.post(url)
+                .header("Content-Type", "application/json").header("Authorization", "Bearer your-api-key")
+                .body(JSONUtil.toJsonStr( param));
+        return request.execute().body();
+    }
+
     @Override
     public EmbeddingParam getEmbeddingParam() {
         return new EmbeddingParam().setBaseUrl(embeddingBaseUrl)
@@ -245,6 +281,14 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 .setModel(embeddingModel)
                 .setApiKey(embeddingApiKey)
                 .setDim(embeddingDim);
+    }
+
+    @Override
+    public RerankerParam getRerankerParam() {
+        return new RerankerParam().setApiUrl(rankBaseUrl)
+                .setModel(rankModel)
+                .setApiKey(rankApiKey)
+                .setApiPath(rankaApiPath);
     }
 
 }

@@ -117,7 +117,6 @@ public final class JavaProcessorImpl implements JavaProcessor {
         String serviceCode = serviceDefinition.getCode();
         boolean isFound = false;
         // 每个孪生体服务对应一个JavaProcessorImpl实例
-//        for (Method m : getMethods(clazz)) {
         for (Method m : clazz.getMethods()) {
 
             // 服务如果定义在父类上，也需要绑定到当前类
