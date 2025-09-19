@@ -122,7 +122,7 @@ public class NebulaUtil {
 
         String createTag = "USE `" + graphCreateTagEdge.getSpace() + "`;CREATE " + graphCreateTagEdge.getType() + " `" + graphCreateTagEdge.getTagEdgeName() + "` " +
                 "( " + bufferString + " )  COMMENT = '" + graphCreateTagEdge.getTagEdgeComment() + "' ";
-        log.info("创建Tag-gql语句:{}", createTag);
+        log.info("创建Tag or EDGE-gql语句:{}", createTag);
         return createTag;
     }
 
