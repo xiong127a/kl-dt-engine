@@ -267,7 +267,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 ngql += relationCondition.toString();
             }
             //生成插入子图的nGQL,子图名为:knowledge_【子图实体code】
-            ngql += " RETURN 'INSERT EDGE knowledge_ENTITY_2e91bdaf2cb84ccf824a87441ca70f54(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \\\"' +\n" +
+            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \\\"' +\n" +
                     "       id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + toString(rank(e)) + ':(' +\n" +
                     "       '\"' + coalesce(e.abilityCode, \"\") + '\", ' +\n" +
                     "       '\"' + coalesce(e.relationCode, \"\") + '\", ' +\n" +
