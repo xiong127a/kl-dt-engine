@@ -283,29 +283,32 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
             Response response = graphDBOperations.executeNGQL(request);
             if (Response.success().getCode() == response.getCode()){
-                // 处理返回的row数据
+                // 处理返回的row数据,response.getData()=[{"latencyInUs":11791,"spaceName":"kl_ability_center","data":[],"columns":["insertNgql"],"errors":{"code":0}}]
                 List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
-                if (CollUtil.isNotEmpty(dataList)) {
-                    //创建子图组织实体
-                    String subGraphId = createSubGraphEntity(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc);
-                    if (subGraphId == null){
-                        return APIResponse.failure(-1, "创建子图组织实体失败");
+                if (CollUtil.isNotEmpty(dataList) && dataList.size() == 1){
+                    if (CollUtil.isEmpty(dataList.get(0).getData())){
+                        log.info("createSubKnowledgeGraph-执行ngql={}没有符合条件的数据", ngql);
+                        return APIResponse.success(-1, "没有符合条件的数据,不构建子图");
                     }
-                    //抽取生成子图,此部分比较慢,开线程处理
-                    Future<?> future = poolExecutor.submit(() -> {
-                        log.info("开始抽取子图,子图实体code={}", subGraphCode);
-                        StopWatch stopWatch = new StopWatch();
-                        stopWatch.start();
-                        extractSubGraph(organizationId, subGraphCode, subGraphId, subGraphName, subGraphDesc, notifyURL, dataList);
-                        stopWatch.stop();
-                        log.info("结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
-                    });
-                    //将生成的子图id返回给前端
-                    return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
-                }else{
-                    log.info("执行ngql={}没有符合条件的数据", ngql);
-                    return APIResponse.success(-1, "没有符合条件的数据");
                 }
+
+                //创建子图组织实体
+                String subGraphId = createSubGraphEntity(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc);
+                if (subGraphId == null){
+                    return APIResponse.failure(-1, "创建子图组织实体失败");
+                }
+                //抽取生成子图,此部分比较慢,开线程处理
+                Future<?> future = poolExecutor.submit(() -> {
+                    log.info("开始抽取子图,子图实体code={}", subGraphCode);
+                    StopWatch stopWatch = new StopWatch();
+                    stopWatch.start();
+                    extractSubGraph(organizationId, subGraphCode, subGraphId, subGraphName, subGraphDesc, notifyURL, dataList);
+                    stopWatch.stop();
+                    log.info("结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
+                });
+                //将生成的子图id返回给前端
+                return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
+
             }else{
                 return APIResponse.failure(-1, "生成子图失败：" + response.getData());
             }
