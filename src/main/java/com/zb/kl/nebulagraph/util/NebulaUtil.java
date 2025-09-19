@@ -363,7 +363,9 @@ public class NebulaUtil {
         String str = stringBufferEdge.toString();
         String rank = StrUtil.isNotEmpty(graphInsertEdge.getRank())?graphInsertEdge.getRank():"0";
 
-        String insertEdge = String.format("USE `%s`; INSERT EDGE IF NOT EXISTS `%s` (%s) VALUES %s->%s@"+rank+":( %s );"
+        //String insertEdge = String.format("USE `%s`; INSERT EDGE IF NOT EXISTS `%s` (%s) VALUES %s->%s@"+rank+":( %s );"
+        //不加IF NOT EXISTS,这样有了时会更新关系
+        String insertEdge = String.format("USE `%s`; INSERT EDGE`%s` (%s) VALUES %s->%s@"+rank+":( %s );"
                 , graphInsertEdge.getSpace(), graphInsertEdge.getEdgeName(), StrUtil.isNotBlank(str) ? str.substring(0, str.length() - 1) : "",
                 srcVid, dstVid, bufferString);
         log.info("插入边 -gql语句:{}", insertEdge);
