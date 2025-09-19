@@ -298,7 +298,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
             }
         } catch (Exception e) {
-            log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
+            log.error("createSubKnowledgeGraph异常,e={}", e);
+            return APIResponse.failure(-1, "生成子图异常,e=" + e);
         }
         return null;
     }

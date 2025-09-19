@@ -210,6 +210,11 @@ public class NebulaGraphController {
         }
         // 提取所有已存在的propertyCode
         Set<String> existingCodes = new HashSet<>();
+        //下面4个关系属性是默认的,在配置里面没有,手动加上
+        existingCodes.add("abilityCode");
+        existingCodes.add("relationCode");
+        existingCodes.add("relationName");
+        existingCodes.add("linkType");
         JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
         for(int i = 0; i < dataArray.length(); i++){
             JSONObject data = dataArray.getJSONObject( i);
@@ -217,6 +222,7 @@ public class NebulaGraphController {
 
             existingCodes.add(propertyCode);
         }
+
         List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList().stream().filter(prop -> existingCodes.contains(prop.getEntityRelaPropCode())).toList();
         if(relaPropList.isEmpty()){
             throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "relaPropList is null");

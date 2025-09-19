@@ -710,7 +710,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .ngql(request.getNGQL())
                     .build();
             attributeVoList = graphCommonService.executeJson(NebulaUtil.executeNGQL(graphRelationQuery), AttributeVo.class);
-            if (attributeVoList.isEmpty()) {
+            if (CollUtil.isEmpty(attributeVoList)) {
+                log.error("executeNGQL,nGQL={},结果为空", request.getNGQL());
                 return Response.failure();
             }
         } catch (Exception e) {
