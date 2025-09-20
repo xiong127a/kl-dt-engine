@@ -276,7 +276,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     "       '\"' + coalesce(e.REF_guanxileixing, \"\") + '\", ' +\n" +
                     "       '\"' + coalesce(e.REF_xianxingyinxing, \"\") + '\\\");' AS insert_stmt";
 
-            log.info("生成插入子图的nGQL={}", ngql);
+            log.info("createSubKnowledgeGraph-生成查询全量图谱的nGQL={}", ngql);
             NGQLQueryDto request = NGQLQueryDto.builder()
                     .nGQL(ngql)
                     .build();
@@ -287,7 +287,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
                 if (CollUtil.isNotEmpty(dataList) && dataList.size() == 1){
                     if (CollUtil.isEmpty(dataList.get(0).getData())){
-                        log.info("createSubKnowledgeGraph-执行ngql={}没有符合条件的数据", ngql);
+                        log.info("createSubKnowledgeGraph-执行ngql={}没有符合条件的数据,不构建子图", ngql);
                         return APIResponse.success(-1, "没有符合条件的数据,不构建子图");
                     }
                 }
@@ -299,12 +299,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
                 //抽取生成子图,此部分比较慢,开线程处理
                 Future<?> future = poolExecutor.submit(() -> {
-                    log.info("开始抽取子图,子图实体code={}", subGraphCode);
+                    log.info("createSubKnowledgeGraph-开始抽取子图,子图实体code={}", subGraphCode);
                     StopWatch stopWatch = new StopWatch();
                     stopWatch.start();
                     extractSubGraph(organizationId, subGraphCode, subGraphId, subGraphName, subGraphDesc, notifyURL, dataList);
                     stopWatch.stop();
-                    log.info("结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
+                    log.info("createSubKnowledgeGraph-结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
                 });
                 //将生成的子图id返回给前端
                 return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
@@ -463,7 +463,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
              * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
              * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
              */
-            log.info("等待EDGE可用,11s...");
+            log.info("createSubKnowledgeGraph-等待EDGE可用,11s...");
             Thread.sleep(11000);
             log.info("EDGE已可用");
 
@@ -475,7 +475,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         if (CollUtil.isNotEmpty(rowList)) {
                             //插入新EDGE的语句
                             String insertNgql = rowList.get(0);
-                            log.info("执行插入新EDGE的语句={}", insertNgql);
+                            log.info("createSubKnowledgeGraph-执行插入子图的nGQL语句={}", insertNgql);
                             //执行ngql
                             this.executeNgql(null, insertNgql);
                         }
@@ -483,8 +483,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
             }
         } catch (Exception e) {
-            log.error("extractSubGraph异常,e={}", e);
-            msg = "抽取失败,错误原因=" + e;
+            log.error("createSubKnowledgeGraph异常,e={}", e);
+            msg = "生成子图失败,失败原因=" + e;
         }finally {
             Map<String, Object> params = null;
             try {
@@ -512,16 +512,16 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     params.put("msg", msg);
 
                     // 发送POST请求，并将token放入header
-                    log.info("异步通知抽取结果,url={},satoken={},入参={}", url, token, JSON.toJSON(params));
+                    log.info("createSubKnowledgeGraph-异步通知抽取结果,url={},satoken={},入参={}", url, token, JSON.toJSON(params));
                     String result = HttpUtil.createPost(url)
                             .header("satoken", token)
                             .body(JSON.toJSONString(params))
                             .execute()
                             .body();
-                    log.info("异步通知抽取结果响应结果={}", result);
+                    log.info("createSubKnowledgeGraph-异步通知抽取结果响应结果={}", result);
                 }
             } catch (Exception e) {
-                log.error("异步通知抽取结果异常notifyURL={},入参={},e={}", notifyURL, JSON.toJSON(params), e);
+                log.error("createSubKnowledgeGraph-异步通知抽取结果异常notifyURL={},入参={},e={}", notifyURL, JSON.toJSON(params), e);
             }
         }
     }

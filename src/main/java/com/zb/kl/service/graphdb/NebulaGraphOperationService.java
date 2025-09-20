@@ -1,9 +1,11 @@
 package com.zb.kl.service.graphdb;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
@@ -21,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.annotation.Resource;
 
 import java.util.*;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 
 /**
@@ -784,6 +788,67 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             return Response.failure(e.getMessage());
         }
         return Response.success(list);
+    }
+
+    /**
+     * 删除实体出点和入点双向关系
+     *
+     * @param request
+     * @return
+     */
+    @Override
+    public Response deleteTwinEntityRelaDataInAndOut(String entityCode) {
+        try {
+            log.info("deleteTwinEntityRelaDataInAndOut-删除一个点的出入关系");
+            /**
+             * 生成删除关系的nGQL
+             * GO FROM "ENTITY_d23524d352fa350eb6e63989cbfcdd7a" OVER *
+             * YIELD concat(
+             *   "DELETE EDGE ", type(edge), " ",
+             *   '"', src(edge), '"->"', dst(edge), '"@', rank(edge), ';'
+             * ) AS stmt;
+             */
+            String ngql = " GO FROM " + entityCode + " OVER *\n" +
+                    "YIELD concat(\n" +
+                    "  \"DELETE EDGE \", type(edge), \" \",\n" +
+                    "  '\"', src(edge), '\"->\"', dst(edge), '\"@', rank(edge), ';'\n" +
+                    ") AS stmt;";
+
+            log.info("生成删除关系的nGQL={}", ngql);
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            //取data->data中每个元素的row response={"code":0,"msg":"请求成功！","data":[{"latencyInUs":5139,"spaceName":"kl_ability_center","data":[{"meta":[null],"row":["DELETE EDGE knowledge_ENTITY_KnowledgeGraph \"ENTITY_d23524d352fa350eb6e63989cbfcdd7a\"->\"ENTITY_089343bf416338fda4777300914cfcd4\"@0;"]}],"columns":["stmt"],"errors":{"code":0}}]}
+            Response response = this.executeNGQL(request);
+            if (Response.success().getCode() == response.getCode()){
+                // 处理返回的row数据,response.getData()=[{"latencyInUs":11791,"spaceName":"kl_ability_center","data":[],"columns":["insertNgql"],"errors":{"code":0}}]
+                List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                for (AttributeVo attributeVo : dataList) {
+                    List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
+                    if (CollUtil.isNotEmpty(innerDataList)) {
+                        for (AttributeVo.DataBean dataBean : innerDataList) {
+                            List<String> rowList = dataBean.getRow();
+                            if (CollUtil.isNotEmpty(rowList)) {
+                                //删除语句,如：DELETE EDGE knowledge_ENTITY_KnowledgeGraph \"ENTITY_d23524d352fa350eb6e63989cbfcdd7a\"->\"ENTITY_089343bf416338fda4777300914cfcd4\"@0;
+                                String deleteNgql = rowList.get(0);
+                                //执行ngql
+                                NGQLQueryDto deleteEdgeData = NGQLQueryDto.builder()
+                                        .nGQL(ngql)
+                                        .build();
+                                this.executeNGQL(deleteEdgeData);
+                            }
+                        }
+                    }
+                }
+
+            }else{
+                return Response.failure(-1, "生成子图失败：" + response.getData());
+            }
+        } catch (Exception e) {
+            log.error("deleteTwinEntityRelaDataInAndOut-异常：{}", e);
+            return Response.failure(-1, "删除孪生体实体关系数据异常：" + e);
+        }
+        return Response.success();
     }
 
     /**

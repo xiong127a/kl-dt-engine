@@ -285,11 +285,12 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             String twinCode = twinEntity.getTwinCode();
             String entityCode = twinEntity.getEntityCode();
 
+            //删除实体关系
             relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
             aliasMapper.deleteByEntityId(twinEntity.getId());
 //            configMapper.deleteByEntityId(twinEntity.getId());
 //            mcpMapper.deleteByEntityId(twinEntity.getId());
-
+            //删除实体数据
             digitalTwinEntityMapper.deleteById(id);
 
             deleteOther(twinCode, entityCode, twinEntity, abilityCode);
@@ -311,10 +312,13 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         // 删除实体缓存
         deleteEntityCache(twinEntity);
 
-        //删除图数据库数据
+        //删除图数据库实体数据
         graphDBOperations.deleteTwinEntityData(TwinEntityDataInsertUpdateDto.builder()
                 .entityCode(entityCode)
                 .build());
+
+        //删除图数据库中该实体建立的关系
+        graphDBOperations.deleteTwinEntityRelaDataInAndOut(entityCode);
 
         DigitalEntitiesManager.getInstance().remove(entityCode);
 
