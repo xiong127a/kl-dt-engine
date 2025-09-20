@@ -15,6 +15,7 @@ import com.zb.kl.nebulagraph.service.SpaceService;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.CommonVo;
+import jakarta.json.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -826,7 +827,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     "  '\"', src(edge), '\"->\"', dst(edge), '\"@', rank(edge), ';'\n" +
                     ") AS stmt ";
 
-            log.info("生成删除关系的nGQL={}", ngql);
+            log.info("deleteTwinEntityRelaDataInAndOut-生成删除关系的nGQL={}", ngql);
             NGQLQueryDto request = NGQLQueryDto.builder()
                     .nGQL(ngql)
                     .build();
@@ -836,25 +837,25 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 // 处理返回的row数据,response.getData()=[{"latencyInUs":11791,"spaceName":"kl_ability_center","data":[],"columns":["insertNgql"],"errors":{"code":0}}]
                 List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
                 for (AttributeVo attributeVo : dataList) {
-                    List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
-                    if (CollUtil.isNotEmpty(innerDataList)) {
-                        for (AttributeVo.DataBean dataBean : innerDataList) {
+                    List<AttributeVo.DataBean> deleteDataList = attributeVo.getData();
+                    if (CollUtil.isNotEmpty(deleteDataList)) {
+                        for (AttributeVo.DataBean dataBean : deleteDataList) {
                             List<String> rowList = dataBean.getRow();
                             if (CollUtil.isNotEmpty(rowList)) {
                                 //删除语句,如：DELETE EDGE knowledge_ENTITY_KnowledgeGraph \"ENTITY_d23524d352fa350eb6e63989cbfcdd7a\"->\"ENTITY_089343bf416338fda4777300914cfcd4\"@0;
                                 String deleteNgql = rowList.get(0);
+                                log.info("deleteTwinEntityRelaDataInAndOut-执行删除关系nGQL={}", deleteNgql);
                                 //执行ngql
                                 NGQLQueryDto deleteEdgeData = NGQLQueryDto.builder()
-                                        .nGQL(ngql)
+                                        .nGQL(deleteNgql)
                                         .build();
                                 this.executeNGQL(deleteEdgeData);
                             }
                         }
                     }
                 }
-
             }else{
-                return Response.failure(-1, "生成子图失败：" + response.getData());
+                return Response.failure(-1, "生成删除关系的nGQL失败：" + response.getData());
             }
         } catch (Exception e) {
             log.error("deleteTwinEntityRelaDataInAndOut-异常：{}", e);
