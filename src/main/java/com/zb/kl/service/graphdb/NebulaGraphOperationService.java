@@ -820,7 +820,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     "  '\"', src(edge), '\"->\"', dst(edge), '\"@', rank(edge), ';'\n" +
                     ") AS stmt " +
                     " UNION ALL " +
-                    " GO FROM \"" + entityCode + "\" OVER *\n" +
+                    " GO FROM \"" + entityCode + "\" OVER * REVERSELY\n" +
                     " YIELD concat(\n" +
                     "  \"DELETE EDGE \", type(edge), \" \",\n" +
                     "  '\"', src(edge), '\"->\"', dst(edge), '\"@', rank(edge), ';'\n" +
