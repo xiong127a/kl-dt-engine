@@ -801,18 +801,30 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         try {
             log.info("deleteTwinEntityRelaDataInAndOut-删除一个点的出入关系");
             /**
-             * 生成删除关系的nGQL
-             * GO FROM "ENTITY_d23524d352fa350eb6e63989cbfcdd7a" OVER *
+             * 生成删除关系的nGQL,出入点关系用UNION ALL一块查
+             * GO FROM "ENTITY_yjh_09201637" OVER *
              * YIELD concat(
              *   "DELETE EDGE ", type(edge), " ",
              *   '"', src(edge), '"->"', dst(edge), '"@', rank(edge), ';'
-             * ) AS stmt;
+             * ) AS stmt
+             * UNION ALL
+             * GO FROM "ENTITY_yjh_09201637" OVER * REVERSELY
+             * YIELD concat(
+             *   "DELETE EDGE ", type(edge), " ",
+             *   '"', src(edge), '"->"', dst(edge), '"@', rank(edge), ';'
+             * ) AS stmt
              */
-            String ngql = " GO FROM " + entityCode + " OVER *\n" +
+            String ngql = " GO FROM \"" + entityCode + "\" OVER *\n" +
                     "YIELD concat(\n" +
                     "  \"DELETE EDGE \", type(edge), \" \",\n" +
                     "  '\"', src(edge), '\"->\"', dst(edge), '\"@', rank(edge), ';'\n" +
-                    ") AS stmt;";
+                    ") AS stmt " +
+                    " UNION ALL " +
+                    " GO FROM \"" + entityCode + "\" OVER *\n" +
+                    " YIELD concat(\n" +
+                    "  \"DELETE EDGE \", type(edge), \" \",\n" +
+                    "  '\"', src(edge), '\"->\"', dst(edge), '\"@', rank(edge), ';'\n" +
+                    ") AS stmt ";
 
             log.info("生成删除关系的nGQL={}", ngql);
             NGQLQueryDto request = NGQLQueryDto.builder()
