@@ -427,6 +427,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             propertyList.add(new PropertyBean("relationCode", "string", "关联code", "NULL", "NULL"));
             propertyList.add(new PropertyBean("relationName", "string", "关联名称", "NULL", "NULL"));
             propertyList.add(new PropertyBean("linkType", "string", "关联类型", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("REF_guanxileixing", "string", "关系类型", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("REF_xianxingyinxing", "string", "显性隐性", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("REF_kaishishijian", "string", "开始时间", "NULL", "NULL"));
+            propertyList.add(new PropertyBean("REF_jieshushijian", "string", "结束时间", "NULL", "NULL"));
 
             //附加关联属性,从本体配置中取
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
