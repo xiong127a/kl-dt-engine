@@ -26,6 +26,7 @@ import jakarta.annotation.Resource;
 import java.util.*;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 
 /**
@@ -420,6 +421,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<PropertyBean> propertyList = new ArrayList<>();
             //默认关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
+            //癣relaPropList中的entityRelaPropCode组装成List<String>
+            List<String> relaPropCodeList = relaPropList.stream().map(TwinEntityRelaPropDto::getEntityRelaPropCode).collect(Collectors.toList());
             propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
             //edge的vid就是实体code,不需要再放到属性中了
             /*propertyList.add(new PropertyBean("entityCode", "string", "源实体code", "NULL", "NULL"));
@@ -427,10 +430,18 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             propertyList.add(new PropertyBean("relationCode", "string", "关联code", "NULL", "NULL"));
             propertyList.add(new PropertyBean("relationName", "string", "关联名称", "NULL", "NULL"));
             propertyList.add(new PropertyBean("linkType", "string", "关联类型", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("REF_guanxileixing", "string", "关系类型", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("REF_xianxingyinxing", "string", "显性隐性", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("REF_kaishishijian", "string", "开始时间", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("REF_jieshushijian", "string", "结束时间", "NULL", "NULL"));
+            if (!relaPropCodeList.contains("REF_guanxileixing")){
+                propertyList.add(new PropertyBean("REF_guanxileixing", "string", "关系类型", "NULL", "NULL"));
+            }
+            if (!relaPropCodeList.contains("REF_xianxingyinxing")){
+                propertyList.add(new PropertyBean("REF_xianxingyinxing", "string", "显性隐性", "NULL", "NULL"));
+            }
+            if (!relaPropCodeList.contains("REF_kaishishijian")){
+                propertyList.add(new PropertyBean("REF_kaishishijian", "string", "开始时间", "NULL", "NULL"));
+            }
+            if (!relaPropCodeList.contains("REF_jieshushijian")){
+                propertyList.add(new PropertyBean("REF_jieshushijian", "string", "结束时间", "NULL", "NULL"));
+            }
 
             //附加关联属性,从本体配置中取
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
