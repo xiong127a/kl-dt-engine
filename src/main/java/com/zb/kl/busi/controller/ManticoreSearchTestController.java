@@ -1,5 +1,6 @@
 package com.zb.kl.busi.controller;
 
+import com.manticoresearch.client.model.QueryFilter;
 import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
 import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtppp.entity.dto.UpdateTableData;
@@ -83,50 +84,13 @@ public class ManticoreSearchTestController {
         return obj;
     }
 
-    @GetMapping("/get2222")
-    public Object get2222(){
-        String json = """
-                {
-                	"filters": [
-                		{
-                			"fieldName": "weight",
-                			"type": "GE",
-                			"value": 50
-                		},
-                		{
-                			"fieldName": "weight",
-                			"type": "LE",
-                			"value": 60
-                		}
-                	],
-                	"type": "AND"
-                }
-                """;
-        ManticoreSearchClientService service = (ManticoreSearchClientService) embeddingSearchService;
-        return service.fullTextSearch(json);
+    @PostMapping("/preciseSearch")
+    public Object preciseSearch(@RequestBody Map<String, Object> map, String tableName, Integer offset, Integer limit){
+        return  embeddingSearchService.preciseSearch(map, tableName, offset, limit);
     }
 
-    @GetMapping("/get111")
-    public Object get111(){
-        ManticoreSearchClientService service = (ManticoreSearchClientService) embeddingSearchService;
-        String json = service.get11();
-        JSONObject object = new JSONObject( json);
-        if(object.has("results")){
-            // 将JSONArray转换为List进行排序
-            List<JSONObject> resultsList = new ArrayList<>();
-            JSONArray array = object.getJSONArray("results");
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject obj = array.getJSONObject(i);
-                resultsList.add(obj);
-            }
-            // 使用Stream API排序
-            List<JSONObject> sortedList = resultsList.stream()
-                    .sorted(Comparator.comparingInt(obj -> obj.getInt("index")))
-                    .toList();
-            JSONObject firstResult = sortedList.get(0);
-            String  text = firstResult.getJSONObject("document").getString("text");
-            System.out.println(text);
-        }
-        return service.get11();
+    @PostMapping("/compoundQuery")
+    public Object compoundQuery(int limit, String queryParam, String vectorField, String tableName, @RequestBody Map<String, Object> queryConditions){
+        return embeddingSearchService.compoundQuery(limit, queryParam, vectorField, tableName, queryConditions);
     }
 }

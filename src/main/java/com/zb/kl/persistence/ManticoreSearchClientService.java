@@ -6,6 +6,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.manticoresearch.client.ApiClient;
 import com.manticoresearch.client.ApiException;
 import com.manticoresearch.client.api.IndexApi;
 import com.manticoresearch.client.api.SearchApi;
@@ -13,17 +14,13 @@ import com.manticoresearch.client.api.UtilsApi;
 import com.manticoresearch.client.model.*;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
-import com.zb.kl.util.QueryConverter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -38,6 +35,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
     private final UtilsApi utilsApi;
     private final IndexApi indexApi;
     private final SearchApi searchApi;
+
     public ManticoreSearchClientService(UtilsApi utilsApi, IndexApi indexApi, SearchApi searchApi) {
         this.utilsApi = utilsApi;
         this.indexApi = indexApi;
@@ -106,9 +104,9 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
     @SneakyThrows
     @Override
     public SqlResponse addColumn(ColumnDefinition c) {
-        String deleteColumn = "alter table "+c.getTableName()+" add column "+c.getColumnName()+" "+c.getColumnType();
+        String deleteColumn = "alter table " + c.getTableName() + " add column " + c.getColumnName() + " " + c.getColumnType();
         // 浮点数向量类型
-        if(c.getIsVector() != null && c.getIsVector()){
+        if (c.getIsVector() != null && c.getIsVector()) {
             deleteColumn += " knn_type='hnsw' knn_dims='768' hnsw_similarity='cosine'";
         }
         log.info("addColumn {}", deleteColumn);
@@ -118,7 +116,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
     @SneakyThrows
     @Override
     public SqlResponse deleteColumn(String tableName, String columnName) {
-        String deleteColumn = "alter table "+tableName+" drop column "+columnName;
+        String deleteColumn = "alter table " + tableName + " drop column " + columnName;
         return utilsApi.sql(deleteColumn, true);
     }
 
@@ -176,7 +174,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 if (result != null && result.getActualInstance() != null) {
                     JSONArray data = JSONUtil.parseArray(result.getActualInstance());
                     JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
-                    if(jsonArray != null && !jsonArray.isEmpty()){
+                    if (jsonArray != null && !jsonArray.isEmpty()) {
                         JSONObject jsonObject = jsonArray.getJSONObject(0);
                         jsonObject.forEach((key, value) -> {
                             // 如果更新数据中不包含该字段，则从原数据中获取
@@ -191,12 +189,12 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 utilsApi.sql(deleteSql, true);
                 // 重新插入数据
                 List<ColumnValue> columns = new ArrayList<>();
-                for(Map.Entry<String, Object> entry : updateMap.entrySet()){
-                    if("id".equals(entry.getKey())){
+                for (Map.Entry<String, Object> entry : updateMap.entrySet()) {
+                    if ("id".equals(entry.getKey())) {
                         continue;
                     }
                     ColumnValue columnValue = new ColumnValue().setColumnName(entry.getKey()).setColumnValue(entry.getValue());
-                    if(vectorFields.contains(entry.getKey())){
+                    if (vectorFields.contains(entry.getKey())) {
                         columnValue.setIsVector(true);
                     }
                     columns.add(columnValue);
@@ -216,6 +214,31 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         UpdateDocumentRequest updateDoc = new UpdateDocumentRequest();
         updateDoc.table(updateData.getTableName()).query(queryFilter).setDoc(updateMap);
         return indexApi.update(updateDoc);
+    }
+
+    /**
+     * 根据类型获取表字段列表
+     * @param tableName 表名
+     * @param vector true获取向量字段，false获取非向量字段
+     */
+    public Set<String> getTableFieldsByType(String tableName, boolean vector) throws  Exception{
+        Set<String> fields = new HashSet<>();
+        Object result = exeSql("DESCRIBE " + tableName, true);
+        if (result != null) {
+            SqlResponse sqlResponse = (SqlResponse) result;
+            if(sqlResponse.getActualInstance() != null){
+                JSONArray data = JSONUtil.parseArray(sqlResponse.getActualInstance());
+                JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
+                fields = jsonArray.stream()
+                        .filter(json -> {
+                            boolean isVectorType = "float_vector".equals(((JSONObject) json).getStr("Type"));
+                            return vector == isVectorType;
+                        })
+                        .map(json -> ((JSONObject) json).getStr("Field"))
+                        .collect(Collectors.toSet());
+            }
+        }
+        return fields;
     }
 
     @SneakyThrows
@@ -249,29 +272,70 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         return searchApi.search(searchRequest);
     }
 
-    public Object fullTextSearch(String json){
-        SearchRequest searchRequest = new SearchRequest();
-        searchRequest.table("wyt_test");
-        // 设置返回字段
-        searchRequest.source("name,age,preference");
-
-        SearchQuery searchQuery = QueryConverter.convertToSearchQuery(json);
-        searchRequest.query(searchQuery);
+    @Override
+    public Object preciseSearch(Map<String, Object> queryConditions, String tableName, Integer offset, Integer limit) {
+        List<QueryFilter> queryFilters = getQueryFilters(queryConditions);
+        SearchQuery searchQuery = new SearchQuery();
+        searchQuery.bool(new BoolFilter().must(queryFilters));
+        SearchResponse resp = null;
         try {
-            return searchApi.search(searchRequest);
-        } catch (ApiException e) {
+            SearchRequest req = new SearchRequest()
+                    .table(tableName).query(searchQuery).offset(offset).limit(limit);
+            // 查询字段
+            Set<String> vectorFields = getTableFieldsByType(tableName, false);
+            List<String> fields = new ArrayList<>(vectorFields);
+            req.source(fields);
+            resp = searchApi.search(req);
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
+        return resp;
     }
 
-    public String get11(){
-        List<String> list = List.of("人工智能起源于20世纪50年代，图灵测试是早期重要概念","深度学习在2010年后取得突破性进展","机器学习是人工智能的重要分支技术");
-        Map<String,  Object> param = Map.of("model", "bce-reranker-base_v1", "query", "人工智能的发展历史", "documents", list);
-        String url = "http://192.168.20.68:3002/v1/rerank";
-        HttpRequest request = HttpRequest.post(url)
-                .header("Content-Type", "application/json").header("Authorization", "Bearer your-api-key")
-                .body(JSONUtil.toJsonStr( param));
-        return request.execute().body();
+    /**
+     * 创建查询条件
+     * @param map 查询条件
+     * @return 查询条件
+     */
+    public List<QueryFilter> getQueryFilters(Map<String, Object> map) {
+        List<QueryFilter> queryFilters = new ArrayList<>();
+        for(Map.Entry<String, Object> entry : map.entrySet()){
+            QueryFilter qf = new QueryFilter();
+            qf.setEquals(Map.of(entry.getKey(), entry.getValue()));
+            queryFilters.add(qf);
+        }
+        return queryFilters;
+    }
+
+    @Override
+    public Object compoundQuery(int limit, String queryParam, String vectorField, String tableName, Map<String, Object> queryConditions) {
+        // 创建顶层的 QueryFilter，用于作为 KnnQuery 的 filter
+        QueryFilter combinedFilter = null;
+        if(queryConditions != null && !queryConditions.isEmpty()){
+            List<QueryFilter> queryFilters = getQueryFilters(queryConditions);
+            // 创建顶层的 QueryFilter，用于作为 KnnQuery 的 filter
+            BoolFilter boolFilter = new BoolFilter().must(queryFilters);
+            combinedFilter = new QueryFilter();
+            combinedFilter.bool(boolFilter);
+        }
+        // 字符向量化
+        JSONArray embeddingArray = getTextEmbedding(queryParam);
+        List<BigDecimal> queryVector = embeddingArray.toList(BigDecimal.class);
+        KnnQuery knnQuery = new KnnQuery();
+        knnQuery.k(limit).field(vectorField).queryVector(queryVector);
+        if(combinedFilter != null){
+            knnQuery.filter(combinedFilter);
+        }
+        try{
+            Set<String> vectorFields = getTableFieldsByType(tableName, false);
+            List<String> fields = new ArrayList<>(vectorFields);
+            SearchRequest req = new SearchRequest()
+                    .source(fields)
+                    .table(tableName).knn(knnQuery);
+            return searchApi.search(req);
+        }catch (Exception e){
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
@@ -281,6 +345,12 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 .setModel(embeddingModel)
                 .setApiKey(embeddingApiKey)
                 .setDim(embeddingDim);
+
+//        return new EmbeddingParam().setBaseUrl("http://192.168.20.68:3001")
+//                .setApiPath("/v1/embeddings")
+//                .setModel("bce-embedding-base_v1")
+//                .setApiKey("Bearer your-api-key")
+//                .setDim(768);
     }
 
     @Override
@@ -289,6 +359,72 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 .setModel(rankModel)
                 .setApiKey(rankApiKey)
                 .setApiPath(rankaApiPath);
+    }
+
+    public String rankTest() {
+        List<String> list = List.of("人工智能起源于20世纪50年代，图灵测试是早期重要概念", "深度学习在2010年后取得突破性进展", "机器学习是人工智能的重要分支技术");
+        Map<String, Object> param = Map.of("model", "bce-reranker-base_v1", "query", "人工智能的发展历史", "documents", list);
+        String url = "http://192.168.20.68:3002/v1/rerank";
+        HttpRequest request = HttpRequest.post(url)
+                .header("Content-Type", "application/json").header("Authorization", "Bearer your-api-key")
+                .body(JSONUtil.toJsonStr(param));
+        String json = request.execute().body();
+        org.json.JSONObject object = new org.json.JSONObject(json);
+        if (object.has("results")) {
+            // 将JSONArray转换为List进行排序
+            List<org.json.JSONObject> resultsList = new ArrayList<>();
+            org.json.JSONArray array = object.getJSONArray("results");
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject obj = array.getJSONObject(i);
+                resultsList.add(obj);
+            }
+            // 使用Stream API排序
+            List<org.json.JSONObject> sortedList = resultsList.stream()
+                    .sorted(Comparator.comparingInt(obj -> obj.getInt("index")))
+                    .toList();
+            org.json.JSONObject firstResult = sortedList.get(0);
+            String text = firstResult.getJSONObject("document").getString("text");
+            System.out.println(text);
+        }
+        return json;
+    }
+
+    public static void main(String[] args) throws ApiException {
+        RerankerParam param = new RerankerParam();
+        param.setApiUrl("http://192.168.20.68:3002")
+                .setModel("bce-reranker-base_v1")
+                .setApiKey("your-api-key")
+                .setApiPath("v1/rerank");
+        // 创建客户端和API实例
+        ApiClient defaultClient = com.manticoresearch.client.Configuration.getDefaultApiClient();
+        defaultClient.setBasePath("http://192.168.6.86:9308");
+        IndexApi indexApi = new IndexApi(defaultClient);
+        UtilsApi utilsApi = new UtilsApi(defaultClient);
+        SearchApi searchApi = new SearchApi(defaultClient);
+
+        ManticoreSearchClientService service = new ManticoreSearchClientService(utilsApi, indexApi, searchApi);
+
+        matchQuery(service);
+//        preciseSearch(service);
+    }
+
+    /**
+     * 复合查询方法
+     */
+    public static void matchQuery(ManticoreSearchClientService service) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("name", "小王");
+        map.put("age", 18);
+        Object o = service.compoundQuery(10, "我命由我不由天", "personalintroduction", "wyt_test", map);
+        System.out.println(o.toString());
+    }
+
+    public static void preciseSearch(ManticoreSearchClientService service){
+        Map<String, Object> map = new HashMap<>();
+//        map.put("name", "小王");
+        map.put("age", 21);
+        Object object = service.preciseSearch(map, "wyt_test", 0, 10);
+        System.out.println(object);
     }
 
 }
