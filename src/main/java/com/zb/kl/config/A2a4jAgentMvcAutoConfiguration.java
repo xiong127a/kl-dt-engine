@@ -31,8 +31,8 @@ public class A2a4jAgentMvcAutoConfiguration {
     @ConditionalOnMissingBean(TaskManager.class)
     @ConditionalOnClass(TaskManager.class)
     @Bean
-    public TaskManager inMemoryTaskManager(AgentInvoker agentInvoker) {
-        return new InMemoryTaskManager(inMemoryTaskStore(), agentInvoker);
+    public TaskManager inMemoryTaskManager(AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble) {
+        return new InMemoryTaskManager(inMemoryTaskStore(), agentInvoker, a2AChatRecordAble);
     }
 
     @ConditionalOnMissingBean(ServerAdapter.class)
