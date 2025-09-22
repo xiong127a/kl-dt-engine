@@ -256,7 +256,7 @@
     <select id="getTwinEntityByEntityType" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation">
         SELECT * FROM DIGITAL_TWIN_ENTITY_RELATION where ABILITY_CODE = #{abilityCode} and ENTITY_TYPE = #{entityType}
         <if test="null != queryParam and '' != queryParam">
-            and ENTITY_CODE like concat('%',#{queryParam},'%') or ENTITY_NAME like concat('%',#{queryParam},'%')
+            and (ENTITY_CODE like concat('%',#{queryParam},'%') or ENTITY_NAME like concat('%',#{queryParam},'%'))
         </if>
     </select>
 
