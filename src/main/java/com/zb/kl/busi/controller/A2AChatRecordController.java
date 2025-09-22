@@ -44,8 +44,8 @@ public class A2AChatRecordController {
         return Response.success(list);
     }
 
-    @Operation(summary = "会话列表",
-            description = "会话列表",
+    @Operation(summary = "获取会话详情",
+            description = "获取会话详情",
             parameters = {@Parameter(name = "sessionId", description = "会话id", required = true, example = "Id_09221025"),
                     @Parameter(name = "entityCode", description = "实体编码", required = true, example = "ENTITY_pptest_dispatch")})
     @GetMapping("/getById")
@@ -59,8 +59,8 @@ public class A2AChatRecordController {
         return Response.success(list);
     }
 
-    @Operation(summary = "会话列表",
-            description = "会话列表",
+    @Operation(summary = "删除会话",
+            description = "删除会话",
             parameters = {@Parameter(name = "sessionId", description = "会话id", required = true, example = "Id_09221025"),
                     @Parameter(name = "entityCode", description = "实体编码", required = true, example = "ENTITY_pptest_dispatch")})
     @GetMapping("/deleteById")

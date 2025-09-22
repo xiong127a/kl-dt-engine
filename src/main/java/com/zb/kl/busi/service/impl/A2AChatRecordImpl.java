@@ -101,11 +101,17 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
             QueryConverter.Filter where = new QueryConverter.Filter();
             List<QueryConverter.Filter> filters = new ArrayList<>();
             where.setFilters(filters);
-            QueryConverter.Filter f = new QueryConverter.Filter();
-            f.setFieldName("Attr_SessionId");
-            f.setValue(sessionId);
-            f.setType("EQ");
-            filters.add(f);
+            where.setType("AND");
+            QueryConverter.Filter entityCodeFilter = new QueryConverter.Filter();
+            entityCodeFilter.setFieldName("Attr_EntityCode");
+            entityCodeFilter.setValue(entityCode);
+            entityCodeFilter.setType("EQ");
+            filters.add(entityCodeFilter);
+            QueryConverter.Filter sessionIdFilter = new QueryConverter.Filter();
+            sessionIdFilter.setFieldName("Attr_SessionId");
+            sessionIdFilter.setValue(sessionId);
+            sessionIdFilter.setType("EQ");
+            filters.add(sessionIdFilter);
 
             kvCollection.put("whereData", new BasicJSON(new JSONObject(JSON.toJSONString(where))));
 
@@ -208,13 +214,9 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
             QueryConverter.Filter questionFilter = new QueryConverter.Filter();
             questionFilter.setFieldName("Attr_Question");
             questionFilter.setValue("");
+            // 问题不为空
             questionFilter.setType("NE");
             filters.add(questionFilter);
-            QueryConverter.Filter supplementFlagFilter = new QueryConverter.Filter();
-            supplementFlagFilter.setFieldName("Attr_SupplementFlag");
-            supplementFlagFilter.setValue(1);
-            supplementFlagFilter.setType("NE");
-            filters.add(supplementFlagFilter);
 
             kvCollection.put("whereData", new BasicJSON(new JSONObject(JSON.toJSONString(where))));
 
