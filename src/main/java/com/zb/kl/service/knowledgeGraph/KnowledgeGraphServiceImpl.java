@@ -22,10 +22,12 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -43,6 +45,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
+    @Autowired
+    private NebulaGraphOperationService nebulaGraphOperationService;
 
 
     /**
@@ -256,7 +260,16 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 relationCondition.append(")");
             }
 
-            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE 1==1 ";
+            //全量图谱编码
+            String organizationEntityCode = "ENTITY_KnowledgeGraph";
+
+            //查询knowledge_ENTITY_KnowledgeGraph的字段有哪些,动态生成字段
+            KnowledgeGraphEdgeCreateDto request = new KnowledgeGraphEdgeCreateDto();
+            request.setOrganizationEntityCode(organizationEntityCode);
+            List<String> columnCodeList = nebulaGraphOperationService.getKnowledgeGraphEdgeColumnCodes(request);
+            log.info("全量知识图谱中字段有:{}", JSON.toJSON(columnCodeList));
+
+            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]->(b) WHERE 1==1 ";
             // 添加实体属性条件
             if (entityCondition.length() > 0) {
                 ngql += entityCondition.toString();
@@ -266,22 +279,36 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             if (relationCondition.length() > 0) {
                 ngql += relationCondition.toString();
             }
-            //生成插入子图的nGQL,子图名为:knowledge_【子图实体code】
-            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \\\"' +\n" +
-                    "       id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + toString(rank(e)) + ':(' +\n" +
-                    "       '\"' + coalesce(e.abilityCode, \"\") + '\", ' +\n" +
-                    "       '\"' + coalesce(e.relationCode, \"\") + '\", ' +\n" +
-                    "       '\"' + coalesce(e.relationName, \"\") + '\", ' +\n" +
-                    "       '\"' + coalesce(e.linkType, \"\") + '\", ' +\n" +
-                    "       '\"' + coalesce(e.REF_guanxileixing, \"\") + '\", ' +\n" +
-                    "       '\"' + coalesce(e.REF_xianxingyinxing, \"\") + '\\\");' AS insert_stmt";
+            
+            // 动态生成插入子图的nGQL字段部分
+            StringBuilder fieldBuilder = new StringBuilder();
+            StringBuilder valueBuilder = new StringBuilder();
+            if (CollUtil.isNotEmpty(columnCodeList)) {
+                for (int i = 0; i < columnCodeList.size(); i++) {
+                    if (i > 0) {
+                        fieldBuilder.append(",");
+                        valueBuilder.append(", ");
+                    }
+                    fieldBuilder.append(columnCodeList.get(i));
+                    valueBuilder.append("'\" + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + \"'");
+                }
+            }
 
+            //生成插入子图的nGQL,子图名为:knowledge_【子图实体code】
+            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(" + fieldBuilder.toString() + ") VALUES \\\"' +\n" +
+                    "       id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + toString(rank(e)) + ':(' +\n" +
+                    "       " + valueBuilder.toString() + " + '\\\");' AS insert_stmt";
+
+            /**
+             * 最终生成的nGQL格式为:
+             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE e.relationName =~ '.*属于.*' RETURN 'INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql;
+             */
             log.info("createSubKnowledgeGraph-生成查询全量图谱的nGQL={}", ngql);
-            NGQLQueryDto request = NGQLQueryDto.builder()
+            NGQLQueryDto ngqlQueryDto = NGQLQueryDto.builder()
                     .nGQL(ngql)
                     .build();
-            //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
-            Response response = graphDBOperations.executeNGQL(request);
+            //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
+            Response response = graphDBOperations.executeNGQL(ngqlQueryDto);
             if (Response.success().getCode() == response.getCode()){
                 // 处理返回的row数据,response.getData()=[{"latencyInUs":11791,"spaceName":"kl_ability_center","data":[],"columns":["insertNgql"],"errors":{"code":0}}]
                 List<AttributeVo> dataList = (List<AttributeVo>) response.getData();

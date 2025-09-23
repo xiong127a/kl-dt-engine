@@ -263,11 +263,11 @@ public class NebulaUtil {
      * @Param [graphShowInfo]
      **/
     public static String showAttributeInfo(GraphShowInfo graphShowInfo) {
-        String delAttributeProperty = String.format("USE `%s`; DESCRIBE %s `%s`;"
+        String showAttributeProperty = String.format("USE `%s`; DESCRIBE %s `%s`;"
                 //String delAttributeProperty = String.format("USE `%s`; SHOW CREATE %s `%s`;"
                 , graphShowInfo.getSpace(), graphShowInfo.getAttribute(), graphShowInfo.getAttributeName());
-        log.info("查询属性的 子属性列表 -gql语句:{}", delAttributeProperty);
-        return delAttributeProperty;
+        log.info("查询属性的子属性列表 -gql语句:{}", showAttributeProperty);
+        return showAttributeProperty;
     }
 
     /**

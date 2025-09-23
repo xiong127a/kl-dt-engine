@@ -1,11 +1,9 @@
 package com.zb.kl.service.graphdb;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
@@ -15,7 +13,6 @@ import com.zb.kl.nebulagraph.service.SpaceService;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.CommonVo;
-import jakarta.json.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -24,8 +21,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.annotation.Resource;
 
 import java.util.*;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 
@@ -333,7 +328,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .space(request.getAbilityCode())//能力中心code
                     .vid(request.getEntityCode())//实体code
                     .build();
-            list = graphCommonService.executeJson(NebulaUtil.deleteVertex(graphDeleteVertex, vidType), CommonVo.class);
+            //删除点时同时删除边关系,使用WITH EDGE
+            list = graphCommonService.executeJson(NebulaUtil.deleteVertexEdge(graphDeleteVertex, vidType), CommonVo.class);
             if (list.isEmpty()) {
                 return Response.failure();
             }
@@ -423,13 +419,18 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
             //癣relaPropList中的entityRelaPropCode组装成List<String>
             List<String> relaPropCodeList = relaPropList.stream().map(TwinEntityRelaPropDto::getEntityRelaPropCode).collect(Collectors.toList());
-            propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
-            //edge的vid就是实体code,不需要再放到属性中了
-            /*propertyList.add(new PropertyBean("entityCode", "string", "源实体code", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("relaEntityCode", "string", "关联实体code", "NULL", "NULL"));*/
-            propertyList.add(new PropertyBean("relationCode", "string", "关联code", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("relationName", "string", "关联名称", "NULL", "NULL"));
-            propertyList.add(new PropertyBean("linkType", "string", "关联类型", "NULL", "NULL"));
+            if (!relaPropCodeList.contains("abilityCode")){
+                propertyList.add(new PropertyBean("abilityCode", "string", "能力中心code", "NULL", "NULL"));
+            }
+            if (!relaPropCodeList.contains("relationCode")){
+                propertyList.add(new PropertyBean("relationCode", "string", "关联code", "NULL", "NULL"));
+            }
+            if (!relaPropCodeList.contains("relationName")){
+                propertyList.add(new PropertyBean("relationName", "string", "关联名称", "NULL", "NULL"));
+            }
+            if (!relaPropCodeList.contains("linkType")){
+                propertyList.add(new PropertyBean("linkType", "string", "关联类型", "NULL", "NULL"));
+            }
             if (!relaPropCodeList.contains("REF_guanxileixing")){
                 propertyList.add(new PropertyBean("REF_guanxileixing", "string", "关系类型", "NULL", "NULL"));
             }
@@ -469,7 +470,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
-     * 【知识图谱】-查询EDGE表的字段
+     * 【知识图谱】-查询EDGE表的字段,包含定义
      * @param request
      * @return
      */
@@ -503,6 +504,43 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     }
 
     /**
+     * 【知识图谱】-查询EDGE表的字段编码code
+     * @param request
+     * @return
+     */
+    @Override
+    public List<String> getKnowledgeGraphEdgeColumnCodes(KnowledgeGraphEdgeCreateDto request) {
+        request.setAbilityCode(abilityCenterCode);
+        try {
+            GraphShowInfo graphShowInfo = GraphShowInfo.builder()
+                    .space(abilityCenterCode)
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+                    .build();
+            //attributeVoList=[{"spaceName":"kl_ability_center","latencyInUs":1565,"errors":{"code":0},"data":[{"meta":[null,null,null,null,null],"row":["abilityCode","string","YES","NULL","能力中心code"]},{"meta":[null,null,null,null,null],"row":["relationCode","string","YES","NULL","关联code"]},{"meta":[null,null,null,null,null],"row":["relationName","string","YES","NULL","关联名称"]},{"meta":[null,null,null,null,null],"row":["linkType","string","YES","NULL","关联类型"]},{"meta":[null,null,null,null,null],"row":["REF_guanxileixing","string","YES","NULL","关系类型"]},{"meta":[null,null,null,null,null],"row":["REF_xianxingyinxing","string","YES","NULL","显性隐性"]},{"meta":[null,null,null,null,null],"row":["REF_kaishishijian","string","YES","NULL","开始时间"]},{"meta":[null,null,null,null,null],"row":["REF_jieshushijian","string","YES","NULL","结束时间"]}],"columns":["Field","Type","Null","Default","Comment"]}]
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), AttributeVo.class);
+            if (CollUtil.isEmpty(attributeVoList)) {
+                return null;
+            }
+
+            List<String> result = new ArrayList<>();
+            for (AttributeVo attributeVo : attributeVoList) {
+                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                for (AttributeVo.DataBean dataBean : dataBeanList) {
+                    List<String> row = dataBean.getRow();
+                    if (CollUtil.isNotEmpty(row)) {
+                        result.add(row.get(0));
+                    }
+                }
+            }
+            return result;
+        }catch (Exception e){
+            log.error("showKnowledgeGraphEdgeColumns异常：{}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * 【知识图谱】-给EDGE TYPE添加字段
      * @param request
      * @return
@@ -511,6 +549,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     public Response addKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request) {
         List list = null;
         try {
+            log.info("addKnowledgeGraphEdgeColumns入参：{}", JSON.toJSONString(request));
             // 孪生体实体表字段
             List<PropertyBean> propertyList = new ArrayList<>();
             List<KGNebulaEdgeSchemaDto> propertys = request.getKgNebulaEdgeSchemaList();
@@ -529,11 +568,12 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .propertyList(propertyList)//字段
                     .build();
             list = graphCommonService.executeJson(NebulaUtil.addAttributeProperties(graphAddAttributes), CommonVo.class);
-            if (list.isEmpty()) {
-                return Response.failure();
+            if (CollUtil.isEmpty(list)) {
+                return Response.failure(-1, "添加字段失败");
             }
         } catch (Exception e) {
-            return Response.failure(e.getMessage());
+            log.error("addKnowledgeGraphEdgeColumns异常：{}", e);
+            return Response.failure(-1, "添加字段异常："+e);
         }
         return Response.success(list);
     }
