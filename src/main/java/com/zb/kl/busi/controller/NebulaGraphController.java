@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import com.zb.kl.busi.service.EntitySimilarityService;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -41,6 +42,7 @@ public class NebulaGraphController {
     private final GraphDBOperations graphDBOperations;
     private final DigitalTwinEntityConfigMapper configMapper;
     private final DigitalTwinEntityMapper entityMapper;
+    private final EntitySimilarityService entitySimilarityService;
 
     /**
      * 关系属性添加到知识图谱中
@@ -264,5 +266,56 @@ public class NebulaGraphController {
     @PostMapping(value = "getKnowledgeGraphEdgeData")
     public Response getKnowledgeGraphEdgeData(@RequestBody KnowledgeGraphEdgeDataQueryDto request){
         return graphDBOperations.getKnowledgeGraphEdgeData(request);
+    }
+
+    /**
+     * 相似度检测分页
+     */
+    @GetMapping(value = "similarityPage")
+    public Response similarityPage(String entityName, Long pageNo, Long pageSize){
+        return Response.success(entitySimilarityService.similarityPage(entityName, pageNo, pageSize));
+    }
+
+    /**
+     * 删除相似度检测结果
+     */
+    @GetMapping(value = "similarityDeleteById")
+    public Response similarityDeleteById(String id){
+        return Response.success(entitySimilarityService.removeById( id));
+    }
+
+    /**
+     * 相似度检测详情分页
+     */
+    @GetMapping(value = "similarityDetailsPage")
+    public Response similarityDetailsPage(String id, Long pageNo, Long pageSize){
+        return Response.success(entitySimilarityService.similarityDetailsPage(id, pageNo, pageSize));
+    }
+
+    /**
+     * 相似度检测详情
+     */
+    @GetMapping(value = "similarityDetails")
+    public Response similarityDetails(String id){
+        return Response.success(entitySimilarityService.similarityDetails(id));
+    }
+
+    /**
+     * 获取相似度检测详情下拉框
+     */
+    @GetMapping(value = "similarityComboBox")
+    public Response similarityComboBox(String id){
+        return Response.success(entitySimilarityService.similarityComboBox(id));
+    }
+
+    /**
+     * 忽略实体融合
+     */
+    @GetMapping(value = "entityBlendIgnore")
+    public Response entityBlendIgnore(String id, String entityId){
+        if(entitySimilarityService.entityBlendIgnore(id, entityId)){
+            return Response.success();
+        }
+        return Response.failure();
     }
 }
