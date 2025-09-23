@@ -290,14 +290,29 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         valueBuilder.append(", ");
                     }
                     fieldBuilder.append(columnCodeList.get(i));
-                    valueBuilder.append("'\" + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + \"'");
+                    //valueBuilder.append("\"' + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + '\"");
+                    //最后一个元素
+                    if (i == columnCodeList.size() - 1){
+                    valueBuilder.append("coalesce(e.").append(columnCodeList.get(i)).append(", \"\") ");
+                    }else{//其它元素
+                        valueBuilder.append("coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + \"', '\"");
+                    }
                 }
             }
 
-            //生成插入子图的nGQL,子图名为:knowledge_【子图实体code】
-            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(" + fieldBuilder.toString() + ") VALUES \\\"' +\n" +
-                    "       id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + toString(rank(e)) + ':(' +\n" +
+            // 动态字段接拼：生成插入子图的nGQL, 子图名为: knowledge_【子图实体code】
+            ngql += " RETURN 'INSERT EDGE knowledge_" + subGraphCode + "(" + fieldBuilder.toString() + ") VALUES \"' +\n" +
+                    "       id(a) + '\"->\"' + id(b) + '\"@' + toString(rank(e)) + ':(' +\n" +
                     "       " + valueBuilder.toString() + " + '\\\");' AS insert_stmt";
+            //固定字段用下面接拼
+            /*ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \\\"' +\n" +
+                    "       id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + toString(rank(e)) + ':(' +\n" +
+                    "       '\"' + coalesce(e.abilityCode, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.relationCode, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.relationName, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.linkType, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.REF_guanxileixing, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.REF_xianxingyinxing, \"\") + '\\\");' AS insert_stmt";*/
 
             /**
              * 最终生成的nGQL格式为:
@@ -490,7 +505,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
              * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
              * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
              */
-            log.info("createSubKnowledgeGraph-等待EDGE可用,11s...");
+            log.info("createSubKnowledgeGraph-等待子图的EDGE表：knowledge_{}可用,11s...", subGraphCode);
             Thread.sleep(11000);
             log.info("EDGE已可用");
 
