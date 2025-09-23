@@ -272,7 +272,7 @@ rerank:
   apiUrl: http://192.168.20.68:3002
   model: bce-reranker-base_v1
   apiKey: your-api-key
-  apiPath: v1/rerank
+  apiPath: /v1/rerank
 
 ocr:
   ocrPath: C:/Program Files/Tesseract-OCR

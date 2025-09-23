@@ -63,9 +63,14 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
     private String rankaApiPath;
 
     @Override
-    public SqlResponse exeSql(String body, Boolean rawResponse) {
+    public Object exeSql(String body, Boolean rawResponse) {
         try {
-            return utilsApi.sql(body, rawResponse);
+            SqlResponse response = utilsApi.sql(body, rawResponse);
+            if(response.getActualInstance() != null){
+                return response.getActualInstance();
+            }else{
+                return response;
+            }
         } catch (ApiException e) {
             throw new RuntimeException(e);
         }
@@ -225,18 +230,15 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         Set<String> fields = new HashSet<>();
         Object result = exeSql("DESCRIBE " + tableName, true);
         if (result != null) {
-            SqlResponse sqlResponse = (SqlResponse) result;
-            if(sqlResponse.getActualInstance() != null){
-                JSONArray data = JSONUtil.parseArray(sqlResponse.getActualInstance());
-                JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
-                fields = jsonArray.stream()
-                        .filter(json -> {
-                            boolean isVectorType = "float_vector".equals(((JSONObject) json).getStr("Type"));
-                            return vector == isVectorType;
-                        })
-                        .map(json -> ((JSONObject) json).getStr("Field"))
-                        .collect(Collectors.toSet());
-            }
+            JSONArray data = JSONUtil.parseArray(result);
+            JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
+            fields = jsonArray.stream()
+                    .filter(json -> {
+                        boolean isVectorType = "float_vector".equals(((JSONObject) json).getStr("Type"));
+                        return vector == isVectorType;
+                    })
+                    .map(json -> ((JSONObject) json).getStr("Field"))
+                    .collect(Collectors.toSet());
         }
         return fields;
     }
@@ -308,7 +310,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
     }
 
     @Override
-    public Object compoundQuery(int limit, String queryParam, String vectorField, String tableName, Map<String, Object> queryConditions) {
+    public SearchResponse compoundQuery(int limit, String queryParam, String vectorField, String tableName, Map<String, Object> queryConditions) {
         // 创建顶层的 QueryFilter，用于作为 KnnQuery 的 filter
         QueryFilter combinedFilter = null;
         if(queryConditions != null && !queryConditions.isEmpty()){
@@ -322,16 +324,18 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         JSONArray embeddingArray = getTextEmbedding(queryParam);
         List<BigDecimal> queryVector = embeddingArray.toList(BigDecimal.class);
         KnnQuery knnQuery = new KnnQuery();
-        knnQuery.k(limit).field(vectorField).queryVector(queryVector);
+        knnQuery.k(limit).field(vectorField.toLowerCase()).queryVector(queryVector);
         if(combinedFilter != null){
             knnQuery.filter(combinedFilter);
         }
         try{
+//            System.out.println("knn query:"+ knnQuery);
             Set<String> vectorFields = getTableFieldsByType(tableName, false);
             List<String> fields = new ArrayList<>(vectorFields);
-            SearchRequest req = new SearchRequest()
-                    .source(fields)
-                    .table(tableName).knn(knnQuery);
+            SearchRequest req = new SearchRequest();
+            req.source(fields);
+            req.table(tableName).knn(knnQuery).limit(limit);
+//            System.out.println("search req:"+ req);
             return searchApi.search(req);
         }catch (Exception e){
             throw new RuntimeException(e);
@@ -405,7 +409,23 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         ManticoreSearchClientService service = new ManticoreSearchClientService(utilsApi, indexApi, searchApi);
 
         matchQuery(service);
-//        preciseSearch(service);
+
+//        Map<String, Object> filterCollection = new HashMap<>();
+//        filterCollection.put("abilityCode", "15523003548256");
+//        filterCollection.put("twinCode", "DT_MilitaryIncident");
+////        filterCollection.put("organizationCode", "ENTITY_tupu");
+//        String string = "{\"entityName\":\"瓷器\",\"propertyList\":[{\"propertyCode\":\"PROP_eventRelationship\",\"attributes\":{\"Attr_name\":\"瓷器\",\"Attr_supportingText\":\"景德镇瓷器，江西省景德镇市特产，中国国家地理标志产品\"}}]}";
+//        Object obj = service.compoundQuery(10, string, "entityAttributesVector", "digital_twin_entity", null);
+//        org.json.JSONObject object = new org.json.JSONObject( obj);
+//        if(object.has("hits")){
+//            object = object.getJSONObject("hits");
+//            org.json.JSONArray hits = object.getJSONArray("hits");
+//            for (int i = 0; i < hits.length(); i++) {
+//                org.json.JSONObject hit = hits.getJSONObject(i);
+//                org.json.JSONObject source = hit.getJSONObject("source");
+//                System.out.println(source.getString("entityid"));
+//            }
+//        }
     }
 
     /**
@@ -415,8 +435,171 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         Map<String, Object> map = new HashMap<>();
         map.put("name", "小王");
         map.put("age", 18);
-        Object o = service.compoundQuery(10, "我命由我不由天", "personalintroduction", "wyt_test", map);
-        System.out.println(o.toString());
+
+        String query = """
+                {"entityName":"深度学习","propertyList":[{"propertyCode":"事件关系","attributes":{"Attr_name":"深度学习","Attr_supportingText":"深度学习(Deep Learning)特指基于深层神经网络模型和方法的机器学习"}}]}
+                """;
+        Object o = service.compoundQuery(10, query, "entityAttributesVector", "digital_twin_entity", null);
+//        Object o = service.compoundQuery(10, "我命由我不由天", "personalintroduction", "wyt_test", null);
+        System.out.println( o);
+        List<org.json.JSONObject> hitsList = filteredHitsTwo(o);
+
+        for(org.json.JSONObject hit : hitsList){
+            org.json.JSONObject source = hit.getJSONObject("source");
+            System.out.println(source.getString("entityid"));
+            System.out.println(source.getString("attributes"));
+        }
+
+    }
+
+    public static List<org.json.JSONObject> filteredHitsTwo(Object o){
+        // 1. 提取所有命中项和它们的 knnDist
+        List<org.json.JSONObject> allHits = new ArrayList<>();
+        List<Double> distances = new ArrayList<>();
+        org.json.JSONObject object = new org.json.JSONObject( o);
+        if(object.has("hits")){
+            object = object.getJSONObject("hits");
+            org.json.JSONArray hits = object.getJSONArray("hits");
+            for (int i = 0; i < hits.length(); i++) {
+                org.json.JSONObject hit = hits.getJSONObject(i);
+                allHits.add(hit);
+                Double knnDist = hit.getDouble("knnDist");
+                if(knnDist != null){
+                    distances.add(knnDist);
+                }
+            }
+        }
+
+        final double SECOND_MAX_DIST = 0.5;
+
+        List<Double> workingDistances = distances;
+
+        if (distances.size() >= 2 && distances.get(0) < 0.1) {
+            double secondDist = distances.get(1);
+            if (secondDist <= SECOND_MAX_DIST) {
+                workingDistances = distances.subList(1, distances.size()); // 从第二个开始
+            }
+        }
+
+        // 计算相邻距离的间隔 (gap)
+        List<Double> gaps = new ArrayList<>();
+        for (int i = 1; i < workingDistances.size(); i++) {
+            double gap = workingDistances.get(i) - workingDistances.get(i - 1);
+            gaps.add(gap);
+        }
+        // 计算所有相邻距离差值（gaps）的平均值
+        double avgGap = gaps.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+        // 将平均间隔乘以2 设置显著间隔阈值
+        double thresholdGap = avgGap * 1.5;
+
+        int splitIndex = -1;
+        for (int i = 0; i < gaps.size(); i++) {
+            if (gaps.get(i) > thresholdGap) {
+                splitIndex = i;
+                break;
+            }
+        }
+
+        // 如果没找到，使用最大间隔
+        if (splitIndex == -1 && !gaps.isEmpty()) {
+            double maxGap = Collections.max(gaps);
+            splitIndex = gaps.indexOf(maxGap);
+        }
+
+        // 使用 splitIndex 位置的值作为阈值
+        double dynamicThreshold = distances.get(distances.size() - 1);
+        if (splitIndex >= 0) {
+            dynamicThreshold = distances.get(splitIndex - 1); // 不是 get(splitIndex + 1)
+        }
+
+        // 最终阈值：取动态阈值和硬性上限的最小值
+        double finalThreshold = Math.min(dynamicThreshold, 0.6);
+
+        List<org.json.JSONObject> filteredHits = new ArrayList<>();
+        for (int i = 0; i < allHits.size(); i++) {
+            org.json.JSONObject hit = allHits.get(i);
+            Double dist = distances.get(i);
+
+            if (dist != null && dist <= finalThreshold) {
+                filteredHits.add(hit);
+            }
+        }
+
+        return filteredHits;
+    }
+
+
+
+    public static List<org.json.JSONObject> filteredHits(Object o){
+        // 1. 提取所有命中项和它们的 knnDist
+        List<org.json.JSONObject> allHits = new ArrayList<>();
+        List<Double> distances = new ArrayList<>();
+        org.json.JSONObject object = new org.json.JSONObject( o);
+        if(object.has("hits")){
+            object = object.getJSONObject("hits");
+            org.json.JSONArray hits = object.getJSONArray("hits");
+            for (int i = 0; i < hits.length(); i++) {
+                org.json.JSONObject hit = hits.getJSONObject(i);
+                allHits.add(hit);
+                Double knnDist = hit.getDouble("knnDist");
+                if(knnDist != null){
+                    distances.add(knnDist);
+                }
+            }
+        }
+        // 计算相邻距离的间隔 (gap)
+        List<Double> gaps = new ArrayList<>();
+        for (int i = 1; i < distances.size(); i++) {
+            double gap = distances.get(i) - distances.get(i - 1);
+            gaps.add(gap);
+        }
+        // 计算所有相邻距离差值（gaps）的平均值
+        double avgGap = gaps.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+        // 将平均间隔乘以2 设置显著间隔阈值
+        double thresholdGap = avgGap * 2;
+
+        // 遍历所有间隔值，找到第一个超过阈值的显著间隔
+        // 正常情况下，相邻结果的距离差值应该比较小
+        // 当出现显著间隔时，说明后面的结果质量急剧下降
+        int splitIndex = -1;
+        for (int i = 0; i < gaps.size(); i++) {
+            if (gaps.get(i) > thresholdGap) {
+                splitIndex = i;
+                break;
+            }
+        }
+
+        // 如果没找到，使用最大间隔
+        if (splitIndex == -1 && !gaps.isEmpty()) {
+            double maxGap = Collections.max(gaps);
+            splitIndex = gaps.indexOf(maxGap);
+        }
+
+        // 计算动态阈值
+//        double dynamicThreshold = distances.get(distances.size() - 1); // 默认为最大值
+//        if (splitIndex >= 0 && splitIndex + 1 < distances.size()) {
+//            dynamicThreshold = distances.get(splitIndex + 1);
+//        }
+        // 使用 splitIndex 位置的值作为阈值
+        double dynamicThreshold = distances.get(distances.size() - 1);
+        if (splitIndex >= 0) {
+            dynamicThreshold = distances.get(splitIndex); // 不是 get(splitIndex + 1)
+        }
+
+        // 最终阈值：取动态阈值和硬性上限的最小值
+        double finalThreshold = Math.min(dynamicThreshold, 0.6);
+
+        List<org.json.JSONObject> filteredHits = new ArrayList<>();
+        // 过滤结果
+        for (int i = 0; i < allHits.size(); i++) {
+            org.json.JSONObject hit = allHits.get(i);
+            Double dist = distances.get(i);
+
+            if (dist != null && dist <= finalThreshold) {
+                filteredHits.add( hit);
+            }
+        }
+        return filteredHits;
     }
 
     public static void preciseSearch(ManticoreSearchClientService service){
