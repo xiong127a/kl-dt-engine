@@ -150,3 +150,14 @@ rag:
   # 根据山哥工具生成功能树接口(刘岩)
   generateFunctionTreePyUrl: http://192.168.1.161:8135/parse_logs/
 
+rerank:
+  apiUrl: http://192.168.20.68:3002
+  model: bce-reranker-base_v1
+  apiKey: your-api-key
+  apiPath: /v1/rerank
+
+ocr:
+  ocrPath: C:/Program Files/Tesseract-OCR
+  Language: chi_sim+eng
+  PageSegMode: 6
+  EngineMode: 2

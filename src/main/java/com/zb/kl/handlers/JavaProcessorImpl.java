@@ -176,11 +176,11 @@ public final class JavaProcessorImpl implements JavaProcessor {
                     continue;
                 }
 
-                String paramName = paramAnnotation.code();
-                parameterNames[argIndex] = paramName;
+                String paramCode = paramAnnotation.code();
+                parameterNames[argIndex] = paramCode;
                 dataTypes[argIndex] = DataType.lookup(paramAnnotation.dataType());
 
-                FieldDefinition fd = serviceDefinition.getParamDefinition(paramName);
+                FieldDefinition fd = serviceDefinition.getParamDefinition(paramCode);
 
                 if (fd == null) {
                     break;
