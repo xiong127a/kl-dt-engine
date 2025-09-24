@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.MemberType;
 import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityPropertyDto;
@@ -312,8 +313,13 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
             if (null != properties) {
                 for (PropertyDefinition propertyDefinition : properties) {
+                    String dataType = propertyDefinition.getDataType();
+                    //转换成图数据库数据类型
+                    String nebulaDataType = DataType.toNebulaDataType(dataType);
+
                     propertyList.add(TwinEntityPropertyDto.builder()
                             .propertyCode(propertyBinding.getCode() + "·" + propertyDefinition.getCode())
+                            .propertyDataType(nebulaDataType)
                             .propertyName(propertyDefinition.getName()).build());
                 }
             }
@@ -321,24 +327,31 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("code")
+                .propertyDataType("string")
                 .propertyName("编码").build());
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("name")
+                .propertyDataType("string")
                 .propertyName("名称").build());
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("description")
+                .propertyDataType("string")
                 .propertyName("描述").build());
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("parentName")
+                .propertyDataType("string")
                 .propertyName("父孪生体code").build());
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("lineage")
+                .propertyDataType("string")
                 .propertyName("血缘链").build());
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("organizationTree")
+                .propertyDataType("string")
                 .propertyName("组织树").build());
         propertyList.add(TwinEntityPropertyDto.builder()
                 .propertyCode("alias")
+                .propertyDataType("string")
                 .propertyName("别名").build());
 
         //创建或更新TAG表
