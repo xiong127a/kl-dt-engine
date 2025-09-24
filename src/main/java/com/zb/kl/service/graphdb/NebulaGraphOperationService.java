@@ -197,7 +197,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<TwinEntityPropertyDto> propertys = request.getPropertyList();
             //实体属性，动态生成
             for (TwinEntityPropertyDto property : propertys) {
-                propertyList.add(new PropertyBean(property.getPropertyCode(), "string", property.getPropertyName(), "NULL", "NULL"));
+                propertyList.add(new PropertyBean(property.getPropertyCode(), property.getPropertyDataType(), property.getPropertyName(), "NULL", "NULL"));
             }
 
             //propertyList.add(new PropertyBean("entityCode", "string", "孪生体实体code", "NOT NULL", "NULL"));

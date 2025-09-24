@@ -26,7 +26,8 @@ public class NebulaTest {
         System.out.println(DataType.toNebulaDataType("Double"));;
         System.out.println(DataType.toNebulaDataType("DateTime"));;
         System.out.println(DataType.toNebulaDataType("datetime"));;
-        System.out.println(DataType.toNebulaDataType(""));;
+        System.out.println(DataType.toNebulaDataType(""));
+        System.out.println(DataType.toNebulaDataType("543543"));
 
     }
 
