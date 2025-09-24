@@ -52,10 +52,10 @@ public class PropertyBean {
 
     public Object getDefaultValue() {
         if (!ObjectUtil.isNull(defaultValue)) {
-            if (defaultValue instanceof String) {
+            if (defaultValue instanceof String && ObjectUtil.isNotEmpty(defaultValue)) {
                 return "DEFAULT '" + defaultValue + "'";
             }
-            return "DEFAULT " + defaultValue;
+            return "";
         }
         return "";
     }

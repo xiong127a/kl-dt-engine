@@ -1,6 +1,7 @@
 package com.zb.kl.service.graphdb;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.response.Response;
@@ -292,7 +293,16 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             for (TwinEntityPropertyDto property : propertyList) {
                 tagList.add(property.getPropertyCode());
-                tagValueList.add(property.getPropertyValue());
+
+                String propertyDataType = property.getPropertyDataType();
+                if ("datetime".equalsIgnoreCase(propertyDataType)){
+                    //日期类型特殊处理
+                    String dateValue = "datetime('"+DateUtil.parse(property.getPropertyValue()).toString("yyyy-MM-dd HH:mm:ss.SSS")+"')";
+                    tagValueList.add(dateValue);
+                    log.info("updateTwinEntityData-dateValue={}", dateValue);
+                }else{
+                    tagValueList.add(property.getPropertyValue());
+                }
             }
 
             GraphUpdateVertex graphUpdateVertex = GraphUpdateVertex.builder()
@@ -307,6 +317,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 return Response.failure();
             }
         } catch (Exception e) {
+            log.error("updateTwinEntityData error,e={}", e);
             return Response.failure(e.getMessage());
         }
         return Response.success(list);
