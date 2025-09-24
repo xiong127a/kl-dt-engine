@@ -72,7 +72,7 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
                     nameList.add(item.getString("entityName"));
                 }
             }
-            dto.setStatus(Integer.parseInt(alignment.getStatusFlag()));
+            dto.setStatus(alignment.getStatusFlag());
             dtoList.add(dto);
         }
         Long total = this.getBaseMapper().similarityCount(entityName);
@@ -304,7 +304,7 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
         }catch (Exception e) {
             throw new RuntimeException(e);
         }
-        alignment.setStatusFlag("2");
+        alignment.setStatusFlag(2);
         this.updateById(alignment);
         DigitalTwinEntity entity = entityMapper.selectById(alignment.getTargetEntityId());
         entity.setAudit(2);

@@ -1,21 +1,16 @@
 package com.zb.kl.busi.controller;
 
-import com.manticoresearch.client.model.QueryFilter;
 import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
 import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtppp.entity.dto.UpdateTableData;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
-import com.zb.kl.persistence.ManticoreSearchClientService;
 import lombok.AllArgsConstructor;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * @Author: wyt

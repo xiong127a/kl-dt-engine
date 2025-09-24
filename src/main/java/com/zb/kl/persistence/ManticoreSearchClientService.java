@@ -408,7 +408,26 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
 
         ManticoreSearchClientService service = new ManticoreSearchClientService(utilsApi, indexApi, searchApi);
 
-        matchQuery(service);
+//        matchQuery(service);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("chunktext", "海藻的状态");
+        SearchQuery searchQuery = new SearchQuery();
+        searchQuery.matchAll(map);
+        System.out.println(searchQuery);
+        SearchResponse resp = null;
+        try {
+            SearchRequest req = new SearchRequest()
+                    .table("chunkvector").query(searchQuery);
+            resp = searchApi.search(req);
+            System.out.println( resp);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+
+
+
 
 //        Map<String, Object> filterCollection = new HashMap<>();
 //        filterCollection.put("abilityCode", "15523003548256");
@@ -604,7 +623,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
 
     public static void preciseSearch(ManticoreSearchClientService service){
         Map<String, Object> map = new HashMap<>();
-//        map.put("name", "小王");
+        map.put("name", "小王");
         map.put("age", 21);
         Object object = service.preciseSearch(map, "wyt_test", 0, 10);
         System.out.println(object);
