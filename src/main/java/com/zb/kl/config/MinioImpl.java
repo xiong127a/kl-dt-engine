@@ -301,11 +301,12 @@ public class MinioImpl implements MinioAble {
      * @Description 生成上传文件名
      */
     private String minFileName(String originalFileName) {
-        String suffix = originalFileName;
-        if (originalFileName.contains(SEPARATOR_DOT)) {
-            suffix = originalFileName.substring(originalFileName.lastIndexOf(SEPARATOR_DOT));
-        }
-        return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase() + suffix;
+//        String suffix = originalFileName;
+//        if (originalFileName.contains(SEPARATOR_DOT)) {
+//            suffix = originalFileName.substring(originalFileName.lastIndexOf(SEPARATOR_DOT));
+//        }
+//        return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase() + suffix;
+        return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase().substring(0, 8) + "_" + originalFileName;
     }
 
     /**
