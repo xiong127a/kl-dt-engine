@@ -365,11 +365,16 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
     public Object invokeDigitalTwinStreamService(MultipartFile file, String twinCode, Map<String, Object> params) {
         String directory = null;
         String entityCode = null;
+        String fileRepository = FileRepository.FILE_REPOSITORY_BUCKET_NAME;
         if (params != null && !params.isEmpty()) {
             Object dirObj = params.get("directory");
             directory = dirObj != null ? dirObj.toString() : null;
             Object entityCodeObj = params.get("entityCode");
             entityCode = entityCodeObj != null ? entityCodeObj.toString() : null;
+            Object fileRepositoryObj = params.get("fileRepository");
+            if (fileRepositoryObj != null) {
+                fileRepository = fileRepositoryObj.toString();
+            }
         }
         try {
             if (StrUtil.isEmpty(entityCode)) {
@@ -378,12 +383,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
             Map<Object, Object> entityBaseInfo = igniteCacheAble.getHashEntries(baseInfoCacheKey);
             if (null == entityBaseInfo) {
-                return Response.failure("[参数错误] 文档库实体不存在！");
+                return Response.failure("[参数错误] 库实体不存在！");
             }
             if (entityBaseInfo.containsKey("lineage")) {
                 List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
                 if (lineage == null || lineage.isEmpty() || !lineage.contains(FileRepository.class.getSimpleName())) {
-                    return Response.failure("[参数错误] 当前本体不是文档库！");
+                    return Response.failure("[参数错误] 当前本体不是文档库或知识库！");
                 }
             }
 
@@ -397,7 +402,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
 //                return Response.failure("[参数错误] 文档库实体不存在！");
 //            }
             String realDirectory = StrUtil.isNotEmpty(directory) ? twinCode + "/" + entityCode + "/" + directory : twinCode + "/" + entityCode;
-            MinIoUploadResDTO result = minioAble.upload(file, FileRepository.FILE_REPOSITORY_BUCKET_NAME, realDirectory + "/");
+            MinIoUploadResDTO result = minioAble.upload(file, fileRepository, realDirectory + "/");
 
             JSONObject resultObj = new JSONObject();
             resultObj.put("name", StrUtil.isNotEmpty(result.getMinFileName()) ? result.getMinFileName().replace(twinCode + "/" + entityCode + "/", "") : result.getMinFileName());
