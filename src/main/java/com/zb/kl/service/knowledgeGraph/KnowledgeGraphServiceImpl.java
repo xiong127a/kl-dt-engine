@@ -287,15 +287,13 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 for (int i = 0; i < columnCodeList.size(); i++) {
                     if (i > 0) {
                         fieldBuilder.append(",");
-                        valueBuilder.append(", ");
                     }
                     fieldBuilder.append(columnCodeList.get(i));
-                    //valueBuilder.append("\"' + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + '\"");
                     //最后一个元素
                     if (i == columnCodeList.size() - 1){
-                    valueBuilder.append("coalesce(e.").append(columnCodeList.get(i)).append(", \"\") ");
+                        valueBuilder.append("'\"' + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") ");
                     }else{//其它元素
-                        valueBuilder.append("coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + \"', '\"");
+                        valueBuilder.append(" '\"' + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + '\", ' +\n");
                     }
                 }
             }
