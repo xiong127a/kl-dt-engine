@@ -161,7 +161,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             List<TwinEntityPropertyDto> propertys = request.getPropertyList();
             //实体属性，动态生成
             for (TwinEntityPropertyDto property : propertys) {
-                propertyList.add(new PropertyBean(property.getPropertyCode(), property.getPropertyDataType(), property.getPropertyName(), "NULL", "NULL"));
+                propertyList.add(new PropertyBean(property.getPropertyCode(), property.getPropertyDataType(), property.getPropertyName(), "", property.getDefaultValue()));
             }
 
             GraphCreateTagEdge graphCreateTagEdge = GraphCreateTagEdge.builder()

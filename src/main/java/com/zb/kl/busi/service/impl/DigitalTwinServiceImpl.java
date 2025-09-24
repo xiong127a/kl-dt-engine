@@ -320,7 +320,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                     propertyList.add(TwinEntityPropertyDto.builder()
                             .propertyCode(propertyBinding.getCode() + "·" + propertyDefinition.getCode())
                             .propertyDataType(nebulaDataType)
-                            .propertyName(propertyDefinition.getName()).build());
+                            .propertyName(propertyDefinition.getName())
+                            .defaultValue(propertyDefinition.getDefaultValue() != null ? propertyDefinition.getDefaultValue().getStringValue() : "")
+                            .build());
                 }
             }
         }
