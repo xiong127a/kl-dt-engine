@@ -680,7 +680,12 @@ public class NebulaUtil {
             Object tagValue = tagValueList.get(i);
             stringBuffer.append("`").append(tag).append("`").append(" = ");
             if (tagValue instanceof String) {
-                stringBuffer.append("'").append(tagValue).append("'");
+                //时间类型不要加引号datetime('2025-09-24 18:15:07.000')
+                if (tagValue.toString().contains("datetime(")){
+                    stringBuffer.append(tagValue);
+                }else{
+                    stringBuffer.append("'").append(tagValue).append("'");
+                }
             } else {
                 stringBuffer.append(tagValue);
             }
