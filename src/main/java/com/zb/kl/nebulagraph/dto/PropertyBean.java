@@ -57,6 +57,6 @@ public class PropertyBean {
             }
             return "DEFAULT " + defaultValue;
         }
-        return defaultValue;
+        return "";
     }
 }
