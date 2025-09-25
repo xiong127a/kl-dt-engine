@@ -474,22 +474,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             if (entityConfig != null) {
                 String configInfo = entityConfig.getConfigInfo();
                 if (StrUtil.isNotEmpty(configInfo)) {
-                    JSONArray configInfoArr = JSON.parseArray(configInfo);
-                    for (int i = 0; i < configInfoArr.size(); i++) {
-                        JSONObject obj = configInfoArr.getJSONObject(i);
-                        String code = obj.getString("code");
-                        if ("indexRule".equals(code)) {
-                            JSONArray dataArr = obj.getJSONArray("data");
-                            if (dataArr != null && !dataArr.isEmpty()) {
-                                JSONObject o = dataArr.getJSONObject(0);
-                                if (o != null) {
-                                    String indexingTechnique = o.getString("indexingTechnique");
-                                    data.setIndexingTechnique(indexingTechnique);
-                                }
-                            }
-                            break;
+                    JSONObject configInfoObj = JSON.parseObject(configInfo);
+                    JSONArray arr = configInfoObj.getJSONArray("indexRule");
+                    if (arr != null && !arr.isEmpty()) {
+                        JSONObject obj = arr.getJSONObject(0);
+                        if (obj != null) {
+                            String indexingTechnique = obj.getString("indexingTechnique");
+                            data.setIndexingTechnique(indexingTechnique);
                         }
                     }
+
                 }
             }
             node.setKnowledgeBaseData(data);
