@@ -33,6 +33,7 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.checkerframework.checker.units.qual.K;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -371,9 +372,12 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             directory = dirObj != null ? dirObj.toString() : null;
             Object entityCodeObj = params.get("entityCode");
             entityCode = entityCodeObj != null ? entityCodeObj.toString() : null;
-            Object fileRepositoryObj = params.get("fileRepository");
-            if (fileRepositoryObj != null) {
-                fileRepository = fileRepositoryObj.toString();
+            Object typeObj = params.get("type");
+            if (typeObj != null) {
+                String type = typeObj.toString();
+                if (KnowledgeBase.class.getSimpleName().equals(type)) {
+                    fileRepository = KnowledgeBase.FILE_REPOSITORY_BUCKET_NAME;
+                }
             }
         }
         try {
@@ -387,7 +391,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             }
             if (entityBaseInfo.containsKey("lineage")) {
                 List<String> lineage = (List<String>) entityBaseInfo.get("lineage");
-                if (lineage == null || lineage.isEmpty() || !lineage.contains(FileRepository.class.getSimpleName())) {
+                if (lineage == null || lineage.isEmpty() || (!lineage.contains(FileRepository.class.getSimpleName()) && !lineage.contains(KnowledgeBase.class.getSimpleName()))) {
                     return Response.failure("[参数错误] 当前本体不是文档库或知识库！");
                 }
             }
