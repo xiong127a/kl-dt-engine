@@ -11,6 +11,6 @@
     </select>
 
     <delete id="deleteByEntityId">
-        delete from DIGITAL_TWIN_ENTITY_ALIAS where ENTITY_ID = #{entityId}
+        delete from DIGITAL_TWIN_ENTITY_CONFIG where ENTITY_ID = #{entityId}
     </delete>
 </mapper>
