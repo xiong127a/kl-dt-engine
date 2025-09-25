@@ -516,7 +516,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             params.put("pageSize", new BasicInteger(10000));
             params.put("whereData", null);
             params.put("propCode", new BasicString(propCodes));
-            // 获取a2a协议代理子智能体的agentCard信息
             DataSet dataSet = (DataSet) knowledgeBase.executeService("dataQueryList", params);
             int allSize = 0;
             for (KVCollection collection : dataSet.getData()) {
