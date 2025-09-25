@@ -104,7 +104,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
                 String entityCodesStr = entityCodesBuilder.toString();
 
-                ngql += " WHERE id(a) IN " + entityCodesStr +
+                ngql += " AND id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql += " OR e.relationName " + relationQuery;
@@ -112,7 +112,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngql += " WHERE e.relationName " + relationQuery;
+                    ngql += " AND e.relationName " + relationQuery;
                 }
             }
             /**********************************本体属性查询条件-START************************************************/
