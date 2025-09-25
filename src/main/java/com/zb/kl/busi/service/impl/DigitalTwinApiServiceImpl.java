@@ -376,7 +376,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (typeObj != null) {
                 String type = typeObj.toString();
                 if (KnowledgeBase.class.getSimpleName().equals(type)) {
-                    fileRepository = KnowledgeBase.FILE_REPOSITORY_BUCKET_NAME;
+//                    fileRepository = KnowledgeBase.FILE_REPOSITORY_BUCKET_NAME;
                 }
             }
         }
@@ -545,8 +545,6 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
                     try {
                         String data = item.toString();
                         data += "\n";
-                        log.info("此处被执行过+++++++++++++++++++++++++,订阅消息！！！，消息内容为:{}", JSONObject.toJSONString(data));
-//                        System.out.println(data);
                         response.getWriter().write(data);
                         response.getWriter().flush();
                     } catch (IOException e) {
