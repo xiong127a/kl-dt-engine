@@ -568,9 +568,14 @@ public class NebulaUtil {
 
         int skip = (pageNum - 1) * pageSize;
         String tag = "";
-        tag = ":twin_entity_" + twinCode;
-
-        String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v %s) return v,v."+tag+"."+sortBy+" AS orderColumn ORDER BY orderColumn "
+        tag = "twin_entity_" + twinCode;
+        /**
+         * MATCH p=(v :twin_entity_DT_2018262383)
+         * return v,v.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian AS orderColumn
+         * ORDER BY orderColumn ASC
+         *  SKIP 0 limit 100
+         */
+        String vertexTagsQuery = String.format("USE `%s`;MATCH p=(v:%s) return v,v."+tag+"."+sortBy+" AS orderColumn ORDER BY orderColumn "
                 +sortOrder+" SKIP " + skip + " limit " + pageSize + ";",
                 spaceName,
                 tag);
