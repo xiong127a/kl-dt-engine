@@ -56,4 +56,19 @@ public class Node {
      */
     @Schema(description = "子菜单列表")
     private List<Node> children = new ArrayList<>();
+
+    private KnowledgeBaseData knowledgeBaseData;
+
+    @Getter
+    @Setter
+    public static class KnowledgeBaseData {
+        @Schema(description = "索引方式 (high_quality:高质量<向量>; economy:经济<关键字>); 索引方式为\"经济\"时检索方式是\"倒排索引\", 实际用的也是\"全文检索\";")
+        private String indexingTechnique;
+
+        @Schema(description = "总大小")
+        private Integer size = 0;
+
+        @Schema(description = "文件数量")
+        private Integer fileNum = 0;
+    }
 }

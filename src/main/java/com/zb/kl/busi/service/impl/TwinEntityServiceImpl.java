@@ -16,10 +16,7 @@ import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.exception.CommonException;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
-import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
@@ -28,6 +25,9 @@ import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDropDto;
@@ -41,10 +41,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.MinioAble;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
@@ -64,6 +61,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static org.apache.poi.xslf.usermodel.XSLFTableStyle.TablePartStyle.firstRow;
 
 /**
  * @date 2024/8/1 10:07
@@ -456,6 +455,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     .name(entity.getEntityName())
                     .updateTime(updateTime)
                     .parentNodeId(entity.getOrganizationId()).build();
+            nodeHandle(vo, entity.getTwinCode(), entity.getEntityCode());
             voList.add(vo);
         }
         MenuUtils menuTree = new MenuUtils(voList);
@@ -468,6 +468,84 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
         voList.sort(Comparator.comparingLong(Node::getUpdateTime));
         return voList;
+    }
+
+    private void nodeHandle(Node node, String twinCode, String entityCode) {
+        JSONObject result = getKnowledgeBasePropertyValues(twinCode, "PROP_KnowledgeBaseDocList", entityCode);
+        if (result != null) {
+            Node.KnowledgeBaseData data = new Node.KnowledgeBaseData();
+            data.setSize(result.getIntValue("size"));
+            data.setFileNum(result.getIntValue("fileNum"));
+            DigitalTwinEntityConfig entityConfig = configMapper.getByEntityCode(entityCode);
+            if (entityConfig != null) {
+                String configInfo = entityConfig.getConfigInfo();
+                if (StrUtil.isNotEmpty(configInfo)) {
+                    JSONArray configInfoArr = JSON.parseArray(configInfo);
+                    for (int i = 0; i < configInfoArr.size(); i++) {
+                        JSONObject obj = configInfoArr.getJSONObject(i);
+                        String code = obj.getString("code");
+                        if ("indexRule".equals(code)) {
+                            JSONArray dataArr = obj.getJSONArray("data");
+                            if (dataArr != null && !dataArr.isEmpty()) {
+                                JSONObject o = dataArr.getJSONObject(0);
+                                if (o != null) {
+                                    String indexingTechnique = o.getString("indexingTechnique");
+                                    data.setIndexingTechnique(indexingTechnique);
+                                }
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            node.setKnowledgeBaseData(data);
+        }
+    }
+
+    private JSONObject getKnowledgeBasePropertyValues(String twinCode, String propCodes, String entityCode) {
+        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (null == knowledgeBase) {
+            return null;
+        }
+        JSONObject retObj = new JSONObject();
+        LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                .entityCode(entityCode)
+                .serviceCode("dataQueryList")
+                .twinCode(twinCode)
+                .build();
+
+        try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+
+            KVCollection params = new KVCollection();
+            params.put("pageNumber", new BasicInteger(1));
+            params.put("pageSize", new BasicInteger(10000));
+            params.put("whereData", null);
+            params.put("propCode", new BasicString(propCodes));
+            // 获取a2a协议代理子智能体的agentCard信息
+            DataSet dataSet = (DataSet) knowledgeBase.executeService("dataQueryList", params);
+            int allSize = 0;
+            for (KVCollection collection : dataSet.getData()) {
+                Object sizeObj = collection.getValue("size");
+                int size = 0;
+                if (sizeObj instanceof Integer sizeInt) {
+                    size = sizeInt;
+                } else if (sizeObj instanceof String sizeStr) {
+                    size = Integer.parseInt(sizeStr);
+                } else {
+                    String uniqueId = collection.getStringValue("uniqueId");
+                    String name = collection.getStringValue("name");
+                    log.error(String.format("该文件的数据量存储错误!!! uniqueId:%s, name:%s", uniqueId, name));
+                }
+                allSize += size;
+            }
+
+            retObj.put("size", allSize);
+            retObj.put("fileNum", dataSet.getData().size());
+            return retObj;
+        } catch (Exception e) {
+            log.error("知识库获取文档列表失败!" + e.getMessage());
+            throw new RuntimeException("知识库获取文档列表失败!");
+        }
     }
 
     @Override
