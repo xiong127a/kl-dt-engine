@@ -10,7 +10,6 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.collect.Maps;
 import com.zb.kl.busi.service.TwinEntityService;
 import com.zb.kl.common.PageInfo;
@@ -26,7 +25,6 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
@@ -55,14 +53,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.annotation.Resource;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
-
-import static org.apache.poi.xslf.usermodel.XSLFTableStyle.TablePartStyle.firstRow;
 
 /**
  * @date 2024/8/1 10:07
@@ -455,7 +449,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     .name(entity.getEntityName())
                     .updateTime(updateTime)
                     .parentNodeId(entity.getOrganizationId()).build();
-            nodeHandle(vo, entity.getTwinCode(), entity.getEntityCode());
+            nodeHandle(vo, entity.getTwinCode(), entity.getEntityCode(), abilityCode);
             voList.add(vo);
         }
         MenuUtils menuTree = new MenuUtils(voList);
@@ -470,8 +464,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         return voList;
     }
 
-    private void nodeHandle(Node node, String twinCode, String entityCode) {
-        JSONObject result = getKnowledgeBasePropertyValues(twinCode, "PROP_KnowledgeBaseDocList", entityCode);
+    private void nodeHandle(Node node, String twinCode, String entityCode, String abilityCode) {
+        JSONObject result = getKnowledgeBasePropertyValues(twinCode, "PROP_KnowledgeBaseDocList", entityCode, abilityCode);
         if (result != null) {
             Node.KnowledgeBaseData data = new Node.KnowledgeBaseData();
             data.setSize(result.getIntValue("size"));
@@ -502,7 +496,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
     }
 
-    private JSONObject getKnowledgeBasePropertyValues(String twinCode, String propCodes, String entityCode) {
+    private JSONObject getKnowledgeBasePropertyValues(String twinCode, String propCodes, String entityCode, String abilityCode) {
         DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == knowledgeBase) {
             return null;
@@ -510,6 +504,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         JSONObject retObj = new JSONObject();
         LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                 .entityCode(entityCode)
+                .abilityCode(abilityCode)
                 .serviceCode("dataQueryList")
                 .twinCode(twinCode)
                 .build();
@@ -521,7 +516,6 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             params.put("pageSize", new BasicInteger(10000));
             params.put("whereData", null);
             params.put("propCode", new BasicString(propCodes));
-            // 获取a2a协议代理子智能体的agentCard信息
             DataSet dataSet = (DataSet) knowledgeBase.executeService("dataQueryList", params);
             int allSize = 0;
             for (KVCollection collection : dataSet.getData()) {
@@ -543,7 +537,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             retObj.put("fileNum", dataSet.getData().size());
             return retObj;
         } catch (Exception e) {
-            log.error("知识库获取文档列表失败!" + e.getMessage());
+            log.error("知识库获取文档列表失败!", e);
             throw new RuntimeException("知识库获取文档列表失败!");
         }
     }

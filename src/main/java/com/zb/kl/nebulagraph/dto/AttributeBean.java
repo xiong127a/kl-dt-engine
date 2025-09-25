@@ -2,8 +2,10 @@ package com.zb.kl.nebulagraph.dto;
 
 import cn.hutool.core.util.StrUtil;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Builder;
 import lombok.Data;
 
+@Builder
 @Schema(title = "属性入参", description = "属性入参")
 @Data
 public class AttributeBean {

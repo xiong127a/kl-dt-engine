@@ -472,13 +472,49 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .build();
             list = graphCommonService.executeJson(NebulaUtil.createTagEdge(graphCreateTagEdge), CommonVo.class);
             if (list.isEmpty()) {
-                return Response.failure();
+                return Response.failure(-1, "创建EDGE表失败");
             }
+
+            //创建索引
+            List<String> propertyNameList = Arrays.asList("relationCode");
+            list = createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList);
+
+            List<String> propertyNameList2 = Arrays.asList("relationName");
+            list = createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList2);
         } catch (Exception e) {
             log.error("createKnowledgeGraphEdge异常：{}", e.getMessage());
             return Response.failure(e.getMessage());
         }
         return Response.success(list);
+    }
+
+    /**
+     * 【知识图谱】-创建索引
+     * @param type tag/edge
+     * @param tagOrEdgeName
+     * @param propertyNameList
+     * @return
+     */
+    private List createIndex(String type, String tagOrEdgeName, List<String> propertyNameList) {
+        try {
+            //创建EDGE后添加索引
+            List<AttributeBean> attributeBeanList = new ArrayList<>();
+            for (String propertyName : propertyNameList) {
+                //索引长度:属性为string 必须有长度,其他类型不可传入,全部指定为50
+                attributeBeanList.add(AttributeBean.builder().propertyName(propertyName).indexLength("50").build());
+            }
+            GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
+                    .space(abilityCenterCode)
+                    .type(type)
+                    .indexName("idx_" + tagOrEdgeName)//索引名称：idx_knowledge_【组织实体code】_
+                    .tagEdgeName(tagOrEdgeName)
+                    .build();
+            List list = graphCommonService.executeJson(NebulaUtil.createIndex(graphCreateIndex), CommonVo.class);
+            return list;
+        } catch (Exception e) {
+            log.error("createIndex异常");
+            return null;
+        }
     }
 
     /**
