@@ -195,8 +195,11 @@ public final class JavaProcessorImpl implements JavaProcessor {
 
             argIndex++;
         }
-
-        return argIndex == serviceParametersCount;
+        boolean isMatch = argIndex == serviceParametersCount;
+        if (!isMatch) {
+            System.out.println(serviceDefinition.getCode()+"  argIndex:" + argIndex+"  serviceParametersCount"+serviceParametersCount);
+        }
+        return isMatch;
     }
 
     private Method[] getMethods(Class<?> clazz) {
