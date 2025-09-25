@@ -1,6 +1,7 @@
 package com.zb.kl.service.knowledgeGraph;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
@@ -22,6 +23,7 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
@@ -54,12 +56,19 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @param endTime
      * @param queryType
      * @param queryContent
+     * @param twinCodeAndProperties
      * @return
      */
     @Override
-    public APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent) {
+    public APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> twinCodeAndProperties) {
         try {
-            String ngql = "";
+            /**
+             * 带时间的查询：
+             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE 1==1  AND ((a.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian >= datetime('2022-09-24')) AND (a.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian <= datetime('2025-09-10'))) RETURN properties(a) as startTag,properties(b) as endTag,e
+             */
+
+            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE 1==1 ";
+
             //边关系属性查询条件,要区分精确还是模糊,默认为精确
             String relationQuery = " == \"" + queryContent + "\" ";;
             //符合条件的实体
@@ -95,8 +104,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
                 String entityCodesStr = entityCodesBuilder.toString();
 
-                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                        " WHERE id(a) IN " + entityCodesStr +
+                ngql += " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql += " OR e.relationName " + relationQuery;
@@ -104,15 +112,82 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName " + relationQuery;
+                    ngql += " WHERE e.relationName " + relationQuery;
                 }
             }
+            /**********************************本体属性查询条件-START************************************************/
+            StringBuilder entityCondition = new StringBuilder();
+            if (CollUtil.isNotEmpty(twinCodeAndProperties)){
+                entityCondition.append(" AND (");
+                boolean firstTwin = true;
+                for (JSONObject twinCodeAndPropertyObj : twinCodeAndProperties) {
+                    TwinCodeAndPropertiesDto twinCodeAndProperty = JSON.parseObject(twinCodeAndPropertyObj.toString(), TwinCodeAndPropertiesDto.class);
 
-            if (StrUtil.isEmpty(ngql)){
-                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)";
+                    String twinCode = twinCodeAndProperty.getTwinCode();
+                    if (StrUtil.isEmpty(twinCode)){
+                        continue;
+                    }
+                    List<EntityPropertyDto> properties = twinCodeAndProperty.getProperties();
+                    if (CollUtil.isEmpty(properties)) {
+                        continue;
+                    }
+                    //多个本体间是且的关系
+                    if (!firstTwin) {
+                        entityCondition.append(" AND ");
+                    }
+                    firstTwin = false;
+
+                    entityCondition.append("(");
+                    for (int i = 0; i < properties.size(); i++) {
+                        EntityPropertyDto property = properties.get(i);
+                        String propertyCode = property.getPropertyCode();
+                        String condition = property.getCondition();
+                        //属性值
+                        List<String> propertyValues = property.getPropertyValues();
+                        //多个属性值之间是或的关系
+                        if (i > 0) {
+                            entityCondition.append(" OR ");
+                        }
+                        entityCondition.append("a.twin_entity_").append(twinCode).append(".").append(propertyCode);
+                        if ("IN".equalsIgnoreCase(condition)) {
+                            entityCondition.append(" IN [");
+                            for (int j = 0; j < propertyValues.size(); j++) {
+                                if (j > 0) {
+                                    entityCondition.append(", ");
+                                }
+                                String propertyValue = propertyValues.get(j);
+                                //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                                if (NebulaUtil.isDateFormat(propertyValue)) {
+                                    entityCondition.append("datetime('" + propertyValue + "')");
+                                }else{
+                                    entityCondition.append("'").append(propertyValue).append("'");
+                                }
+                            }
+                            entityCondition.append("]");
+                        } else {
+                            // 其他条件处理
+                            entityCondition.append(" ").append(condition).append(" ");
+                            String propertyValue = propertyValues.get(0);
+                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                            if (NebulaUtil.isDateFormat(propertyValue)) {
+                                entityCondition.append("datetime('" + propertyValue + "')");
+                            }else{
+                                entityCondition.append(" '").append(propertyValue).append("'");
+                            }
+
+                        }
+                    }
+                    entityCondition.append(")");
+                }
+                entityCondition.append(")");
             }
+            // 添加实体属性条件
+            if (entityCondition.length() > 0) {
+                ngql += entityCondition.toString();
+            }
+            /**********************************本体属性查询条件-END************************************************/
 
+            //没有条件时查全量的
             ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e ";
 
             NGQLQueryDto request = NGQLQueryDto.builder()
@@ -202,15 +277,28 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                                 if (j > 0) {
                                     entityCondition.append(", ");
                                 }
-                                entityCondition.append("'").append(propertyValues.get(j)).append("'");
+                                String propertyValue = propertyValues.get(j);
+                                //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                                if (NebulaUtil.isDateFormat(propertyValue)) {
+                                    entityCondition.append("datetime('" + propertyValue + "')");
+                                }else{
+                                    entityCondition.append("'").append(propertyValue).append("'");
+                                }
                             }
                             entityCondition.append("]");
                         } else {
                             if("=".equals(condition.trim())){
                                 condition = "==";
                             }
+                            entityCondition.append(" ").append(condition).append(" ");
                             // 其他条件处理
-                            entityCondition.append(" ").append(condition).append(" '").append(propertyValues.get(0)).append("'");
+                            String propertyValue = propertyValues.get(0);
+                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                            if (NebulaUtil.isDateFormat(propertyValue)) {
+                                entityCondition.append("datetime('" + propertyValue + "')");
+                            }else{
+                                entityCondition.append(" '").append(propertyValue).append("'");
+                            }
                         }
                     }
                     entityCondition.append(")");
@@ -246,14 +334,27 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                                 if (j > 0) {
                                     relationCondition.append(", ");
                                 }
-                                relationCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
+                                String relationPropertyValue = relationPropertyValues.get(j);
+                                //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                                if (NebulaUtil.isDateFormat(relationPropertyValue)) {
+                                    relationCondition.append("datetime('" + relationPropertyValue + "')");
+                                }else{
+                                    relationCondition.append("\"").append(relationPropertyValue).append("\"");
+                                }
                             }
                             relationCondition.append("]");
                         }else{
                             if("=".equals(condition.trim())){
                                 condition = "==";
                             }
-                            relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
+                            relationCondition.append(" ").append(condition).append(" ");
+                            String relationPropertyValue = relationPropertyValues.get(0);
+                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                            if (NebulaUtil.isDateFormat(relationPropertyValue)) {
+                                relationCondition.append("datetime('" + relationPropertyValue + "')");
+                            }else{
+                                relationCondition.append(" \"").append(relationPropertyValue).append("\"");
+                            }
                         }
                     }
                 }
@@ -448,12 +549,25 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                                 if (j > 0) {
                                     entityCondition.append(", ");
                                 }
-                                entityCondition.append("'").append(propertyValues.get(j)).append("'");
+                                String relationPropertyValue = propertyValues.get(j);
+                                //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                                if (NebulaUtil.isDateFormat(relationPropertyValue)) {
+                                    entityCondition.append("datetime('" + relationPropertyValue + "')");
+                                }else{
+                                    entityCondition.append("'").append(relationPropertyValue).append("'");
+                                }
                             }
                             entityCondition.append("]");
                         } else {
                             // 其他条件处理
-                            entityCondition.append(" ").append(condition).append(" '").append(propertyValues.get(0)).append("'");
+                            entityCondition.append(" ").append(condition).append(" ");
+                            String relationPropertyValue = propertyValues.get(0);
+                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                            if (NebulaUtil.isDateFormat(relationPropertyValue)) {
+                                entityCondition.append("datetime('" + relationPropertyValue + "')");
+                            }else{
+                                entityCondition.append(" '").append(relationPropertyValue).append("'");
+                            }
                         }
                     }
                     entityCondition.append(")");

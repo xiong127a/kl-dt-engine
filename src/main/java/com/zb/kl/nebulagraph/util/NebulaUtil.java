@@ -2,6 +2,8 @@ package com.zb.kl.nebulagraph.util;
 
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.DateException;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
@@ -12,6 +14,7 @@ import com.google.common.base.Joiner;
 import com.zb.kl.nebulagraph.constant.AttributeEnum;
 import com.zb.kl.nebulagraph.constant.EdgeDirectionEnum;
 import com.zb.kl.nebulagraph.dto.*;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringEscapeUtils;
 
@@ -1031,6 +1034,21 @@ public class NebulaUtil {
         String vertexTagsQuery = String.format("USE `%s`; %s", space, ngql);
         log.info("执行gql语句:{}", vertexTagsQuery);
         return vertexTagsQuery;
+    }
+
+    /**
+     * 判断是否是日期格式字符串
+     * 时间类型要在Nebula中转成datetime("2022-01-10 14:20:00.00")格式
+     * @param request
+     * @return
+     */
+    public static boolean isDateFormat(String dateStr) {
+        try {
+            DateUtil.parse(dateStr);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
 }
