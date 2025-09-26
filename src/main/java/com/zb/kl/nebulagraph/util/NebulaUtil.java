@@ -718,7 +718,25 @@ public class NebulaUtil {
      * @Description 分页查询创建的边
      * @Param [graphPageEdge]
      **/
-    public static String edgePage(GraphPageEdge graphPageEdge) {
+    public static String getEdgePage(GraphPageEdge graphPageEdge) {
+        String edge = "";
+        if (StrUtil.isNotBlank(graphPageEdge.getEdge())) {
+            edge = ":`" + graphPageEdge.getEdge() + "`";
+        }
+        int skip = (graphPageEdge.getPageNum() - 1) * graphPageEdge.getPageSize();
+        // RETURN properties(a) as startTag,properties(b) as endTag,e
+        String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN properties(a) as startTag,properties(b) as endTag,e " +
+                " SKIP " + skip + " LIMIT " + graphPageEdge.getPageSize() + " ;", graphPageEdge.getSpace(), edge);
+        log.info("分页查询创建的边 -gql语句:{}", edgePage);
+        return edgePage;
+    }
+
+    /**
+     * @return java.lang.String
+     * @Description 分页查询创建的边
+     * @Param [graphPageEdge]
+     **/
+    public static String edgePageWithVid(GraphPageEdge graphPageEdge) {
         String edge = "";
         if (StrUtil.isNotBlank(graphPageEdge.getEdge())) {
             edge = ":`" + graphPageEdge.getEdge() + "`";

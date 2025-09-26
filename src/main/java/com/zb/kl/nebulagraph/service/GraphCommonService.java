@@ -5,6 +5,7 @@ import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.vesoft.nebula.client.graph.net.Session;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.nebulagraph.config.NebulaSession;
 import com.zb.kl.nebulagraph.dto.GraphShowInfo;
 import com.zb.kl.nebulagraph.exception.GraphExecuteException;
@@ -56,6 +57,36 @@ public class GraphCommonService {
             log.error("executeJson gql[{}] error, msg [{}]", gql, e.getMessage());
             return null;
             //throw new GraphExecuteException("execute gql error, gql: " + gql, e);
+        }finally {
+            if (session != null){
+                session.release();
+            }
+        }
+    }
+
+
+    public Response executeJson2(String gql, Class<?> voClass) {
+        Session session = null;
+        try {
+            session = nebulaSession.session();
+            //log.info("计时-session={}", session);
+            final String data = session.executeJson(gql);
+            final JSONObject jsonObject = JSON.parseObject(data);
+            // 查询语句异常分析, 根据 json 返回结果解析 error 节点信息
+            final JSONObject error0 = jsonObject.getJSONArray("errors").getJSONObject(0);
+            final Integer code = error0.getInteger("code");
+            if (code != 0) {
+                throw new GraphExecuteException("execute gql error, gql: " + gql +
+                    " ,code:" + code + ", message:" + error0.getString("message"));
+            }
+            JSONArray results = JSONUtil.parseArray(jsonObject.get("results"));
+            if (log.isDebugEnabled()){
+                log.debug("executeJson返回结果: {}", results);
+            }
+            return Response.success(JSONUtil.toList(results, voClass));
+        } catch (Exception e) {
+            log.error("executeJson gql[{}] error, msg [{}]", gql, e);
+            return Response.failure(-1, String.format("execute gql error, gql: %s, error:%s", gql, e));
         }finally {
             if (session != null){
                 session.release();

@@ -206,39 +206,43 @@ public class NebulaGraphController {
         if(CollUtil.isEmpty(request.getRelaPropList())){
             throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "参数错误");
         }
+        String entityCode = request.getGraphEntityCode();
 
-        DigitalTwinEntity entity = entityMapper.queryEntityByCode(request.getEntityCode());
+        //通过实体code查询实体
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(entityCode);
         if(entity == null){
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
+            return Response.failure(-1, "实体不存在,实体code="+entityCode);
         }
+        //要添加的字段
+        List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
 
-        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(request.getGraphEntityCode());
-        if(configuration == null){
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "配置不存在");
-        }
-        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
-        if (!settingInfo.has("KGNebulaEdgeSchema") || settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("该实体[%s] 没有prompt节点", ThreadLocalUtil.getEntityCode()));
-        }
         // 提取所有已存在的propertyCode
-        Set<String> existingCodes = new HashSet<>();
+        /*Set<String> existingCodes = new HashSet<>();
         //下面4个关系属性是默认的,在配置里面没有,手动加上
         existingCodes.add("abilityCode");
         existingCodes.add("relationCode");
         existingCodes.add("relationName");
         existingCodes.add("linkType");
-        JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
-        for(int i = 0; i < dataArray.length(); i++){
-            JSONObject data = dataArray.getJSONObject( i);
-            String propertyCode = data.getString("propertyCode");
 
-            existingCodes.add(propertyCode);
-        }
-
-        List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList().stream().filter(prop -> existingCodes.contains(prop.getEntityRelaPropCode())).toList();
-        if(relaPropList.isEmpty()){
-            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "relaPropList is null");
-        }
+        //获取实体配置
+        DigitalTwinEntityConfig configuration = configMapper.getByEntityCode(entityCode);
+        if(configuration != null){
+            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+            if (!settingInfo.has("KGNebulaEdgeSchema") || settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
+                return Response.failure(-1, "该实体[%s]配置项 没有KGNebulaEdgeSchema节点");
+            }
+            JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
+            for(int i = 0; i < dataArray.length(); i++){
+                JSONObject data = dataArray.getJSONObject( i);
+                String propertyCode = data.getString("propertyCode");
+                existingCodes.add(propertyCode);
+            }
+            List<TwinEntityRelaPropDto> relaPropList2 = relaPropList.stream().filter(prop -> existingCodes.contains(prop.getEntityRelaPropCode())).toList();
+            if(relaPropList2.isEmpty()){
+                //throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "relaPropList is null");
+                return Response.failure(-1, "relaPropList中字段不存在");
+            }
+        }*/
 
         request.setRelaPropList(relaPropList);
         return graphDBOperations.insertKnowledgeGraphEdgeData(request);
