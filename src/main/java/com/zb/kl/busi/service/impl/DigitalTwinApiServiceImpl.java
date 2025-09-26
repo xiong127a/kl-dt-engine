@@ -33,7 +33,6 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.checkerframework.checker.units.qual.K;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -41,7 +40,6 @@ import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import org.springframework.util.StreamUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -53,7 +51,6 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * @date 2024/4/11 15:26
@@ -376,7 +373,7 @@ public class DigitalTwinApiServiceImpl implements DigitalTwinApiService {
             if (typeObj != null) {
                 String type = typeObj.toString();
                 if (KnowledgeBase.class.getSimpleName().equals(type)) {
-                    fileRepository = KnowledgeBase.FILE_REPOSITORY_BUCKET_NAME;
+//                    fileRepository = KnowledgeBase.FILE_REPOSITORY_BUCKET_NAME;
                 }
             }
         }

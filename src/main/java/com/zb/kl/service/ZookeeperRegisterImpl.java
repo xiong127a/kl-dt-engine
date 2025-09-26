@@ -40,6 +40,11 @@ public class ZookeeperRegisterImpl implements ApplicationRunner {
         }
         //InetAddress address = InetAddress.getLocalHost();
         String ipAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
+        if (null == ipAddress) {
+
+          log.error("在排除docker相关的虚拟网卡后，仍未能正确获取到本机IP（V4）地址, 请适用ifconfig等系统工具检查网络！！！");
+          System.exit(111);
+        }
         log.info("获取本机IP地址={}", ipAddress);
         ServiceInstance<ServiceDetail> instance = ServiceInstance.<ServiceDetail>builder()
                 .address(ipAddress)//服务ip地址

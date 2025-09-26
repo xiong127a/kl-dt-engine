@@ -14,6 +14,7 @@ import com.manticoresearch.client.api.UtilsApi;
 import com.manticoresearch.client.model.*;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -365,6 +366,28 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 .setApiPath(rankaApiPath);
     }
 
+    @SneakyThrows
+    @Override
+    public SearchResponse fullSearch(int limit, String queryParam, String vectorField, String tableName) {
+        Map<String,Object> map = new HashMap<>();
+        map.put(vectorField, queryParam);
+
+        SearchQuery searchQuery = new SearchQuery();
+        searchQuery.match(map);
+        SearchResponse resp = null;
+        try {
+            SearchRequest req = new SearchRequest()
+                    .table(tableName).query(searchQuery).limit(limit);
+            // 查询字段
+            Set<String> vectorFields = getTableFieldsByType(tableName, false);
+            List<String> fields = new ArrayList<>(vectorFields);
+            req.source(fields);
+            resp = searchApi.search(req);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        return resp;
+    }
     public String rankTest() {
         List<String> list = List.of("人工智能起源于20世纪50年代，图灵测试是早期重要概念", "深度学习在2010年后取得突破性进展", "机器学习是人工智能的重要分支技术");
         Map<String, Object> param = Map.of("model", "bce-reranker-base_v1", "query", "人工智能的发展历史", "documents", list);
@@ -397,7 +420,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         RerankerParam param = new RerankerParam();
         param.setApiUrl("http://192.168.20.68:3002")
                 .setModel("bce-reranker-base_v1")
-                .setApiKey("your-api-key")
+                .setApiKey("Bearer your-api-key")
                 .setApiPath("v1/rerank");
         // 创建客户端和API实例
         ApiClient defaultClient = com.manticoresearch.client.Configuration.getDefaultApiClient();
@@ -407,21 +430,20 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         SearchApi searchApi = new SearchApi(defaultClient);
 
         ManticoreSearchClientService service = new ManticoreSearchClientService(utilsApi, indexApi, searchApi);
-
 //        matchQuery(service);
-
-        Map<String, Object> map = new HashMap<>();
-        map.put("chunktext", "海藻的状态");
+        Map<String,Object> map = new HashMap<>();
+        map.put("chunk_content", "印度尼西亚");
         SearchQuery searchQuery = new SearchQuery();
-        searchQuery.matchAll(map);
+        searchQuery.match(map);
+
         System.out.println(searchQuery);
         SearchResponse resp = null;
-        try {
+        try{
             SearchRequest req = new SearchRequest()
-                    .table("chunkvector").query(searchQuery);
+                    .table("knowledge_base").query(searchQuery);
             resp = searchApi.search(req);
-            System.out.println( resp);
-        } catch (Exception e) {
+            System.out.println(resp);
+        }catch (Exception e){
             throw new RuntimeException(e);
         }
 
