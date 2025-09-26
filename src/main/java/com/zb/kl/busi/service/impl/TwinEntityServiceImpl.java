@@ -448,6 +448,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     .code(entity.getEntityCode())
                     .name(entity.getEntityName())
                     .updateTime(updateTime)
+                    .twinCode(entity.getTwinCode())
+                    .entityCode(entity.getEntityCode())
                     .parentNodeId(entity.getOrganizationId()).build();
             nodeHandle(vo, entity.getTwinCode(), entity.getEntityCode(), abilityCode);
             voList.add(vo);
@@ -495,6 +497,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (null == knowledgeBase) {
             return null;
         }
+        if (!knowledgeBase.getTwinningDefinition().getLineages().contains("KnowledgeBase")) {
+            return null;
+        }
         JSONObject retObj = new JSONObject();
         LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                 .entityCode(entityCode)
@@ -511,6 +516,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             params.put("whereData", null);
             params.put("propCode", new BasicString(propCodes));
             DataSet dataSet = (DataSet) knowledgeBase.executeService("dataQueryList", params);
+            log.info("数据表分页列表结果DataSet => " + JSON.toJSONString(dataSet));
             int allSize = 0;
             for (KVCollection collection : dataSet.getData()) {
                 Object sizeObj = collection.getValue("size");
