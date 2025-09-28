@@ -633,7 +633,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
                         .space(ymlPropConfig.getNebulaAbilityCenterCode())
                         .type("edge")
-                        .indexName("idx_knowledge_" + subGraphCode)
+                        .indexName("idx_knowledge_" + subGraphCode +"_relationName")
                         .tagEdgeName("knowledge_" + subGraphCode)
                         .attributeBeanList(attributeBeanList)
                         .comment("")
