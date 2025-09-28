@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 @Service
 public class ManticoreSearchClientService implements EmbeddingSearchService {
 
-    private static final int knn_dims = 1024;
+    private static final int knn_dims = 768;//1024;
 
     private final UtilsApi utilsApi;
     private final IndexApi indexApi;
