@@ -17,12 +17,15 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
 import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.nebulagraph.dto.AttributeBean;
+import com.zb.kl.nebulagraph.dto.GraphCreateIndex;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import jakarta.annotation.Resource;
@@ -49,6 +52,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Autowired
     private NebulaGraphOperationService nebulaGraphOperationService;
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
 
     /**
@@ -620,6 +625,28 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             log.info("createSubKnowledgeGraph-等待子图的EDGE表：knowledge_{}可用,11s...", subGraphCode);
             Thread.sleep(11000);
             log.info("EDGE已可用");
+
+            //创建索引
+            try {
+                List<AttributeBean> attributeBeanList = new ArrayList<>();
+                attributeBeanList.add(AttributeBean.builder().propertyName("relationName").indexLength("64").build());
+                GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
+                        .space(ymlPropConfig.getNebulaAbilityCenterCode())
+                        .type("edge")
+                        //索引名在一个图空间中必须是唯一的
+                        .indexName("idx_knowledge_" + subGraphCode +"_relationName")
+                        .tagEdgeName("knowledge_" + subGraphCode)
+                        .attributeBeanList(attributeBeanList)
+                        .comment("")
+                        .build();
+                //执行ngql
+                this.executeNgql(ymlPropConfig.getNebulaAbilityCenterCode(), NebulaUtil.createIndex(graphCreateIndex));
+                //创建成功后等待5s
+                log.info("创建完索引等待5s后可用...");
+                Thread.sleep(5000);
+            } catch (Exception e) {
+                log.error("createKnowledgeGraphEdge异常：{}", e);
+            }
 
             for (AttributeVo attributeVo : dataList) {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();

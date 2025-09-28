@@ -37,6 +37,11 @@ public class Node {
     @Schema(description = "顺序")
     private Integer orderNum;
 
+    @Schema(description = "本体code")
+    private String twinCode;
+    @Schema(description = "实体code")
+    private String entityCode;
+
     /**
      * 父节点编码
      */

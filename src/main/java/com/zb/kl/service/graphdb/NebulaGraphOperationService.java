@@ -761,13 +761,13 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .rank(request.getRank())
                     .build();
             String vidType = graphCommonService.getVidType(graphInsertEdge.getSpace());
-            list = graphCommonService.executeJson(NebulaUtil.insertEdge(graphInsertEdge, vidType), CommonVo.class);
-            if (list.isEmpty()) {
-                return Response.failure();
+            Response response = graphCommonService.executeJson2(NebulaUtil.insertEdge(graphInsertEdge, vidType), CommonVo.class);
+            if (response.getCode() != response.COMMON_SUCCESS){
+                return Response.failure(-1, "保存实体关系失败:" + response.getMessage());
             }
         } catch (Exception e) {
             log.error("insertKnowledgeGraphEdgeData异常：{}", e);
-            return Response.failure(e.getMessage());
+            return Response.failure(-1, "保存实体关系异常:" + e);
         }
         return Response.success(list);
     }
@@ -790,10 +790,15 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .build();
             graphPageEdge.setPageNum(request.getPageNum());
             graphPageEdge.setPageSize(request.getPageSize());
-            attributeVoList = graphCommonService.executeJson(NebulaUtil.edgePage(graphPageEdge), AttributeVo.class);
+            attributeVoList = graphCommonService.executeJson(NebulaUtil.getEdgePage(graphPageEdge), AttributeVo.class);
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
+
+            //查询总条数
+            int edgeCount = graphCommonService.getEdgeCount(NebulaUtil.getEdgeCountNgql(graphPageEdge));
+            attributeVoList.get(0).setTotalNum(edgeCount);
+
         } catch (Exception e) {
             log.error("executeNGQL,异常={}", e);
             return Response.failure(-1, e.getMessage());

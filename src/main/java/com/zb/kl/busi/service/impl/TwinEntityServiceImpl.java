@@ -47,6 +47,7 @@ import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.ColUtil;
 import com.zb.kl.util.MenuUtils;
 import jakarta.annotation.Resource;
+import jakarta.json.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -448,6 +449,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     .code(entity.getEntityCode())
                     .name(entity.getEntityName())
                     .updateTime(updateTime)
+                    .twinCode(entity.getTwinCode())
+                    .entityCode(entity.getEntityCode())
                     .parentNodeId(entity.getOrganizationId()).build();
             nodeHandle(vo, entity.getTwinCode(), entity.getEntityCode(), abilityCode);
             voList.add(vo);
@@ -495,6 +498,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if (null == knowledgeBase) {
             return null;
         }
+        if (!knowledgeBase.getTwinningDefinition().getLineages().contains("KnowledgeBase")) {
+            return null;
+        }
         JSONObject retObj = new JSONObject();
         LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                 .entityCode(entityCode)
@@ -511,24 +517,37 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             params.put("whereData", null);
             params.put("propCode", new BasicString(propCodes));
             DataSet dataSet = (DataSet) knowledgeBase.executeService("dataQueryList", params);
+            log.info("数据表分页列表结果DataSet => " + JSON.toJSONString(dataSet.toJSONFormatMap()));
+            if (null == dataSet || dataSet.isEmpty()) {
+                return null;
+            }
+
+            LinkedList list = (LinkedList) dataSet.getFirstRow().getValue("result");
+            if (list.isEmpty()) {
+                return null;
+            }
+            org.json.JSONObject jsonObject = (org.json.JSONObject) list.get(0);
+            List<Map<String, Object>> mapList = (List<Map<String, Object>>) jsonObject.get("result");
             int allSize = 0;
-            for (KVCollection collection : dataSet.getData()) {
-                Object sizeObj = collection.getValue("size");
+
+            for (Object o : mapList) {
+                Map<String, Object> map = (Map<String, Object>) o;
+                Object sizeObj = map.get("size");
+                Object uniqueId = map.get("uniqueId");
+                Object name = map.get("name");
                 int size = 0;
                 if (sizeObj instanceof Integer sizeInt) {
                     size = sizeInt;
                 } else if (sizeObj instanceof String sizeStr) {
                     size = Integer.parseInt(sizeStr);
                 } else {
-                    String uniqueId = collection.getStringValue("uniqueId");
-                    String name = collection.getStringValue("name");
                     log.error(String.format("该文件的数据量存储错误!!! uniqueId:%s, name:%s", uniqueId, name));
                 }
                 allSize += size;
             }
 
             retObj.put("size", allSize);
-            retObj.put("fileNum", dataSet.getData().size());
+            retObj.put("fileNum", mapList.size());
             return retObj;
         } catch (Exception e) {
             log.error("知识库获取文档列表失败!", e);
