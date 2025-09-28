@@ -23,6 +23,8 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.nebulagraph.dto.AttributeBean;
+import com.zb.kl.nebulagraph.dto.GraphCreateIndex;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import jakarta.annotation.Resource;
@@ -620,6 +622,22 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             log.info("createSubKnowledgeGraph-等待子图的EDGE表：knowledge_{}可用,11s...", subGraphCode);
             Thread.sleep(11000);
             log.info("EDGE已可用");
+
+            //创建索引
+            try {
+                List<AttributeBean> attributeBeanList = new ArrayList<>();
+                attributeBeanList.add(AttributeBean.builder().propertyName("relationName").indexLength("64").build());
+                GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
+                        .space(subGraphCode)
+                        .type("edge")
+                        .indexName("idx_knowledge_" + subGraphCode)
+                        .tagEdgeName("knowledge_" + subGraphCode)
+                        .attributeBeanList(attributeBeanList)
+                        .build();
+                NebulaUtil.createIndex(graphCreateIndex);
+            } catch (Exception e) {
+                log.error("createKnowledgeGraphEdge异常：{}", e);
+            }
 
             for (AttributeVo attributeVo : dataList) {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();

@@ -794,6 +794,11 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
+
+            //查询总条数
+            int edgeCount = graphCommonService.getEdgeCount(NebulaUtil.getEdgeCountNgql(graphPageEdge));
+            attributeVoList.get(0).setTotalNum(edgeCount);
+
         } catch (Exception e) {
             log.error("executeNGQL,异常={}", e);
             return Response.failure(-1, e.getMessage());

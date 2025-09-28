@@ -1,5 +1,6 @@
 package com.zb.kl.nebulagraph.service;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
@@ -101,6 +102,30 @@ public class GraphCommonService {
         AttributeVo attributeVo = spaceList.get(0);
         AttributeVo.DataBean dataBean = attributeVo.getData().get(0);
         return dataBean.getRow().get(6);
+    }
+
+    /**
+     * 获取边数量
+     * @param nGql
+     * @return
+     */
+    public int getEdgeCount(String nGql) {
+        try {
+            List<AttributeVo> list = executeJson(nGql, AttributeVo.class);
+            if (CollUtil.isNotEmpty( list)){
+                AttributeVo attributeVo = list.get(0);
+                if (CollUtil.isNotEmpty(attributeVo.getData())){
+                    AttributeVo.DataBean dataBean = attributeVo.getData().get(0);
+                    if (CollUtil.isNotEmpty(dataBean.getRow())){
+                        return Integer.parseInt(dataBean.getRow().get(0));
+                    }
+                }
+            }
+            return 0;
+        } catch (Exception e) {
+            log.error("获取边数量异常:", e);
+            return 0;
+        }
     }
 
 }

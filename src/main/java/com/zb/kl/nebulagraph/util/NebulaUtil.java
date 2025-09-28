@@ -2,7 +2,6 @@ package com.zb.kl.nebulagraph.util;
 
 
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.DateException;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.RandomUtil;
@@ -14,7 +13,6 @@ import com.google.common.base.Joiner;
 import com.zb.kl.nebulagraph.constant.AttributeEnum;
 import com.zb.kl.nebulagraph.constant.EdgeDirectionEnum;
 import com.zb.kl.nebulagraph.dto.*;
-import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringEscapeUtils;
 
@@ -727,6 +725,23 @@ public class NebulaUtil {
         // RETURN properties(a) as startTag,properties(b) as endTag,e
         String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN properties(a) as startTag,properties(b) as endTag,e " +
                 " SKIP " + skip + " LIMIT " + graphPageEdge.getPageSize() + " ;", graphPageEdge.getSpace(), edge);
+        log.info("分页查询创建的边 -gql语句:{}", edgePage);
+        return edgePage;
+    }
+
+    /**
+     * @Description 查询EDGE表总条数
+     * @param graphPageEdge
+     * @return
+     */
+    public static String getEdgeCountNgql(GraphPageEdge graphPageEdge) {
+        String edge = "";
+        if (StrUtil.isNotBlank(graphPageEdge.getEdge())) {
+            edge = ":`" + graphPageEdge.getEdge() + "`";
+        }
+        int skip = (graphPageEdge.getPageNum() - 1) * graphPageEdge.getPageSize();
+        // RETURN properties(a) as startTag,properties(b) as endTag,e
+        String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN COUNT(e);", graphPageEdge.getSpace(), edge);
         log.info("分页查询创建的边 -gql语句:{}", edgePage);
         return edgePage;
     }
