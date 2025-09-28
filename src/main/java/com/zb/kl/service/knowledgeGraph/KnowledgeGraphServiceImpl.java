@@ -633,12 +633,17 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
                         .space(ymlPropConfig.getNebulaAbilityCenterCode())
                         .type("edge")
+                        //索引名在一个图空间中必须是唯一的
                         .indexName("idx_knowledge_" + subGraphCode +"_relationName")
                         .tagEdgeName("knowledge_" + subGraphCode)
                         .attributeBeanList(attributeBeanList)
                         .comment("")
                         .build();
-                NebulaUtil.createIndex(graphCreateIndex);
+                //执行ngql
+                this.executeNgql(ymlPropConfig.getNebulaAbilityCenterCode(), NebulaUtil.createIndex(graphCreateIndex));
+                //创建成功后等待5s
+                log.info("创建完索引等待5s后可用...");
+                Thread.sleep(5000);
             } catch (Exception e) {
                 log.error("createKnowledgeGraphEdge异常：{}", e);
             }
