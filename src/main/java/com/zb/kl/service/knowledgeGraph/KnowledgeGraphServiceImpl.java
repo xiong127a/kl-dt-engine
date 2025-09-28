@@ -17,6 +17,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
 import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
@@ -51,6 +52,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Autowired
     private NebulaGraphOperationService nebulaGraphOperationService;
+    @Resource
+    private YmlPropConfig ymlPropConfig;
 
 
     /**
@@ -628,11 +631,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 List<AttributeBean> attributeBeanList = new ArrayList<>();
                 attributeBeanList.add(AttributeBean.builder().propertyName("relationName").indexLength("64").build());
                 GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
-                        .space(subGraphCode)
+                        .space(ymlPropConfig.getNebulaAbilityCenterCode())
                         .type("edge")
                         .indexName("idx_knowledge_" + subGraphCode)
                         .tagEdgeName("knowledge_" + subGraphCode)
                         .attributeBeanList(attributeBeanList)
+                        .comment("")
                         .build();
                 NebulaUtil.createIndex(graphCreateIndex);
             } catch (Exception e) {
