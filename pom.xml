@@ -483,6 +483,13 @@
             <version>3.2.2</version>
         </dependency>
 
+        <!-- 敏感词处理 -->
+        <dependency>
+            <groupId>com.github.houbb</groupId>
+            <artifactId>sensitive-word</artifactId>
+            <version>0.29.3</version>
+        </dependency>
+
     </dependencies>
 
     <!-- 分离打包 -->
