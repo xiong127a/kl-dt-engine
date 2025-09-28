@@ -14,7 +14,6 @@ import com.manticoresearch.client.api.UtilsApi;
 import com.manticoresearch.client.model.*;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +31,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class ManticoreSearchClientService implements EmbeddingSearchService {
+
+    private static final int knn_dims = 1024;
 
     private final UtilsApi utilsApi;
     private final IndexApi indexApi;
@@ -92,7 +93,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
             sqlBuilder.append("    ").append(col.getColumnName()).append(" ").append(col.getColumnType());
             // 如果是向量类型，添加向量相关属性
             if (col.getIsVector() != null && col.getIsVector()) {
-                sqlBuilder.append(" knn_type='hnsw' knn_dims='768' hnsw_similarity='cosine'");
+                sqlBuilder.append(" knn_type='hnsw' knn_dims='"+knn_dims+"' hnsw_similarity='cosine'");
             }
             // 如果不是最后一个字段，添加逗号
             if (i < columns.size() - 1) {
@@ -113,7 +114,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         String deleteColumn = "alter table " + c.getTableName() + " add column " + c.getColumnName() + " " + c.getColumnType();
         // 浮点数向量类型
         if (c.getIsVector() != null && c.getIsVector()) {
-            deleteColumn += " knn_type='hnsw' knn_dims='768' hnsw_similarity='cosine'";
+            deleteColumn += " knn_type='hnsw' knn_dims='"+knn_dims+"' hnsw_similarity='cosine'";
         }
         log.info("addColumn {}", deleteColumn);
         return utilsApi.sql(deleteColumn, true);
