@@ -744,8 +744,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
 
             //关联属性
             List<TwinEntityRelaPropDto> relaPropList = request.getRelaPropList();
-            edgeList.add("abilityCode");
-            edgeValueList.add(request.getAbilityCode());
+            if (!edgeList.contains("abilityCode")){
+                edgeList.add("abilityCode");
+                edgeValueList.add(request.getAbilityCode());
+            }
             for (TwinEntityRelaPropDto twinEntityRelaPropDto : relaPropList) {
                 edgeList.add(twinEntityRelaPropDto.getEntityRelaPropCode());
                 edgeValueList.add(twinEntityRelaPropDto.getEntityRelaPropValue());
