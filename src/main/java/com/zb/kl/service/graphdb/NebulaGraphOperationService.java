@@ -313,8 +313,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .tagValueList(tagValueList)//要更新的字段的值,顺序要和字段一致
                     .build();
             list = graphCommonService.executeJson(NebulaUtil.updateVertex(graphUpdateVertex, vidType), CommonVo.class);
-            if (list.isEmpty()) {
-                return Response.failure();
+            if (CollUtil.isEmpty(list)) {
+                return Response.failure(-1, "更新Nebula实体失败！");
             }
         } catch (Exception e) {
             log.error("updateTwinEntityData error,e={}", e);
