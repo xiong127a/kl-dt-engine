@@ -23,6 +23,7 @@ import com.zb.kl.kldtskeleton.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.kie.api.definition.KiePackage;
@@ -156,10 +157,15 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                         if(StrUtil.isEmpty(relationCode)){
                             //当前孪生体取值
                             try {
-                                dataSet = (DataSet) serviceProvider.executeService("getAspectValues", kvCollection);
-                                //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
-                                LOG.info("调用twin.executeService的getAspectValues从孪生体【{}】-【{}】-【{}】取值,入参kvCollection={},结果={}",
-                                        twinCode, propertyCode, aspectPropCode, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
+                                if (StrUtil.isEmpty(aspectPropCode)){
+                                    IBasicType value = digitalTwin.getPropertyValue(propertyCode);
+                                    value.getStringValue();
+                                }else{
+                                    dataSet = (DataSet) serviceProvider.executeService("getAspectValues", kvCollection);
+                                    //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
+                                    LOG.info("调用twin.executeService的getAspectValues从孪生体【{}】-【{}】-【{}】取值,入参kvCollection={},结果={}",
+                                            twinCode, propertyCode, aspectPropCode, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
+                                }
                             } catch (Exception e) {
                                 LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinCode, propertyCode, aspectPropCode);
                             }
@@ -182,10 +188,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                                 JSONArray datasetArr = twinResultJsonObj.getJSONArray("data");
                                 JSONObject obj = datasetArr.getJSONObject(0);
                                 if (obj.has(aspectPropCode) && obj.get(aspectPropCode) != null) {
-                                    //组装规则执行入参
-                                    paramMap.put(nodeCode, obj.get(aspectPropCode));
-                                }else{
-                                    paramMap.put(nodeCode, obj.get(propertyCode));
+                                    //组装规则执行入参,变量名首字母小写
+                                    paramMap.put(StringUtils.uncapitalize(nodeCode), obj.get(aspectPropCode));
                                 }
                             }
                         }
