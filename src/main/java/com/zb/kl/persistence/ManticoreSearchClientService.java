@@ -369,12 +369,20 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
 
     @SneakyThrows
     @Override
-    public SearchResponse fullSearch(int limit, String queryParam, String vectorField, String tableName) {
+    public SearchResponse fullSearch(int limit, String queryParam, String vectorField, String tableName, ArrayList fileCodeList) {
         Map<String,Object> map = new HashMap<>();
         map.put(vectorField, queryParam);
 
         SearchQuery searchQuery = new SearchQuery();
         searchQuery.match(map);
+        QueryFilter queryFilters = new QueryFilter();
+        if (!fileCodeList.isEmpty()) {
+            queryFilters.setIn(Map.of("fileCode", fileCodeList));
+            BoolFilter boolFilter = new BoolFilter();
+//            boolFilter.addMustNotItem(queryFilters);
+            boolFilter.addMustItem(queryFilters);
+            searchQuery.bool(boolFilter);
+        }
         SearchResponse resp = null;
         try {
             SearchRequest req = new SearchRequest()
@@ -433,15 +441,26 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         ManticoreSearchClientService service = new ManticoreSearchClientService(utilsApi, indexApi, searchApi);
 //        matchQuery(service);
         Map<String,Object> map = new HashMap<>();
-        map.put("chunk_content", "印度尼西亚");
+        map.put("chunktext", "加班");
         SearchQuery searchQuery = new SearchQuery();
         searchQuery.match(map);
+        QueryFilter queryFilters = new QueryFilter();
+        ArrayList fileCodeList = new ArrayList<>();
 
+        fileCodeList.add(37019);
+        fileCodeList.add(39720);
+        if (!fileCodeList.isEmpty()) {
+            queryFilters.setIn(Map.of("endoffset", fileCodeList));
+            BoolFilter boolFilter = new BoolFilter();
+//            boolFilter.addMustNotItem(queryFilters);
+            boolFilter.addMustItem(queryFilters);
+            searchQuery.bool(boolFilter);
+        }
         System.out.println(searchQuery);
         SearchResponse resp = null;
         try{
             SearchRequest req = new SearchRequest()
-                    .table("knowledge_base").query(searchQuery);
+                    .table("knowledge_base_chunk_vector").query(searchQuery);
             resp = searchApi.search(req);
             System.out.println(resp);
         }catch (Exception e){
