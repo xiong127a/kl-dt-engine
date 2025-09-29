@@ -58,11 +58,25 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
     @Override
     protected void initializeHandler() {
         /**
-         * drools内容，从extraInfos中的code中取
+         * drools内容，从extraInfos中的source中取
+         * 规则用到的变量,从drools_rule_text_obj中取
+         *
+         * "serviceImplementations": [{
+         * 	"code": "testRule3",
+         * 	"createTime": "2025-09-28T16:30:46",
+         * 	"description": "",
+         * 	"extraInfos": {
+         * 		"drools_rule_text_obj": "{\"dT_xuexiao_description\":{\"aspectPropCode\":\"\",\"aspectPropName\":\"\",\"id\":1972543110168944640,\"itemRange\":\"then\",\"objectType\":\"String\",\"propertyCode\":\"description\",\"propertyName\":\"描述\",\"serviceId\":\"057cbb6c91a2409d857d71fda00454d9\",\"twinCode\":\"DT_xuexiao\",\"twinName\":\"学校_规则测试\"},\"dT_xuexiao_PROP_lianxifangshi_Attr_phone\":{\"aspectPropCode\":\"Attr_phone\",\"aspectPropName\":\"手机\",\"id\":1972543110168944641,\"itemRange\":\"when\",\"objectType\":\"String\",\"propertyCode\":\"PROP_lianxifangshi\",\"propertyName\":\"联系方式\",\"serviceId\":\"057cbb6c91a2409d857d71fda00454d9\",\"twinCode\":\"DT_xuexiao\",\"twinName\":\"学校_规则测试\"},\"dT_xuexiao_code\":{\"aspectPropCode\":\"\",\"aspectPropName\":\"\",\"id\":1972543110168944642,\"itemRange\":\"when\",\"objectType\":\"String\",\"propertyCode\":\"code\",\"propertyName\":\"编码\",\"serviceId\":\"057cbb6c91a2409d857d71fda00454d9\",\"twinCode\":\"DT_xuexiao\",\"twinName\":\"学校_规则测试\"}}",
+         * 		"source": "package rules\n\nimport java.util.Map\nimport java.util.Date\nimport org.slf4j.Logger\nimport org.slf4j.LoggerFactory\nimport com.zb.kl.kldtcommons.entity.dto.RuleObject\nimport com.zb.kl.kldtcommons.entity.dto.RuleResult\nimport com.zb.kl.kldtcommons.utils.DroolsUtil\n\ndeclare Param\n    dT_xuexiao_description: String \ndT_xuexiao_PROP_lianxifangshi_Attr_phone: String \ndT_xuexiao_code: String \n\nend\n\nrule rule_name\n    when\n        p: Map()\n        obj: RuleObject()\n        param: Param(obj.params(\"dT_xuexiao_PROP_lianxifangshi_Attr_phone\")  ==  18330034255 &&  obj.params(\"dT_xuexiao_code\")  ==  123 )\n        log: Logger()\n        r: RuleResult()\n    then\n        p.clear();\n        p.put(\"DT_xuexiao_description\",\"通过\");\n        r.setData(p);\nend"
+         * 	},
+         * 	"name": "testRule3",
+         * 	"processType": "drools",
+         * 	"updateTime": "2025-09-29T14:04:54"
+         * }]
          */
         LOG.info("规则服务名称={}", getServiceImpl().getName());
         String serviceId = getServiceImpl().getId();
-        this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
+        this.droolsContent = (String) getServiceImpl().getExtraInfos().get("source");
         String droolsRuleTextObjStr = (String) getServiceImpl().getExtraInfos().get("drools_rule_text_obj");
         //List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
         if (!"null".equalsIgnoreCase(droolsRuleTextObjStr) && CharSequenceUtil.isNotEmpty(droolsRuleTextObjStr)) {
@@ -125,16 +139,16 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     String aspectPropCode = ruleTextObject.getAspectPropCode();
                     //关联code,关联孪生体取值时用
                     String relationCode = ruleTextObject.getRelationCode();
+
+                    KVCollection kvCollection = new KVCollection();
+                    kvCollection.put("propertyName", new BasicString(propertyCode));
+
                     //规则的key：【孪生体code】_【属性面code】_【属性code】
                     String nodeCode = twinCode + "_" + propertyCode;
                     if (StrUtil.isNotEmpty(aspectPropCode)) {
                         nodeCode += "_" + aspectPropCode;
+                        kvCollection.put("aspectPropertyNames", new BasicString(aspectPropCode));
                     }
-
-                    KVCollection kvCollection = new KVCollection();
-                    kvCollection.put("propertyName", new BasicString(propertyCode));
-                    kvCollection.put("aspectPropertyNames", new BasicString(aspectPropCode));
-
 
                     //查询孪生体的属性值出参
                     DataSet dataSet = null;
@@ -170,6 +184,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                                 if (obj.has(aspectPropCode) && obj.get(aspectPropCode) != null) {
                                     //组装规则执行入参
                                     paramMap.put(nodeCode, obj.get(aspectPropCode));
+                                }else{
+                                    paramMap.put(nodeCode, obj.get(propertyCode));
                                 }
                             }
                         }
