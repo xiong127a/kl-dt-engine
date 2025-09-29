@@ -39,7 +39,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
     @Resource
     private IgniteCacheAble igniteCacheAble;
 
-    private ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
     public void save(String sessionId, String content, String abilityCode, String entityCode, String userId, String question, int supplementFlag) {
@@ -114,6 +114,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
             filters.add(sessionIdFilter);
 
             kvCollection.put("whereData", new BasicJSON(new JSONObject(JSON.toJSONString(where))));
+            kvCollection.put("propCode", new BasicString("PROP_SessionHistory"));
 
             LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                     .twinCode("CollaborativePlanningAgent")
@@ -207,18 +208,19 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
             where.setFilters(filters);
             where.setType("AND");
             QueryConverter.Filter entityCodeFilter = new QueryConverter.Filter();
-            entityCodeFilter.setFieldName("Attr_EntityCode");
+            entityCodeFilter.setFieldName("ATTR_ENTITYCODE");
             entityCodeFilter.setValue(entityCode);
             entityCodeFilter.setType("EQ");
             filters.add(entityCodeFilter);
             QueryConverter.Filter questionFilter = new QueryConverter.Filter();
-            questionFilter.setFieldName("Attr_Question");
+            questionFilter.setFieldName("ATTR_QUESTION");
             questionFilter.setValue("");
             // 问题不为空
             questionFilter.setType("NE");
             filters.add(questionFilter);
 
             kvCollection.put("whereData", new BasicJSON(new JSONObject(JSON.toJSONString(where))));
+            kvCollection.put("propCode", new BasicString("PROP_SessionHistory"));
 
             LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                     .twinCode("CollaborativePlanningAgent")
