@@ -113,4 +113,6 @@ public interface TwinEntityService {
      * @return
      */
     JSONArray dimEntityName(String entityName, Long pageNo, Long pageSize);
+
+    void entityPropertyToVectorDB(String entityId);
 }

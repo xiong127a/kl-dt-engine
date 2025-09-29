@@ -6,6 +6,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -28,9 +29,13 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
+import com.zb.kl.kldtppp.entity.dto.ColumnValue;
+import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDropDto;
 import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityDataInsertUpdateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -39,6 +44,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.utils.*;
 import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
@@ -81,6 +87,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private DigitalTwinEntityMcpMapper mcpMapper;
 
     @Resource
+    private EmbeddingSearchService searchService;
+
+    @Resource
     private IgniteCacheAble igniteCacheAble;
 
     @Resource
@@ -97,6 +106,9 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Value("${download_url}")
     private String uploadUrl;
+
+    private static final String vectorTableName = "digital_twin_entity";
+    private static final List<String> vectorFieldName = List.of("ability_code","entity_id","entity_code","entity_name","twin_id","twin_code","twin_name","organization_id","organization_code","attributes","entity_attributes_vector-float_vector");
 
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
 
@@ -989,12 +1001,13 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         if(twinEntities.isEmpty()){
             return PageInfo.page(new ArrayList<>(), 0L, 0L, query.getPageNo(), query.getPageSize());
         }
-        String propertyName = query.getPropertyCode() ;//"PROP_event";
+        String propertyName = query.getPropertyCode() ;//"PROP_event";  DS_PROP_eventRelationship_DT_MilitaryIncident
+        propertyName = "DS_"+propertyName+"_"+query.getTwinCode();
         List<JSONObject> list = new ArrayList<>();
         for(DigitalTwinEntity entity : twinEntities){
             //设置上级组织与新建实体的包含关系
             LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
-                    .abilityCode(query.getAbilityCode())
+                    .abilityCode(entity.getAbilityCode())
                     .twinCode(entity.getTwinCode())
                     .entityCode(entity.getEntityCode())
                     .entityDataId(entity.getEntityCode())
@@ -1104,6 +1117,151 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             array.add(json);
         }
         return array;
+    }
+
+    @Override
+    public void entityPropertyToVectorDB(String entityId) {
+        // 创建向量表
+        createVectorizerTable();
+
+        DigitalTwinEntity entity = digitalTwinEntityMapper.selectById(entityId);
+        TableData tableData = new TableData();
+        List<ColumnValue> documentData = new ArrayList<>();
+        tableData.setDocumentData(documentData);
+        tableData.setTableName(vectorTableName);
+        // 添加列数据
+        addColumnValue(tableData, entity);
+        // 获取孪生体实例对象
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
+        if (null == digitalTwin) {
+            log.error("实体相似性检测1 没有当前孪生体 {}", entity.getTwinCode());
+            return;
+        }
+        if(digitalTwin.getProperties() == null){
+            log.error("实体相似性检测 孪生体 {} 属性为空", entity.getTwinCode());
+            return;
+        }
+        // 实体属性添加向量库
+        entityPropToVector(entity, digitalTwin, tableData);
+    }
+
+    /**
+     * 创建向量表
+     */
+    public void createVectorizerTable(){
+        String sql = "SHOW TABLES LIKE '"+vectorTableName+"'";
+        Object result = searchService.exeSql(sql, true);
+        if(result == null){
+            return;
+        }
+        cn.hutool.json.JSONArray array =  JSONUtil.parseArray(result);
+        cn.hutool.json.JSONObject object = array.getJSONObject(0);
+        if(object.getInt("total") > 0){
+            array = object.getJSONArray("data");
+            for(int i = 0; i < array.size(); i++){
+                cn.hutool.json.JSONObject item = array.getJSONObject(i);
+                // 判断表是否存在
+                if(vectorTableName.equals(item.getStr("Table"))){
+                    return;
+                }
+            }
+        }
+        List<ColumnDefinition> columns = new ArrayList<>();
+        for(String fieldName : vectorFieldName){
+            ColumnDefinition column = new ColumnDefinition();
+            column.setTableName(vectorTableName);
+            String[] fieldNameArr = fieldName.split("-");
+            if(fieldNameArr.length == 1){
+                column.setColumnName(fieldName);
+                column.setColumnType("string");
+            }else{
+                column.setColumnName(fieldNameArr[0]);
+                column.setColumnType(fieldNameArr[1]);
+                column.setIsVector(true);
+            }
+            columns.add(column);
+        }
+        searchService.create(columns);
+    }
+
+    /**
+     * 实体属性添加向量库
+     */
+    public void entityPropToVector(DigitalTwinEntity entity, DigitalTwin digitalTwin, TableData tableData){
+        //设置上级组织与新建实体的包含关系
+        LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                .abilityCode(entity.getAbilityCode())
+                .twinCode(entity.getTwinCode())
+                .entityCode(entity.getEntityCode())
+                .entityDataId(entity.getEntityCode())
+                .build();
+        org.json.JSONObject map = new org.json.JSONObject();
+        map.put("entityName", entity.getEntityName());
+        org.json.JSONArray array = new org.json.JSONArray();
+        map.put("propertyList", array);
+        try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+            for(Map.Entry<String, DigitalTwinProperty> entry : digitalTwin.getProperties().entrySet()){
+                String propertyCode = entry.getKey();
+                if(DigitalTwin.isInnerProperty(propertyCode)){
+                    continue;
+                }
+                DataSet dataSet = digitalTwin.getAspectValues(propertyCode, null);
+                if(dataSet.isEmpty()){
+                    log.error("当前孪生体 = {},没有此属性 = {}", entity.getTwinCode(), propertyCode);
+                    return ;
+                }
+                org.json.JSONObject property = new org.json.JSONObject();
+                org.json.JSONObject attributes = new org.json.JSONObject();
+                KVCollection kv = dataSet.getFirstRow();
+                List<FieldDefinition> list = dataSet.getSchema().getFields();
+                for (FieldDefinition fieldDefinition : list) {
+                    Object value = kv.getValue(fieldDefinition.getCode());
+                    if(value != null){
+                        attributes.put(fieldDefinition.getCode(), value);
+                    }
+                }
+                property.put("attributes", attributes);
+                property.put("propertyCode", entry.getValue().getPropertyDefinition().getName());
+                array.put( property);
+            }
+            if(tableData != null){
+                Map<String, Object> queryConditions = new HashMap<>();
+                queryConditions.put("entity_id", entity.getId());
+                queryConditions.put("entity_code", entity.getEntityCode());
+                Object result = searchService.preciseSearch(queryConditions, vectorTableName, 0,1);
+                org.json.JSONObject object = new org.json.JSONObject( result);
+                if(object.has("hits")){
+                    object = object.getJSONObject("hits");
+                    if(object.getInt("total") >= 0){
+                        if(object.getInt("total") >= 1){
+                            // 删除
+                            searchService.delete(vectorTableName, queryConditions);
+                        }
+                        String entityAttributes = map.toString();
+                        tableData.addColumnValue("attributes", entityAttributes, false);
+                        tableData.addColumnValue("entity_attributes_vector", entityAttributes, true);
+                        searchService.insert(tableData);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * 添加列值
+     */
+    public void addColumnValue(TableData tableData, DigitalTwinEntity entity){
+        tableData.addColumnValue("ability_code", entity.getAbilityCode(), false);
+        tableData.addColumnValue("entity_id", entity.getId(), false);
+        tableData.addColumnValue("entity_code", entity.getEntityCode(), false);
+        tableData.addColumnValue("entity_name", entity.getEntityName(), false);
+        tableData.addColumnValue("twin_id", entity.getTwinId(), false);
+        tableData.addColumnValue("twin_code", entity.getTwinCode(), false);
+        tableData.addColumnValue("twin_name", entity.getTwinName(), false);
+        tableData.addColumnValue("organization_id", entity.getOrganizationId(), false);
+        tableData.addColumnValue("organization_code", entity.getOrganizationCode(), false);
     }
 
     public void saveEntityRelation(String abilityCode, String entityId, String orgId, int entityType, String relationCode, String relationName, DigitalTwinEntity entity) {

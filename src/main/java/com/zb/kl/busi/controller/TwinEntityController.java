@@ -412,4 +412,14 @@ public class TwinEntityController {
     public Response<Object> dimEntityName(String entityName, Long pageNo, Long pageSize){
         return Response.success(entityService.dimEntityName(entityName, pageNo, pageSize));
     }
+
+    @Operation(summary = "实体属性添加向量库", description = "实体属性添加向量库",
+            parameters = {
+                    @Parameter(name = "entityId", description = "实体id", required = true)
+            })
+    @GetMapping(value = "/entityPropertyToVectorDB")
+    public Response<Object> entityPropertyToVectorDB(String entityId){
+        entityService.entityPropertyToVectorDB(entityId);
+        return Response.success();
+    }
 }
