@@ -13,9 +13,7 @@ import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
@@ -34,6 +32,7 @@ import org.kie.internal.utils.KieHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.*;
 
@@ -142,7 +141,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     String relationCode = ruleTextObject.getRelationCode();
 
                     KVCollection kvCollection = new KVCollection();
-                    kvCollection.put("propertyName", new BasicString(propertyCode));
+                    kvCollection.setStringValue("propertyName", new BasicString(propertyCode));
 
                     //规则的key：【孪生体code】_【属性面code】_【属性code】
                     String nodeCode = twinCode + "_" + propertyCode;
@@ -159,7 +158,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                             try {
                                 if (StrUtil.isEmpty(aspectPropCode)){
                                     IBasicType value = digitalTwin.getPropertyValue(propertyCode);
-                                    value.getStringValue();
+                                    LOG.info("调用twin.executeService的getPropertyValues从孪生体【{}】取值,结果={}", propertyCode, value.getValue());
+                                    //组装规则执行入参,变量名首字母小写
+                                    paramMap.put(StringUtils.uncapitalize(nodeCode), value.getValue());
                                 }else{
                                     dataSet = (DataSet) serviceProvider.executeService("getAspectValues", kvCollection);
                                     //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
@@ -231,6 +232,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             paramMap.put("ck_0421_2_ck_0421_1_prop1_height", 7777);*/
 
             //规则执行参数,com.drools.actuator.model.dto.RuleObject
+            LOG.info("规则执行入参paramMap={}, droolsContent={}",  JSON.toJSONString(paramMap), droolsContent);
             RuleObject ruleObject = new RuleObject(paramMap);
             Map<String, Object> resMap = new HashMap<>();
             //规则执行结果,注意RuleResult包路径,Drools中用的是com.drools.actuator.model.dto.RuleResult
@@ -273,9 +275,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                 if (value == null) {
                     continue;
                 }
-                //如果是孪生体属性的话，需要动态赋值
-                if (thenTextObjectMap.containsKey(key)) {
-                    RuleTextObject ruleTextObject = thenTextObjectMap.get(key);
+                //如果是孪生体属性的话，需要动态赋值,key首字母转成小写再取
+                if (thenTextObjectMap.containsKey(StringUtils.uncapitalize(key))) {
+                    RuleTextObject ruleTextObject = thenTextObjectMap.get(StringUtils.uncapitalize(key));
                     /**
                      * 给孪生体属性赋值
                      */
@@ -345,19 +347,26 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             String aspectPropCode = ruleTextObject.getAspectPropCode();
             KVCollection kvCollection = new KVCollection();
             kvCollection.put("propertyName", new BasicString(propertyCode));
-            kvCollection.put("aspectPropName", new BasicString(aspectPropCode));
-            kvCollection.put("value", new BasicString(value));
+            //面的属性赋值
+            JSONObject aspectValues= new JSONObject();
+            aspectValues.put(aspectPropCode, value);
+            kvCollection.put("aspectPropValues", new BasicJSON(aspectValues));
 
             DataSet dataSet = null;
             if (StrUtil.isEmpty(relationCode)){
                 //当前孪生体赋值
                 try {
-                    dataSet = (DataSet) twin.executeService("SetPropertyValue", kvCollection);
-                    //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
-                    LOG.info("调用twin.executeService的SetPropertyValue给孪生体【{}】-【{}】-【{}】赋值,入参kvCollection={},结果={}",
-                            twinCode, propertyCode, aspectPropCode, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
+                    if (StrUtil.isEmpty(aspectPropCode)){
+                        LOG.info("aspectPropCode为空,给孪生体【{}】的属性【{}】赋值,入参={}", twinCode, propertyCode, value);
+                        twin.setPropertyValue(propertyCode, new BasicString(value));
+                    }else{
+                        dataSet = (DataSet) serviceProvider.executeService("setPropertyValues", kvCollection);
+                        //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
+                        LOG.info("调用twin.executeService的SetPropertyValue给孪生体【{}】-【{}】-【{}】赋值,入参kvCollection={},结果={}",
+                                twinCode, propertyCode, aspectPropCode, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
+                    }
                 } catch (Exception e) {
-                    LOG.info("给孪生体【{}】的属性面【{}】的属性【{}】赋值异常", twinCode, propertyCode, aspectPropCode);
+                    LOG.info("给孪生体【{}】的属性面【{}】的属性【{}】赋值异常:{}", twinCode, propertyCode, aspectPropCode, e);
                 }
             }else{
                 //跨孪生体赋值
