@@ -116,8 +116,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             }
 
             ServiceDefinition serviceDefinition = serviceProvider.getServiceDefinition(serviceImplName);
-            //服务id
-            String serviceId = serviceDefinition.getId();
+            //服务code
+            String serviceCode = serviceDefinition.getCode();
             //孪生体
             DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
 
@@ -261,7 +261,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             LOG.info("规则执行结果={}", JSON.toJSON(ruleResult.getData()));
             //规则执行结果为空时直接返回
             if (ruleResult.getData() == null) {
-                LOG.info("规则未执行出结果");
+                LOG.info("规则入参不符合条件,未执行出结果,serviceCode={}", serviceCode);
                 return null;
             }
 
