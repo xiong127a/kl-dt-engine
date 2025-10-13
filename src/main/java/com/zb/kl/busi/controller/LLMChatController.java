@@ -32,12 +32,13 @@ public class LLMChatController {
             description = "获取用户会话列表",
             parameters = {
                     @Parameter(name = "userId", description = "用户id", required = true, example = ""),
+                    @Parameter(name = "entityCode", description = "实体code", required = true, example = ""),
                     @Parameter(name = "pageNo", description = "当前页数", required = true, example = ""),
                     @Parameter(name = "pageSize", description = "每页显示条数", required = true, example = "")
             })
     @GetMapping(value = "/getLLMChatList")
-    public Response<PageInfo<LLMChat>> getLLMChatList(String userId, Long pageNo, Long pageSize) {
-        PageInfo<LLMChat> llmChatList = llmChatService.getLLMChatList(userId, pageNo, pageSize);
+    public Response<PageInfo<LLMChat>> getLLMChatList(String userId, String entityCode, Long pageNo, Long pageSize) {
+        PageInfo<LLMChat> llmChatList = llmChatService.getLLMChatList(userId, entityCode, pageNo, pageSize);
         return Response.success(llmChatList);
     }
 

@@ -52,12 +52,12 @@ public class LLMChatServiceImpl implements LLMChatService {
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 4);
 
     @Override
-    public PageInfo<LLMChat> getLLMChatList(String userId, Long pageNo, Long pageSize) {
-        List<LLMChat> list = llmChatMapper.getLLMChatList(userId, (pageNo - 1) * pageSize, pageSize);
+    public PageInfo<LLMChat> getLLMChatList(String userId, String entityCode, Long pageNo, Long pageSize) {
+        List<LLMChat> list = llmChatMapper.getLLMChatList(userId, entityCode, (pageNo - 1) * pageSize, pageSize);
         if (list == null || list.isEmpty()) {
             return null;
         }
-        Long count = llmChatMapper.countPageByUserId(userId);
+        Long count = llmChatMapper.countPageByUserId(userId, entityCode);
         long totalPage = BigDecimal.valueOf(count).divide(BigDecimal.valueOf(pageSize), RoundingMode.UP).longValue();
         return PageInfo.page(list, count, totalPage, pageNo, pageSize);
     }
