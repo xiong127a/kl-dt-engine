@@ -272,7 +272,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         Set<String> vectorFields = getTableFieldsByType(tableName, false);
         List<String> fields = new ArrayList<>(vectorFields);
         searchRequest.source(fields);
-        searchRequest.table(tableName).knn(knnQuery);
+        searchRequest.table(tableName).knn(knnQuery).limit(limit);
         return searchApi.search(searchRequest);
     }
 
