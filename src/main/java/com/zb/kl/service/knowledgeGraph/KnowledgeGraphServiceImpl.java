@@ -809,11 +809,25 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @throws Exception
      */
     private void extractSubGraph(String organizationId, String subGraphCode, String subGraphId, String subGraphName, String subGraphDesc, String notifyURL, List<AttributeVo> dataList) {
+
         //抽取结果:  0:成功;-1:失败
         Integer code = 0;
         //抽取结果信息
         String msg = "抽取子图成功";
         try {
+            /**
+             * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
+             * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
+             */
+            String edgeName = "knowledge_" + subGraphCode;
+            log.info("等待EDGE表：{}可用,25s...", edgeName);
+            Thread.sleep(25000);
+            log.info("EDGE:{}已可用", edgeName);
+
+            //创建索引
+            List<String> propertyNameList = Arrays.asList("relationName");
+            nebulaGraphOperationService.createIndex("edge", "knowledge_" + subGraphCode, propertyNameList);
+
             //遍历数据插入子图
             for (AttributeVo attributeVo : dataList) {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();

@@ -604,7 +604,7 @@ public class NebulaUtil {
         for (AttributeBean attributeBean : graphCreateIndex.getAttributeBeanList()) {
             propertyList.add(attributeBean.getPropertyName());
         }
-        String createIndex = String.format("USE `%s`;CREATE %s INDEX `%s` on `%s`(%s) COMMENT '%s';"
+        String createIndex = String.format("USE `%s`;CREATE %s INDEX IF NOT EXISTS `%s` on `%s`(%s) COMMENT '%s';"
                 , graphCreateIndex.getSpace(), graphCreateIndex.getType(), graphCreateIndex.getIndexName(), graphCreateIndex.getTagEdgeName(),
                 Joiner.on(",").join(propertyList), graphCreateIndex.getComment());
         log.info("创建索引-gql语句:{}", createIndex);

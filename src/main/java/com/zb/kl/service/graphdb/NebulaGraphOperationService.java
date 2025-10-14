@@ -487,16 +487,14 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                      * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
                      * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
                      */
-                    log.info("等待EDGE表：knowledge_{}可用,11s...", request.getOrganizationEntityCode());
+                    String edgeName = "knowledge_" + request.getOrganizationEntityCode();
+                    log.info("等待EDGE表：{}可用,11s...", edgeName);
                     Thread.sleep(11000);
-                    log.info("EDGE已可用");
-
-                    //创建索引
-                    List<String> propertyNameList = Arrays.asList("relationCode");
-                    createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList);
+                    log.info("EDGE:{}已可用", edgeName);
 
                     List<String> propertyNameList2 = Arrays.asList("relationName");
                     createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList2);
+
                 } catch (Exception e) {
                     log.error("createKnowledgeGraphEdge异常：{}", e);
                 }
@@ -525,7 +523,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @param propertyNameList
      * @return
      */
-    private void createIndex(String type, String tagOrEdgeName, List<String> propertyNameList) {
+    public void createIndex(String type, String tagOrEdgeName, List<String> propertyNameList) {
         String indexName = "";
         try {
             //要添加索引的字段,多个值时是复合索引
@@ -546,6 +544,9 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             //将入参打印出来
             log.info("createIndex,索引名:{},入参：{}", indexName, graphCreateIndex);
             List list = graphCommonService.executeJson(NebulaUtil.createIndex(graphCreateIndex), CommonVo.class);
+
+            //创建完索引后再等待5s等索引生效
+            Thread.sleep(5000);
         } catch (Exception e) {
             log.error("createIndex：{indexName}异常,e={}", indexName, e);
         }
