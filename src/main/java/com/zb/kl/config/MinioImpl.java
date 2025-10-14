@@ -19,6 +19,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -306,6 +308,7 @@ public class MinioImpl implements MinioAble {
 //            suffix = originalFileName.substring(originalFileName.lastIndexOf(SEPARATOR_DOT));
 //        }
 //        return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase() + suffix;
+        originalFileName = URLEncoder.encode(originalFileName, StandardCharsets.UTF_8);
         return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase().substring(0, 8) + "_" + originalFileName;
     }
 
