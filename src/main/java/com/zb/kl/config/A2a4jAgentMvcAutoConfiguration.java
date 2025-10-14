@@ -1,6 +1,8 @@
 package com.zb.kl.config;
 
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtmetadata.a2a.core.*;
 import com.zb.kl.kldtmetadata.a2a.server.A2AServer;
 import io.a2a.server.tasks.InMemoryTaskStore;
@@ -31,8 +33,9 @@ public class A2a4jAgentMvcAutoConfiguration {
     @ConditionalOnMissingBean(TaskManager.class)
     @ConditionalOnClass(TaskManager.class)
     @Bean
-    public TaskManager inMemoryTaskManager(AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble) {
-        return new InMemoryTaskManager(inMemoryTaskStore(), agentInvoker, a2AChatRecordAble);
+    public TaskManager inMemoryTaskManager(AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble, ObjectMapper objectMapper) {
+        objectMapper.registerModule(new JavaTimeModule());
+        return new InMemoryTaskManager(inMemoryTaskStore(), agentInvoker, a2AChatRecordAble,objectMapper);
     }
 
     @ConditionalOnMissingBean(ServerAdapter.class)
