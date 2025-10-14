@@ -9,9 +9,9 @@ import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtppp.entity.dto.TableData;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.model.*;
-import org.apache.ibatis.annotations.Param;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -115,4 +115,12 @@ public interface TwinEntityService {
     JSONArray dimEntityName(String entityName, Long pageNo, Long pageSize);
 
     void entityPropertyToVectorDB(String entityId);
+
+    /**
+     * 实体属性向量入库
+     * @param entity
+     * @param digitalTwin
+     * @param tableData
+     */
+    void entityPropToVector(DigitalTwinEntity entity, DigitalTwin digitalTwin, TableData tableData);
 }

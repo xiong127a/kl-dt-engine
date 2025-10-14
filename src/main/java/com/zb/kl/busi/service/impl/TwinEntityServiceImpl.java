@@ -53,7 +53,6 @@ import com.zb.kl.model.TwinEntityVo;
 import com.zb.kl.util.ColUtil;
 import com.zb.kl.util.MenuUtils;
 import jakarta.annotation.Resource;
-import jakarta.json.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -1187,6 +1186,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     /**
      * 实体属性添加向量库
      */
+    @Override
     public void entityPropToVector(DigitalTwinEntity entity, DigitalTwin digitalTwin, TableData tableData){
         //设置上级组织与新建实体的包含关系
         LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
