@@ -6,6 +6,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.ColumnValue;
 import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.service.DigitalTwinSkeletonService;
 import jakarta.annotation.Resource;
@@ -26,6 +27,8 @@ public class DigitalTwinSkeletonServiceImpl implements DigitalTwinSkeletonServic
 
     @Resource
     TwinEntityService twinEntityService;
+    @Resource
+    DigitalTwinEntityMapper digitalTwinEntityMapper;
 
     private static final String vectorTableName = "digital_twin_entity";
     private static final List<String> vectorFieldName = List.of("ability_code","entity_id","entity_code","entity_name","twin_id","twin_code","twin_name","organization_id","organization_code","attributes","entity_attributes_vector-float_vector");
@@ -51,11 +54,11 @@ public class DigitalTwinSkeletonServiceImpl implements DigitalTwinSkeletonServic
             // 获取孪生体实例对象
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if (null == digitalTwin) {
-                log.error("实体相似性检测1 没有当前孪生体 {}", entity.getTwinCode());
+                log.error("没有当前孪生体 {}", entity.getTwinCode());
                 return APIResponse.failure(-1, "没有当前孪生体:"+entity.getTwinCode());
             }
             if(digitalTwin.getProperties() == null){
-                log.error("实体相似性检测 孪生体 {} 属性为空", entity.getTwinCode());
+                log.error("孪生体 {} 属性为空", entity.getTwinCode());
                 return APIResponse.failure(-1, "孪生体:"+entity.getTwinCode()+" 属性为空");
             }
             //入向量库
@@ -63,6 +66,43 @@ public class DigitalTwinSkeletonServiceImpl implements DigitalTwinSkeletonServic
 
         } catch (Exception e) {
             log.error("saveEntityToVectorDB异常,e：", e);
+        }
+        return APIResponse.success();
+    }
+
+    /**
+     * 向量库-更新实体
+     *
+     * @param entityCode
+     * @return
+     */
+    @Override
+    public APIResponse<Object> updateEntityToVectorDB(String entityCode) {
+        //TODO 加上开关
+        //if (ymlPropConfig.getVectorDBEnabled()) {
+        try {
+            log.info("更新向量库实体:{}", entityCode);
+            DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+            TableData tableData = new TableData();
+            List<ColumnValue> documentData = new ArrayList<>();
+            tableData.setDocumentData(documentData);
+            tableData.setTableName(vectorTableName);
+            // 添加列数据
+            addColumnValue(tableData, entity);
+            // 获取孪生体实例对象
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
+            if (null == digitalTwin) {
+                log.error("没有当前孪生体 {}", entity.getTwinCode());
+                return APIResponse.failure(-1, "没有当前孪生体:"+entity.getTwinCode());
+            }
+            if(digitalTwin.getProperties() == null){
+                log.error("孪生体 {} 属性为空", entity.getTwinCode());
+                return APIResponse.failure(-1, "孪生体:"+entity.getTwinCode()+" 属性为空");
+            }
+            // 更新向量库实体:先删除再插入
+            twinEntityService.entityPropToVector(entity, digitalTwin, tableData);
+        } catch (Exception e) {
+            log.error("updateEntityToVectorDB异常,e：", e);
         }
         return APIResponse.success();
     }

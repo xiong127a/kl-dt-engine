@@ -321,9 +321,13 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         graphDBOperations.deleteTwinEntityData(TwinEntityDataInsertUpdateDto.builder()
                 .entityCode(entityCode)
                 .build());
-
         //删除图数据库中该实体建立的关系,这段暂时不用了,使用WITH EDGE删除点时会同步删除EDGE关系,不用单独删关系
         //graphDBOperations.deleteTwinEntityRelaDataInAndOut(entityCode);
+
+        /**
+         * 删除向量库实体
+         */
+        //digitalTwinSkeletonService.deleteVectorDBEntity(entityCode);
 
         DigitalEntitiesManager.getInstance().remove(entityCode);
 
@@ -331,11 +335,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
          * 如果是软件本体，需要将向量库中数据删除,因为软件中功能树叶子节点在向量库中
          */
         if ("Software".equalsIgnoreCase(twinCode)){
-            this.deleteVectorDB(entityCode, abilityCode);
+            this.deleteVectorDBSoftwareEntity(entityCode, abilityCode);
         }
     }
 
-    private void deleteVectorDB(String entityCode, String abilityCode) {
+    /**
+     * 删除向量库中软件本体的实体,
+     * @param entityCode
+     * @param abilityCode
+     */
+    private void deleteVectorDBSoftwareEntity(String entityCode, String abilityCode) {
         try {
             /**
              * 保存新数据前先将所有旧数据删除再插入,不判断增量,减少数据不一致
