@@ -103,8 +103,8 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         }
         // 添加表级属性（固定配置）
         sqlBuilder.append(")charset_table='english,cjk,0..9,chinese' morphology='stem_en,icu_chinese'");
-        System.out.println(sqlBuilder);
-        log.info("{}", sqlBuilder);
+        System.out.println("[Manticore create table sql] " + sqlBuilder);
+        log.info("[Manticore create table sql] {}", sqlBuilder);
         return utilsApi.sql(sqlBuilder.toString(), true);
     }
 
@@ -369,7 +369,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
 
     @SneakyThrows
     @Override
-    public SearchResponse fullSearch(int limit, String queryParam, String vectorField, String tableName, ArrayList fileCodeList) {
+    public SearchResponse fullSearch(int limit, String queryParam, String vectorField, String tableName, List<String> fileCodeList) {
         Map<String,Object> map = new HashMap<>();
         map.put(vectorField, queryParam);
 
