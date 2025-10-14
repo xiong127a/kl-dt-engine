@@ -9,6 +9,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import com.zb.kl.nebulagraph.dto.*;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
 import com.zb.kl.nebulagraph.service.SpaceService;
@@ -23,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.annotation.Resource;
 
 import java.util.*;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.stream.Collectors;
 
 
@@ -41,6 +44,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     GraphCommonService graphCommonService;
     @Value("${nebula.abilityCenterName}")
     private String abilityCenterName;
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("NebulaGraphOperationService");
+
     /**
      * 创建能力中心
      * @param request
@@ -476,15 +481,29 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 return Response.failure(-1, "创建EDGE表失败");
             }
 
-            //创建索引
-            List<String> propertyNameList = Arrays.asList("relationCode");
-            list = createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList);
+            Future<?> future = poolExecutor.submit(() -> {
+                try {
+                    /**
+                     * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
+                     * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
+                     */
+                    log.info("等待EDGE表：knowledge_{}可用,11s...", request.getOrganizationEntityCode());
+                    Thread.sleep(11000);
+                    log.info("EDGE已可用");
 
-            List<String> propertyNameList2 = Arrays.asList("relationName");
-            list = createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList2);
+                    //创建索引
+                    List<String> propertyNameList = Arrays.asList("relationCode");
+                    createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList);
+
+                    List<String> propertyNameList2 = Arrays.asList("relationName");
+                    createIndex("edge", "knowledge_" + request.getOrganizationEntityCode(), propertyNameList2);
+                } catch (Exception e) {
+                    log.error("createKnowledgeGraphEdge异常：{}", e);
+                }
+            });
         } catch (Exception e) {
-            log.error("createKnowledgeGraphEdge异常：{}", e.getMessage());
-            return Response.failure(e.getMessage());
+            log.error("createKnowledgeGraphEdge异常：{}", e);
+            return Response.failure(e);
         }
         return Response.success(list);
     }
@@ -517,13 +536,13 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
                     .space(spaceName)
                     .type(type)
-                    .indexName("idx_" + tagOrEdgeName)//索引名称：idx_knowledge_【组织实体code】_
+                    .indexName("idx_" + tagOrEdgeName + "_" + String.join("_", propertyNameList))//索引名称：idx_knowledge_【组织实体code】_【字段】
                     .tagEdgeName(tagOrEdgeName)
                     .build();
             List list = graphCommonService.executeJson(NebulaUtil.createIndex(graphCreateIndex), CommonVo.class);
             return list;
         } catch (Exception e) {
-            log.error("createIndex异常");
+            log.error("createIndex异常,e={}", e);
             return null;
         }
     }

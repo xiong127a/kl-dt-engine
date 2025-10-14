@@ -47,7 +47,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
     @Resource
     private GraphDBOperations graphDBOperations;
-    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("KnowledgeGraph");
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Autowired
@@ -814,35 +814,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         //抽取结果信息
         String msg = "抽取子图成功";
         try {
-            /**
-             * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
-             * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
-             */
-            log.info("createSubKnowledgeGraph-等待子图的EDGE表：knowledge_{}可用,11s...", subGraphCode);
-            Thread.sleep(11000);
-            log.info("EDGE已可用");
-
-            //创建索引
-            try {
-                List<AttributeBean> attributeBeanList = new ArrayList<>();
-                attributeBeanList.add(AttributeBean.builder().propertyName("relationName").indexLength("64").build());
-                GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
-                        .space(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .type("edge")
-                        //索引名在一个图空间中必须是唯一的
-                        .indexName("idx_knowledge_" + subGraphCode +"_relationName")
-                        .tagEdgeName("knowledge_" + subGraphCode)
-                        .attributeBeanList(attributeBeanList)
-                        .comment("")
-                        .build();
-                //执行ngql
-                this.executeNgql(ymlPropConfig.getNebulaAbilityCenterCode(), NebulaUtil.createIndex(graphCreateIndex));
-                //创建成功后等待5s
-                log.info("创建完索引等待5s后可用...");
-                Thread.sleep(5000);
-            } catch (Exception e) {
-                log.error("createKnowledgeGraphEdge异常：{}", e);
-            }
             //遍历数据插入子图
             for (AttributeVo attributeVo : dataList) {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
@@ -919,35 +890,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         //抽取结果信息
         String msg = "抽取子图成功";
         try {
-            /**
-             * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
-             * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
-             */
-            log.info("extractSubGraphByCopyEntities-等待子图的EDGE表：knowledge_{}可用,11s...", subGraphCode);
-            Thread.sleep(11000);
-            log.info("EDGE已可用");
-
-            //创建索引
-            try {
-                List<AttributeBean> attributeBeanList = new ArrayList<>();
-                attributeBeanList.add(AttributeBean.builder().propertyName("relationName").indexLength("64").build());
-                GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
-                        .space(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .type("edge")
-                        //索引名在一个图空间中必须是唯一的
-                        .indexName("idx_knowledge_" + subGraphCode +"_relationName")
-                        .tagEdgeName("knowledge_" + subGraphCode)
-                        .attributeBeanList(attributeBeanList)
-                        .comment("")
-                        .build();
-                //执行ngql
-                this.executeNgql(ymlPropConfig.getNebulaAbilityCenterCode(), NebulaUtil.createIndex(graphCreateIndex));
-                //创建成功后等待5s
-                log.info("创建完索引等待5s后可用...");
-                Thread.sleep(5000);
-            } catch (Exception e) {
-                log.error("createKnowledgeGraphEdge异常：{}", e);
-            }
             //遍历数据插入子图EDGE
             for (AttributeVo attributeVo : dataList) {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
