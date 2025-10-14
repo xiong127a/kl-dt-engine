@@ -543,6 +543,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .tagEdgeName(tagOrEdgeName)
                     .attributeBeanList(attributeBeanList)
                     .build();
+            //将入参打印出来
+            log.info("createIndex,索引名:{},入参：{}", indexName, graphCreateIndex);
             List list = graphCommonService.executeJson(NebulaUtil.createIndex(graphCreateIndex), CommonVo.class);
         } catch (Exception e) {
             log.error("createIndex：{indexName}异常,e={}", indexName, e);
