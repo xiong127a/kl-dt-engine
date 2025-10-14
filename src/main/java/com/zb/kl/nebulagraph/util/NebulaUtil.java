@@ -731,19 +731,17 @@ public class NebulaUtil {
 
     /**
      * @Description 查询EDGE表总条数
-     * @param graphPageEdge
+     * @param edgeName
      * @return
      */
-    public static String getEdgeCountNgql(GraphPageEdge graphPageEdge) {
+    public static String getEdgeCountNgql(String spaceName, String edgeName) {
         String edge = "";
-        if (StrUtil.isNotBlank(graphPageEdge.getEdge())) {
-            edge = ":`" + graphPageEdge.getEdge() + "`";
+        if (StrUtil.isNotBlank(edgeName)) {
+            edge = ":`" + edgeName + "`";
         }
-        int skip = (graphPageEdge.getPageNum() - 1) * graphPageEdge.getPageSize();
-        // RETURN properties(a) as startTag,properties(b) as endTag,e
-        String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN COUNT(e);", graphPageEdge.getSpace(), edge);
-        log.info("分页查询创建的边 -gql语句:{}", edgePage);
-        return edgePage;
+        String edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN COUNT(e);", spaceName, edge);
+        log.info("查询边数据总数 -gql语句:{}", edgeCount);
+        return edgeCount;
     }
 
     /**
@@ -1059,6 +1057,18 @@ public class NebulaUtil {
                 , space, edge, vid);
         log.info("根据一个点查询其关联的所有点信息-gql语句:{}", vertexTagsQuery);
         return vertexTagsQuery;
+    }
+
+    /**
+     * 从edge中查询tag和vid
+     * @param request
+     * @return
+     */
+    public static String getTagAndVidsFromEdge(String space, String edge) {
+        String ngql = String.format("USE `%s`; MATCH (v)-[e:%s]->(n) WHERE id(v) == '%s' RETURN tags(v), properties(v)"
+                , space, edge);
+        log.info("从edge中查询tag和vid-gql语句:{}", ngql);
+        return ngql;
     }
 
     /**

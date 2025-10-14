@@ -1,12 +1,12 @@
 package com.zb.kl.service.knowledgeGraph;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGDegreeControlDto;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.statistics.*;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.*;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
@@ -47,7 +47,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
     @Resource
     private GraphDBOperations graphDBOperations;
-    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("KnowledgeGraph");
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Autowired
@@ -61,19 +61,50 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @param endTime
      * @param queryType
      * @param queryContent
+     * @param degreeControl
      * @param twinCodeAndProperties
      * @return
      */
     @Override
-    public APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> twinCodeAndProperties) {
+    public APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> degreeControl, List<JSONObject> twinCodeAndProperties) {
         try {
+            //查询边的数据量
+            int edgeCount = graphDBOperations.getEdgeCount("knowledge_ENTITY_KnowledgeGraph");
+
             /**
              * 带时间的查询：
              * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE 1==1  AND ((a.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian >= datetime('2022-09-24')) AND (a.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian <= datetime('2025-09-10'))) RETURN properties(a) as startTag,properties(b) as endTag,e
              */
+            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) ";
 
-            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE 1==1 ";
+            /**********************************度数控制-START************************************************/
+            StringBuilder degreeCondition = new StringBuilder();
+            if (CollUtil.isNotEmpty(degreeControl)){
+                for (JSONObject degreeControlObj : degreeControl) {
+                    KGDegreeControlDto degreeControlDto = JSON.parseObject(degreeControlObj.toString(), KGDegreeControlDto.class);
+                    //最小数据量
+                    Integer minDataCount = degreeControlDto.getMinDataCount();
+                    //最大数据量
+                    Integer maxDataCount = degreeControlDto.getMaxDataCount();
+                    //查询的最小度数
+                    Integer minDegree = degreeControlDto.getMinDegree();
+                    //判断edgeCount是否在minDataCount、maxDataCount之间,如果在则添加度数条件,停止后续判断
+                    if (minDataCount != null && maxDataCount != null && minDegree != null
+                            && edgeCount >= minDataCount && edgeCount <= maxDataCount ) {
+                        degreeCondition.append(" WITH a, b, e,size((a)-[]-()) AS degree WHERE degree >= ").append(minDegree).append(" ");
+                        break;
+                    }
+                }
+            }
 
+            if (degreeCondition.length() > 0){
+                ngql += degreeCondition;
+            }else{
+                ngql += " WHERE 1==1 ";
+            }
+            /**********************************度数控制-END************************************************/
+
+            /**********************************关系属性查询条件-START************************************************/
             //边关系属性查询条件,要区分精确还是模糊,默认为精确
             String relationQuery = " == \"" + queryContent + "\" ";;
             //符合条件的实体
@@ -120,6 +151,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     ngql += " AND e.relationName " + relationQuery;
                 }
             }
+            /**********************************关系属性查询条件-END************************************************/
+
             /**********************************本体属性查询条件-START************************************************/
             StringBuilder entityCondition = new StringBuilder();
             if (CollUtil.isNotEmpty(twinCodeAndProperties)){
@@ -237,7 +270,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
              *
              *
              */
-            StringBuilder entityCondition = new StringBuilder();
             //将JSONObject转为实体CreateSubGraphParamsDto
             String queryParamsString = queryParams.toString();
             CreateSubGraphParamsDto createSubGraphParamsDto = JSON.parseObject(queryParamsString, CreateSubGraphParamsDto.class);
@@ -246,125 +278,11 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 return APIResponse.failure(-1, "请至少提供本体和属性条件或者关系条件");
             }
 
-            if (CollUtil.isNotEmpty(createSubGraphParamsDto.getTwinCodeAndProperties())){
-                entityCondition.append(" AND (");
-                boolean firstTwin = true;
-                for (TwinCodeAndPropertiesDto twinCodeAndProperty : createSubGraphParamsDto.getTwinCodeAndProperties()) {
-                    String twinCode = twinCodeAndProperty.getTwinCode();
-                    if (StrUtil.isEmpty(twinCode)){
-                        continue;
-                    }
-                    List<EntityPropertyDto> properties = twinCodeAndProperty.getProperties();
-                    if (CollUtil.isEmpty(properties)) {
-                        continue;
-                    }
+            //组装本体和属性查询条件
+            StringBuilder twinCodeAndPropertiesCondition = createTwinCodeAndPropertiesCondition(createSubGraphParamsDto);
 
-                    if (!firstTwin) {
-                        entityCondition.append(" AND ");
-                    }
-                    firstTwin = false;
-
-                    entityCondition.append("(");
-                    for (int i = 0; i < properties.size(); i++) {
-                        EntityPropertyDto property = properties.get(i);
-                        String propertyCode = property.getPropertyCode();
-                        String condition = property.getCondition();
-                        //属性值
-                        List<String> propertyValues = property.getPropertyValues();
-
-                        if (i > 0) {
-                            entityCondition.append(" OR ");
-                        }
-                        entityCondition.append("a.twin_entity_").append(twinCode).append(".").append(propertyCode);
-                        if ("IN".equalsIgnoreCase(condition)) {
-                            entityCondition.append(" IN [");
-                            for (int j = 0; j < propertyValues.size(); j++) {
-                                if (j > 0) {
-                                    entityCondition.append(", ");
-                                }
-                                String propertyValue = propertyValues.get(j);
-                                //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
-                                if (NebulaUtil.isDateFormat(propertyValue)) {
-                                    entityCondition.append("datetime('" + propertyValue + "')");
-                                }else{
-                                    entityCondition.append("'").append(propertyValue).append("'");
-                                }
-                            }
-                            entityCondition.append("]");
-                        } else {
-                            if("=".equals(condition.trim())){
-                                condition = "==";
-                            }
-                            entityCondition.append(" ").append(condition).append(" ");
-                            // 其他条件处理
-                            String propertyValue = propertyValues.get(0);
-                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
-                            if (NebulaUtil.isDateFormat(propertyValue)) {
-                                entityCondition.append("datetime('" + propertyValue + "')");
-                            }else{
-                                entityCondition.append(" '").append(propertyValue).append("'");
-                            }
-                        }
-                    }
-                    entityCondition.append(")");
-                }
-                entityCondition.append(")");
-            }
-
-            //组装关系条件
-            StringBuilder relationCondition = new StringBuilder();
-            List<RelationPropertyCodeAndValueDto> relations = createSubGraphParamsDto.getRelations();
-            if (CollUtil.isNotEmpty(relations)){
-                relationCondition.append(" AND (");
-                for (int i = 0; i < relations.size(); i++) {
-                    if (i > 0) {
-                        relationCondition.append(" OR ");
-                    }
-                    RelationPropertyCodeAndValueDto relation = relations.get(i);
-
-                    /**
-                     * 关系属性和关系值,接拼成下面的格式
-                     * 单个值：AND e.relationName == '对抗'
-                     * 多个值：AND e.relationName IN ['对抗', '协同']
-                     */
-                    String relationPropertyCode = relation.getRelationPropertyCode();
-                    String condition = relation.getCondition();
-                    List<String> relationPropertyValues = relation.getRelationPropertyValues();
-                    //编码、条件和值都不为空时才组合条件
-                    if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)){
-                        relationCondition.append("e.").append(relationPropertyCode);
-                        if ("IN".equalsIgnoreCase(condition)) {
-                            relationCondition.append(" IN [");
-                            for (int j = 0; j < relationPropertyValues.size(); j++) {
-                                if (j > 0) {
-                                    relationCondition.append(", ");
-                                }
-                                String relationPropertyValue = relationPropertyValues.get(j);
-                                //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
-                                if (NebulaUtil.isDateFormat(relationPropertyValue)) {
-                                    relationCondition.append("datetime('" + relationPropertyValue + "')");
-                                }else{
-                                    relationCondition.append("\"").append(relationPropertyValue).append("\"");
-                                }
-                            }
-                            relationCondition.append("]");
-                        }else{
-                            if("=".equals(condition.trim())){
-                                condition = "==";
-                            }
-                            relationCondition.append(" ").append(condition).append(" ");
-                            String relationPropertyValue = relationPropertyValues.get(0);
-                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
-                            if (NebulaUtil.isDateFormat(relationPropertyValue)) {
-                                relationCondition.append("datetime('" + relationPropertyValue + "')");
-                            }else{
-                                relationCondition.append(" \"").append(relationPropertyValue).append("\"");
-                            }
-                        }
-                    }
-                }
-                relationCondition.append(")");
-            }
+            //组装关系查询条件
+            StringBuilder relationCondition = createRelationCondition(createSubGraphParamsDto);
 
             //全量图谱编码
             String organizationEntityCode = "ENTITY_KnowledgeGraph";
@@ -377,8 +295,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
             String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]->(b) WHERE 1==1 ";
             // 添加实体属性条件
-            if (entityCondition.length() > 0) {
-                ngql += entityCondition.toString();
+            if (twinCodeAndPropertiesCondition.length() > 0) {
+                ngql += twinCodeAndPropertiesCondition.toString();
             }
 
             // 添加关系属性条件
@@ -449,6 +367,284 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     StopWatch stopWatch = new StopWatch();
                     stopWatch.start();
                     extractSubGraph(organizationId, subGraphCode, subGraphId, subGraphName, subGraphDesc, notifyURL, dataList);
+                    stopWatch.stop();
+                    log.info("createSubKnowledgeGraph-结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
+                });
+                //将生成的子图id返回给前端
+                return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
+
+            }else{
+                return APIResponse.failure(-1, "生成子图失败：" + response.getData());
+            }
+        } catch (Exception e) {
+            log.error("createSubKnowledgeGraph异常,e={}", e);
+            return APIResponse.failure(-1, "生成子图异常,e=" + e);
+        }
+    }
+
+    /**
+     * 创建关系查询条件
+     * @param createSubGraphParamsDto
+     * @return
+     */
+    private StringBuilder createRelationCondition(CreateSubGraphParamsDto createSubGraphParamsDto) {
+        List<RelationPropertyCodeAndValueDto> relations = createSubGraphParamsDto.getRelations();
+        StringBuilder relationCondition = new StringBuilder();
+        if (CollUtil.isNotEmpty(relations)){
+            relationCondition.append(" AND (");
+            for (int i = 0; i < relations.size(); i++) {
+                if (i > 0) {
+                    relationCondition.append(" OR ");
+                }
+                RelationPropertyCodeAndValueDto relation = relations.get(i);
+
+                /**
+                 * 关系属性和关系值,接拼成下面的格式
+                 * 单个值：AND e.relationName == '对抗'
+                 * 多个值：AND e.relationName IN ['对抗', '协同']
+                 */
+                String relationPropertyCode = relation.getRelationPropertyCode();
+                String condition = relation.getCondition();
+                List<String> relationPropertyValues = relation.getRelationPropertyValues();
+                //编码、条件和值都不为空时才组合条件
+                if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)){
+                    relationCondition.append("e.").append(relationPropertyCode);
+                    if ("IN".equalsIgnoreCase(condition)) {
+                        relationCondition.append(" IN [");
+                        for (int j = 0; j < relationPropertyValues.size(); j++) {
+                            if (j > 0) {
+                                relationCondition.append(", ");
+                            }
+                            String relationPropertyValue = relationPropertyValues.get(j);
+                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                            if (NebulaUtil.isDateFormat(relationPropertyValue)) {
+                                relationCondition.append("datetime('" + relationPropertyValue + "')");
+                            }else{
+                                relationCondition.append("\"").append(relationPropertyValue).append("\"");
+                            }
+                        }
+                        relationCondition.append("]");
+                    }else{
+                        if("=".equals(condition.trim())){
+                            condition = "==";
+                        }
+                        relationCondition.append(" ").append(condition).append(" ");
+                        String relationPropertyValue = relationPropertyValues.get(0);
+                        //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                        if (NebulaUtil.isDateFormat(relationPropertyValue)) {
+                            relationCondition.append("datetime('" + relationPropertyValue + "')");
+                        }else{
+                            relationCondition.append(" \"").append(relationPropertyValue).append("\"");
+                        }
+                    }
+                }
+            }
+            relationCondition.append(")");
+        }
+        return relationCondition;
+    }
+
+    /**
+     * 本体和属性查询条件
+     * @param createSubGraphParamsDto
+     * @return
+     */
+    private StringBuilder createTwinCodeAndPropertiesCondition(CreateSubGraphParamsDto createSubGraphParamsDto) {
+        StringBuilder twinCodeAndPropertiesCondition = new StringBuilder();
+        if (CollUtil.isNotEmpty(createSubGraphParamsDto.getTwinCodeAndProperties())){
+            twinCodeAndPropertiesCondition.append(" AND (");
+            boolean firstTwin = true;
+            for (TwinCodeAndPropertiesDto twinCodeAndProperty : createSubGraphParamsDto.getTwinCodeAndProperties()) {
+                String twinCode = twinCodeAndProperty.getTwinCode();
+                if (StrUtil.isEmpty(twinCode)){
+                    continue;
+                }
+                List<EntityPropertyDto> properties = twinCodeAndProperty.getProperties();
+                if (CollUtil.isEmpty(properties)) {
+                    continue;
+                }
+
+                if (!firstTwin) {
+                    twinCodeAndPropertiesCondition.append(" AND ");
+                }
+                firstTwin = false;
+
+                twinCodeAndPropertiesCondition.append("(");
+                for (int i = 0; i < properties.size(); i++) {
+                    EntityPropertyDto property = properties.get(i);
+                    String propertyCode = property.getPropertyCode();
+                    String condition = property.getCondition();
+                    //属性值
+                    List<String> propertyValues = property.getPropertyValues();
+
+                    if (i > 0) {
+                        twinCodeAndPropertiesCondition.append(" OR ");
+                    }
+                    twinCodeAndPropertiesCondition.append("a.twin_entity_").append(twinCode).append(".").append(propertyCode);
+                    if ("IN".equalsIgnoreCase(condition)) {
+                        twinCodeAndPropertiesCondition.append(" IN [");
+                        for (int j = 0; j < propertyValues.size(); j++) {
+                            if (j > 0) {
+                                twinCodeAndPropertiesCondition.append(", ");
+                            }
+                            String propertyValue = propertyValues.get(j);
+                            //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                            if (NebulaUtil.isDateFormat(propertyValue)) {
+                                twinCodeAndPropertiesCondition.append("datetime('" + propertyValue + "')");
+                            }else{
+                                twinCodeAndPropertiesCondition.append("'").append(propertyValue).append("'");
+                            }
+                        }
+                        twinCodeAndPropertiesCondition.append("]");
+                    } else {
+                        if("=".equals(condition.trim())){
+                            condition = "==";
+                        }
+                        twinCodeAndPropertiesCondition.append(" ").append(condition).append(" ");
+                        // 其他条件处理
+                        String propertyValue = propertyValues.get(0);
+                        //判断propertyValues.get(j)是否是时间格式，是的话加上datetime转为datetime('2022-09-10')格式
+                        if (NebulaUtil.isDateFormat(propertyValue)) {
+                            twinCodeAndPropertiesCondition.append("datetime('" + propertyValue + "')");
+                        }else{
+                            twinCodeAndPropertiesCondition.append(" '").append(propertyValue).append("'");
+                        }
+                    }
+                }
+                twinCodeAndPropertiesCondition.append(")");
+            }
+            twinCodeAndPropertiesCondition.append(")");
+        }
+        return twinCodeAndPropertiesCondition;
+    }
+
+    /**
+     * 创建知识图谱子图-复制实体(物化子图)
+     *
+     * @param subGraphCode
+     * @param subGraphName
+     * @param subGraphDesc
+     * @param notifyURL
+     * @param queryParams
+     * @return
+     */
+    @Override
+    public APIResponse<Object> createSubKnowledgeGraphByCopyEntities(String subGraphCode, String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams) {
+        try {
+            String abilityCode = ThreadLocalUtil.getAbilityCode();
+            if (StrUtil.isEmpty(abilityCode)){
+                return APIResponse.failure(-1, "能力中心code不能为空");
+            }
+            //subGraphCode必须以ENTITY_开头
+            if (!subGraphCode.startsWith("ENTITY_")){
+                return APIResponse.failure(-1, "子图编码subGraphCode必须以ENTITY_开头");
+            }
+            if (queryParams == null){
+                return APIResponse.failure(-1, "查询条件不能为空");
+            }
+
+            String entityCode = ThreadLocalUtil.getEntityCode();
+            //当前的组织实体
+            DigitalTwinEntity orgEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+            String organizationId = orgEntity.getId();
+
+            //将JSONObject转为实体CreateSubGraphParamsDto
+            String queryParamsString = queryParams.toString();
+            CreateSubGraphParamsDto createSubGraphParamsDto = JSON.parseObject(queryParamsString, CreateSubGraphParamsDto.class);
+
+            if (CollUtil.isEmpty(createSubGraphParamsDto.getTwinCodeAndProperties()) && CollUtil.isEmpty(createSubGraphParamsDto.getRelations())){
+                return APIResponse.failure(-1, "请至少提供本体和属性条件或者关系条件");
+            }
+
+            //组装本体和属性查询条件
+            StringBuilder twinCodeAndPropertiesCondition = createTwinCodeAndPropertiesCondition(createSubGraphParamsDto);
+
+            //组装关系查询条件
+            StringBuilder relationCondition = createRelationCondition(createSubGraphParamsDto);
+
+            //全量图谱编码
+            String organizationEntityCode = "ENTITY_KnowledgeGraph";
+
+            //查询knowledge_ENTITY_KnowledgeGraph的字段有哪些,动态生成字段
+            KnowledgeGraphEdgeCreateDto request = new KnowledgeGraphEdgeCreateDto();
+            request.setOrganizationEntityCode(organizationEntityCode);
+            List<String> columnCodeList = nebulaGraphOperationService.getKnowledgeGraphEdgeColumnCodes(request);
+            log.info("全量知识图谱中字段有:{}", JSON.toJSON(columnCodeList));
+
+            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]->(b) WHERE 1==1 ";
+            // 添加实体属性条件
+            if (twinCodeAndPropertiesCondition.length() > 0) {
+                ngql += twinCodeAndPropertiesCondition.toString();
+            }
+
+            // 添加关系属性条件
+            if (relationCondition.length() > 0) {
+                ngql += relationCondition.toString();
+            }
+
+            // 动态生成插入子图的nGQL字段部分
+            StringBuilder fieldBuilder = new StringBuilder();
+            StringBuilder valueBuilder = new StringBuilder();
+            if (CollUtil.isNotEmpty(columnCodeList)) {
+                for (int i = 0; i < columnCodeList.size(); i++) {
+                    if (i > 0) {
+                        fieldBuilder.append(",");
+                    }
+                    fieldBuilder.append(columnCodeList.get(i));
+                    //最后一个元素
+                    if (i == columnCodeList.size() - 1){
+                        valueBuilder.append("'\"' + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") ");
+                    }else{//其它元素
+                        valueBuilder.append(" '\"' + coalesce(e.").append(columnCodeList.get(i)).append(", \"\") + '\", ' +\n");
+                    }
+                }
+            }
+
+            // 动态字段接拼：生成插入子图的nGQL, 子图名为: knowledge_【子图实体code】
+            ngql += " RETURN 'INSERT EDGE knowledge_" + subGraphCode + "(" + fieldBuilder.toString() + ") VALUES \"' +\n" +
+                    "       id(a) + '\"->\"' + id(b) + '\"@' + toString(rank(e)) + ':(' +\n" +
+                    "       " + valueBuilder.toString() + " + '\\\");' AS insert_stmt";
+            //固定字段用下面接拼
+            /*ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \\\"' +\n" +
+                    "       id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + toString(rank(e)) + ':(' +\n" +
+                    "       '\"' + coalesce(e.abilityCode, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.relationCode, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.relationName, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.linkType, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.REF_guanxileixing, \"\") + '\", ' +\n" +
+                    "       '\"' + coalesce(e.REF_xianxingyinxing, \"\") + '\\\");' AS insert_stmt";*/
+
+            /**
+             * 最终生成的nGQL格式为:
+             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE e.relationName =~ '.*属于.*' RETURN 'INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql;
+             */
+            log.info("createSubKnowledgeGraph-生成查询全量图谱的nGQL={}", ngql);
+            NGQLQueryDto ngqlQueryDto = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType,REF_guanxileixing,REF_xianxingyinxing) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
+            Response response = graphDBOperations.executeNGQL(ngqlQueryDto);
+            if (Response.success().getCode() == response.getCode()){
+                // 处理返回的row数据,response.getData()=[{"latencyInUs":11791,"spaceName":"kl_ability_center","data":[],"columns":["insertNgql"],"errors":{"code":0}}]
+                List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                if (CollUtil.isNotEmpty(dataList) && dataList.size() == 1){
+                    if (CollUtil.isEmpty(dataList.get(0).getData())){
+                        log.info("createSubKnowledgeGraph-执行ngql={}没有符合条件的数据,不构建子图", ngql);
+                        return APIResponse.success(-1, "没有符合条件的数据,不构建子图");
+                    }
+                }
+
+                //创建子图组织实体
+                String subGraphId = createSubGraphEntity(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc);
+                if (subGraphId == null){
+                    return APIResponse.failure(-1, "创建子图组织实体失败");
+                }
+                //抽取生成子图,此部分比较慢,开线程处理
+                Future<?> future = poolExecutor.submit(() -> {
+                    log.info("createSubKnowledgeGraph-开始抽取子图,子图实体code={}", subGraphCode);
+                    StopWatch stopWatch = new StopWatch();
+                    stopWatch.start();
+                    extractSubGraphByCopyEntities(organizationId, subGraphCode, subGraphId, subGraphName, subGraphDesc, notifyURL, dataList);
                     stopWatch.stop();
                     log.info("createSubKnowledgeGraph-结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
                 });
@@ -618,36 +814,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         //抽取结果信息
         String msg = "抽取子图成功";
         try {
-            /**
-             * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
-             * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
-             */
-            log.info("createSubKnowledgeGraph-等待子图的EDGE表：knowledge_{}可用,11s...", subGraphCode);
-            Thread.sleep(11000);
-            log.info("EDGE已可用");
-
-            //创建索引
-            try {
-                List<AttributeBean> attributeBeanList = new ArrayList<>();
-                attributeBeanList.add(AttributeBean.builder().propertyName("relationName").indexLength("64").build());
-                GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
-                        .space(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .type("edge")
-                        //索引名在一个图空间中必须是唯一的
-                        .indexName("idx_knowledge_" + subGraphCode +"_relationName")
-                        .tagEdgeName("knowledge_" + subGraphCode)
-                        .attributeBeanList(attributeBeanList)
-                        .comment("")
-                        .build();
-                //执行ngql
-                this.executeNgql(ymlPropConfig.getNebulaAbilityCenterCode(), NebulaUtil.createIndex(graphCreateIndex));
-                //创建成功后等待5s
-                log.info("创建完索引等待5s后可用...");
-                Thread.sleep(5000);
-            } catch (Exception e) {
-                log.error("createKnowledgeGraphEdge异常：{}", e);
-            }
-
+            //遍历数据插入子图
             for (AttributeVo attributeVo : dataList) {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
                 if (CollUtil.isNotEmpty(innerDataList)) {
@@ -704,6 +871,171 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             } catch (Exception e) {
                 log.error("createSubKnowledgeGraph-异步通知抽取结果异常notifyURL={},入参={},e={}", notifyURL, JSON.toJSON(params), e);
             }
+        }
+    }
+
+    /**
+     * 创建物化子图
+     * @param organizationId
+     * @param subGraphCode
+     * @param subGraphId
+     * @param subGraphName
+     * @param subGraphDesc
+     * @param notifyURL
+     * @param dataList
+     */
+    private void extractSubGraphByCopyEntities(String organizationId, String subGraphCode, String subGraphId, String subGraphName, String subGraphDesc, String notifyURL, List<AttributeVo> dataList) {
+        //抽取结果:  0:成功;-1:失败
+        Integer code = 0;
+        //抽取结果信息
+        String msg = "抽取子图成功";
+        try {
+            //遍历数据插入子图EDGE
+            for (AttributeVo attributeVo : dataList) {
+                List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
+                if (CollUtil.isNotEmpty(innerDataList)) {
+                    for (AttributeVo.DataBean dataBean : innerDataList) {
+                        List<String> rowList = dataBean.getRow();
+                        if (CollUtil.isNotEmpty(rowList)) {
+                            //插入新EDGE的语句
+                            String insertNgql = rowList.get(0);
+                            log.info("extractSubGraphByCopyEntities-执行插入子图的nGQL语句={}", insertNgql);
+                            //执行ngql
+                            this.executeNgql(null, insertNgql);
+                        }
+                    }
+                }
+            }
+
+            /**********************************复制子图中的点到新的TAG-START****************************************/
+            /**
+             * 复制实体：1.复制tag 2.复制vid
+             */
+            copyTagAndData(subGraphCode);
+
+
+        } catch (Exception e) {
+            log.error("extractSubGraphByCopyEntities异常,e={}", e);
+            msg = "生成子图失败,失败原因=" + e;
+        }finally {
+            Map<String, Object> params = null;
+            try {
+                // 异步通知抽取结果，notifyURL如http://192.168.6.26:8001/rgzn-api/zlfxMxtlSltp/updateGjzt?satoken=53099376-53b9-4f54-ac1d-52251ada6ed2
+                if (StrUtil.isNotEmpty(notifyURL)) {
+                    // 分隔URL和参数
+                    String[] urlParts = notifyURL.split("\\?");
+                    String url = urlParts[0];
+                    String token = "";
+                    if (urlParts.length > 1) {
+                        String[] paramsArray = urlParts[1].split("&");
+                        for (String param : paramsArray) {
+                            if (param.startsWith("satoken=")) {
+                                token = param.substring(8); // 获取token值
+                                break;
+                            }
+                        }
+                    }
+
+                    // 构建请求参数
+                    params = new HashMap<>();
+                    params.put("subGraphCode", subGraphCode);
+                    params.put("subGraphId", subGraphId);
+                    params.put("code", code);
+                    params.put("msg", msg);
+
+                    // 发送POST请求，并将token放入header
+                    log.info("extractSubGraphByCopyEntities-异步通知抽取结果,url={},satoken={},入参={}", url, token, JSON.toJSON(params));
+                    String result = HttpUtil.createPost(url)
+                            .header("satoken", token)
+                            .body(JSON.toJSONString(params))
+                            .execute()
+                            .body();
+                    log.info("extractSubGraphByCopyEntities-异步通知抽取结果响应结果={}", result);
+                }
+            } catch (Exception e) {
+                log.error("extractSubGraphByCopyEntities-异步通知抽取结果异常notifyURL={},入参={},e={}", notifyURL, JSON.toJSON(params), e);
+            }
+        }
+    }
+
+    /**
+     * 复制TAG表
+     * @param subGraphCode
+     */
+    private void copyTagAndData(String subGraphCode) {
+        try {
+            //查询子图中点的tag和vid
+            Response tagAndVidsResponse = nebulaGraphOperationService.getTagAndVidsFromEdge(ymlPropConfig.getNebulaAbilityCenterCode(), "knowledge_" + subGraphCode);
+            if (tagAndVidsResponse.getCode() == Response.COMMON_SUCCESS) {
+                //要复制的tag和vid
+                List<Map<String, String>> sourceTagAndVidList = new ArrayList<>();
+
+                List<AttributeVo.DataBean> tagAndVidsDataList = (List<AttributeVo.DataBean>) tagAndVidsResponse.getData();
+                if (CollUtil.isNotEmpty(tagAndVidsDataList)) {
+                    //提取出要复制的tag和vid
+                    for (AttributeVo.DataBean dataBean : tagAndVidsDataList) {
+                        /**
+                         * [
+                         *   "[\"twin_entity_DT_1729045807\"]", //tag,一个点在多个vid中时有多个值
+                         *   "ENTITY_9db70f5a36b63a18af8168ba0b0e9cea" //vid
+                         * ]
+                         */
+                        List<String> rowList = dataBean.getRow();
+                        String tagListStr = rowList.get(0);
+                        List<String> tagList = JSON.parseArray(tagListStr, String.class);
+                        /**
+                         * 从tagList中取出带twin_entity_DT前缀的tag,因为复制后的tag会在子图里也有,不要取子图里的
+                         * twin_entity_DT开头的是最初的本体表
+                         * copy_twin_entity_DT_XXXXX_[子图code]是复制的本体表
+                         */
+                        String tag = tagList.stream().filter(item -> item.startsWith("twin_entity_DT")).findFirst().orElse(null);
+                        String vid = rowList.get(1);
+                        if (StrUtil.isNotEmpty(tag) && StrUtil.isNotEmpty(vid)) {
+                            Map<String, String> tagAndVid = new HashMap<>();
+                            tagAndVid.put("tag", tag);
+                            tagAndVid.put("vid", vid);
+                            sourceTagAndVidList.add(tagAndVid);
+                        }
+                    }
+
+                    /**
+                     * 开始创建TAG操作
+                     * 先创建tag表结构再插入数据,不要同时进行
+                     */
+                    //1.创建新TAG表结构
+                    for (Map<String, String> tagAndVid : sourceTagAndVidList) {
+                        String sourceTagName = tagAndVid.get("tag");
+                        //复制后的tag名称,原来的tag名前面加上copy_【子图编码】_
+                        String targetTagName = "copy_" +subGraphCode + "_" + sourceTagName;
+                        //复制tag表结构
+                        nebulaGraphOperationService.copyTagDefinition(ymlPropConfig.getNebulaAbilityCenterCode(), sourceTagName, targetTagName);
+
+                    }
+
+                    /**
+                     * 尝试使用新创建的 Tag 可能会失败，因为创建是异步实现的。为确保数据同步，后续操作能顺利进行，请等待 2 个心跳周期（20 秒）。
+                     * 如果需要修改心跳间隔，请为所有配置文件修改参数heartbeat_interval_secs，默认为10s
+                     * PS:实际测试等待heartbeat_interval_secs以上就行
+                     */
+                    Thread.sleep(12000L);
+
+                    //2.向新tag表中插入数据
+                    for (Map<String, String> tagAndVid : sourceTagAndVidList) {
+                        String sourceTagName = tagAndVid.get("tag");
+                        //复制后的tag名称,原来的tag名前面加上copy_【子图编码】_
+                        String targetTagName = "copy_" +subGraphCode + "_" + sourceTagName;
+                        String vid = tagAndVid.get("vid");
+                        //复制tag数据到新tag
+                        nebulaGraphOperationService.copyTagDataByVid(ymlPropConfig.getNebulaAbilityCenterCode(), sourceTagName, targetTagName, vid);
+
+
+                    }
+
+
+                }
+            }
+        } catch (Exception e) {
+
         }
     }
 

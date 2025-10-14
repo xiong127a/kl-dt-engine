@@ -5,6 +5,7 @@ import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtppp.entity.dto.UpdateTableData;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.Map;
  * @CreateTime: 2025-08-11  16:54
  * @Description: 向量搜索
  */
+@Slf4j
 @RestController
 @AllArgsConstructor
 @RequestMapping("/manticoreSearch")
@@ -72,8 +74,10 @@ public class ManticoreSearchTestController {
             JSONArray hits = object.getJSONArray("hits");
             for (int i = 0; i < hits.length(); i++) {
                 JSONObject hit = hits.getJSONObject(i);
+                int score = hit.getInt("score");
                 JSONObject source = hit.getJSONObject("source");
-                System.out.println( source.get("name")+ "  "+ source.get("age")+ "  "+ source.get("preference"));
+                log.info("score={},source={}", score, source);
+                //System.out.println( source.get("name")+ "  "+ source.get("age")+ "  "+ source.get("preference"));
             }
         }
         return obj;

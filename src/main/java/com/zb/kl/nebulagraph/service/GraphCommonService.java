@@ -29,7 +29,7 @@ public class GraphCommonService {
     NebulaSession nebulaSession;
 
     /**
-     * 返回结构如下
+     * 执行ngql直接返回数据
      * [{"spaceName":"kl_ability_center","latencyInUs":1565,"errors":{"code":0},"data":[{"meta":[null,null,null,null,null],"row":["abilityCode","string","YES","NULL","能力中心code"]},{"meta":[null,null,null,null,null],"row":["relationCode","string","YES","NULL","关联code"]},{"meta":[null,null,null,null,null],"row":["relationName","string","YES","NULL","关联名称"]},{"meta":[null,null,null,null,null],"row":["linkType","string","YES","NULL","关联类型"]},{"meta":[null,null,null,null,null],"row":["REF_guanxileixing","string","YES","NULL","关系类型"]},{"meta":[null,null,null,null,null],"row":["REF_xianxingyinxing","string","YES","NULL","显性隐性"]},{"meta":[null,null,null,null,null],"row":["REF_kaishishijian","string","YES","NULL","开始时间"]},{"meta":[null,null,null,null,null],"row":["REF_jieshushijian","string","YES","NULL","结束时间"]}],"columns":["Field","Type","Null","Default","Comment"]}]
      * @param gql
      * @param voClass
@@ -46,6 +46,7 @@ public class GraphCommonService {
             final JSONObject error0 = jsonObject.getJSONArray("errors").getJSONObject(0);
             final Integer code = error0.getInteger("code");
             if (code != 0) {
+                log.error("executeJson gql[{}] error,code[{}] msg [{}]", gql, code, error0.getString("message"));
                 throw new GraphExecuteException("execute gql error, gql: " + gql +
                     " ,code:" + code + ", message:" + error0.getString("message"));
             }
@@ -65,8 +66,13 @@ public class GraphCommonService {
         }
     }
 
-
-    public Response executeJson2(String gql, Class<?> voClass) {
+    /**
+     * 执行ngql返回response
+     * @param gql
+     * @param voClass
+     * @return
+     */
+    public Response executeJsonWithResponse(String gql, Class<?> voClass) {
         Session session = null;
         try {
             session = nebulaSession.session();
@@ -77,8 +83,7 @@ public class GraphCommonService {
             final JSONObject error0 = jsonObject.getJSONArray("errors").getJSONObject(0);
             final Integer code = error0.getInteger("code");
             if (code != 0) {
-                throw new GraphExecuteException("execute gql error, gql: " + gql +
-                    " ,code:" + code + ", message:" + error0.getString("message"));
+                return Response.failure(-1, String.format("execute gql error, gql:%s, code:%s, message:%s", gql, code, error0.getString("message")));
             }
             JSONArray results = JSONUtil.parseArray(jsonObject.get("results"));
             if (log.isDebugEnabled()){
