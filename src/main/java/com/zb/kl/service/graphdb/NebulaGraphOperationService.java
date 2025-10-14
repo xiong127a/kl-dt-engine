@@ -525,25 +525,27 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @param propertyNameList
      * @return
      */
-    private List createIndex(String type, String tagOrEdgeName, List<String> propertyNameList) {
+    private void createIndex(String type, String tagOrEdgeName, List<String> propertyNameList) {
+        String indexName = "";
         try {
-            //创建EDGE后添加索引
+            //要添加索引的字段,多个值时是复合索引
             List<AttributeBean> attributeBeanList = new ArrayList<>();
             for (String propertyName : propertyNameList) {
                 //索引长度:属性为string 必须有长度,其他类型不可传入,全部指定为50
                 attributeBeanList.add(AttributeBean.builder().propertyName(propertyName).indexLength("50").build());
             }
+            //索引名称：idx_knowledge_【组织实体code】_【字段】
+            indexName = "idx_" + tagOrEdgeName + "_" + String.join("_", propertyNameList);
             GraphCreateIndex graphCreateIndex = GraphCreateIndex.builder()
                     .space(spaceName)
                     .type(type)
-                    .indexName("idx_" + tagOrEdgeName + "_" + String.join("_", propertyNameList))//索引名称：idx_knowledge_【组织实体code】_【字段】
+                    .indexName(indexName)
                     .tagEdgeName(tagOrEdgeName)
+                    .attributeBeanList(attributeBeanList)
                     .build();
             List list = graphCommonService.executeJson(NebulaUtil.createIndex(graphCreateIndex), CommonVo.class);
-            return list;
         } catch (Exception e) {
-            log.error("createIndex异常,e={}", e);
-            return null;
+            log.error("createIndex：{indexName}异常,e={}", indexName, e);
         }
     }
 
@@ -859,7 +861,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             graphPageEdge.setPageNum(request.getPageNum());
             graphPageEdge.setPageSize(request.getPageSize());
             attributeVoList = graphCommonService.executeJson(NebulaUtil.getEdgePage(graphPageEdge), AttributeVo.class);
-            if (attributeVoList.isEmpty()) {
+            if (CollUtil.isEmpty(attributeVoList)) {
                 return Response.failure();
             }
 
