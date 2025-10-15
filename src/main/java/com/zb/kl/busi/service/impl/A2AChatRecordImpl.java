@@ -189,7 +189,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
     }
 
     @Override
-    public List<Map<String, Object>> list(String entityCode, String abilityCode, String userId) {
+    public List<Map<String, Object>> list(String entityCode, String abilityCode, String userId, String sessionId) {
         List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         if (!lineage.contains("CollaborativePlanningAgent")) {
             log.info("不是协同规划智能体，略过");
@@ -212,12 +212,19 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
             entityCodeFilter.setValue(entityCode);
             entityCodeFilter.setType("EQ");
             filters.add(entityCodeFilter);
+            // 问题不为空
             QueryConverter.Filter questionFilter = new QueryConverter.Filter();
             questionFilter.setFieldName("ATTR_QUESTION");
             questionFilter.setValue("");
-            // 问题不为空
             questionFilter.setType("NE");
             filters.add(questionFilter);
+            if (null != sessionId){
+                QueryConverter.Filter sessionIdFilter = new QueryConverter.Filter();
+                sessionIdFilter.setFieldName("ATTR_SESSIONID");
+                sessionIdFilter.setValue(sessionId);
+                sessionIdFilter.setType("EQ");
+                filters.add(sessionIdFilter);
+            }
 
             kvCollection.put("whereData", new BasicJSON(new JSONObject(JSON.toJSONString(where))));
             kvCollection.put("propCode", new BasicString("PROP_SessionHistory"));

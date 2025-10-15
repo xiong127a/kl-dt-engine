@@ -128,7 +128,7 @@ backup:
 # 工具智能体类包路径
 agent:
   # 云端及边缘端启动时都需创建的智能体code
-  toolAgentsCode: AIAgent,ToolAgent,MagicAgent,PlanExecuteAgent
+  toolAgentsCode: AIAgent,ToolAgent,MagicAgent,PlanExecuteAgent,A2AProtocolProxy,CollaborativePlanningAgent
   # 工具智能类路径,用于执行孪生体服务时不用传实体code判断
   toolAgentsClassPath: com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent
 # 本体类包路径
@@ -156,3 +156,8 @@ knowledge:
     modelPath: D:/work/knowledge_base_system/rerank_models/bge-reranker-base/onnx/model.onnx
     tokenizerPath: D:/work/knowledge_base_system/rerank_models/bge-reranker-base/tokenizer.json
     modelType: bce-reranker-base
+
+super:
+  ai:
+    datasourceId: 146
+    timeOut: 10 #超时时间 10分钟

@@ -37,7 +37,7 @@ public class A2AChatRecordController {
     public Response<List<Map<String, Object>>> list(String userId, String entityCode) {
         log.info("list,userId={} entityCode={}", userId, entityCode);
 
-        List<Map<String, Object>> list = a2AChatRecordAble.list(entityCode, "18961714392032", userId);
+        List<Map<String, Object>> list = a2AChatRecordAble.list(entityCode, "18961714392032", userId, null);
 
         log.info("list,list={}", list);
 
