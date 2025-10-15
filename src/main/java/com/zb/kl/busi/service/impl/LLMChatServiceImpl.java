@@ -89,13 +89,16 @@ public class LLMChatServiceImpl implements LLMChatService {
             JSONObject jsonObject = JSON.parseObject(entry.getValue().toString());
 
             // 防御性空值处理
+            String taskId = jsonObject.getString("taskId");
             JSONArray messages = jsonObject.getJSONArray("messages");
 
             List<Map<String, Object>> oneRound = new ArrayList<>();
             for (Object message : messages) {
                 Map<String, Object> map = JSON.parseObject(message.toString(), new TypeReference<Map<String, Object>>() {
                 });
-
+                if(StrUtil.isNotEmpty(taskId)){
+                    map.put("taskId", taskId);
+                }
                 oneRound.add(map);
             }
             result.add(oneRound);
