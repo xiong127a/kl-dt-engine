@@ -679,7 +679,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
             //EDGE表名
             String edgeName = "knowledge_" + graphCode;
-            String ngql = "MATCH (a)-[e:"+edgeName+"]->(b) WHERE 1==1 ";
+            String ngql = "MATCH (a)-[e:"+edgeName+"]-(b) WHERE 1==1 ";
 
             //关键词查实体名
             if (StrUtil.isNotEmpty(queryContent)){
