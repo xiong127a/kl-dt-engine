@@ -308,7 +308,7 @@ public class MinioImpl implements MinioAble {
 //            suffix = originalFileName.substring(originalFileName.lastIndexOf(SEPARATOR_DOT));
 //        }
 //        return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase() + suffix;
-        originalFileName = URLEncoder.encode(originalFileName, StandardCharsets.UTF_8);
+        log.info("文件名 => originalFileName: {}", originalFileName);
         return UUID.randomUUID().toString().replace(SEPARATOR_ACROSS, SEPARATOR_STR).toUpperCase().substring(0, 8) + "_" + originalFileName;
     }
 
