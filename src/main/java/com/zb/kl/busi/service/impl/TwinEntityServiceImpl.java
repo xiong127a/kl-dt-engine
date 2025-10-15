@@ -327,7 +327,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         /**
          * 删除向量库实体
          */
-        //digitalTwinSkeletonService.deleteVectorDBEntity(entityCode);
+        this.deleteEntityFromVectorByEntityCode(entityCode);
 
         DigitalEntitiesManager.getInstance().remove(entityCode);
 
@@ -1256,6 +1256,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * 删除向量库中实体
+     */
+    @Override
+    public void deleteEntityFromVectorByEntityCode(String entityCode){
+        Map<String, Object> queryConditions = new HashMap<>();
+        queryConditions.put("entity_code", entityCode);
+        searchService.delete(vectorTableName, queryConditions);
     }
 
     /**

@@ -123,4 +123,6 @@ public interface TwinEntityService {
      * @param tableData
      */
     void entityPropToVector(DigitalTwinEntity entity, DigitalTwin digitalTwin, TableData tableData);
+
+    void deleteEntityFromVectorByEntityCode(String entityCode);
 }
