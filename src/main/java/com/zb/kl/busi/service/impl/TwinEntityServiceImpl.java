@@ -1010,7 +1010,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             return PageInfo.page(new ArrayList<>(), 0L, 0L, query.getPageNo(), query.getPageSize());
         }
         String propertyName = query.getPropertyCode() ;//"PROP_event";  DS_PROP_eventRelationship_DT_MilitaryIncident
-        propertyName = "DS_"+propertyName+"_"+query.getTwinCode();
+        //TODO 下面代码作用未知，待耀庭确认
+        //propertyName = "DS_"+propertyName+"_"+query.getTwinCode();
         List<JSONObject> list = new ArrayList<>();
         for(DigitalTwinEntity entity : twinEntities){
             //设置上级组织与新建实体的包含关系
