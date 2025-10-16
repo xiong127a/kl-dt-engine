@@ -335,6 +335,8 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
             Set<String> vectorFields = getTableFieldsByType(tableName, false);
             List<String> fields = new ArrayList<>(vectorFields);
             SearchRequest req = new SearchRequest();
+            //aggs默认设置宽余对象,会导致出参中没有返回余弦距离_knn_dist,设置成null即可
+            req.setAggs(null);
             req.source(fields);
             req.table(tableName).knn(knnQuery).limit(limit);
 //            System.out.println("search req:"+ req);
