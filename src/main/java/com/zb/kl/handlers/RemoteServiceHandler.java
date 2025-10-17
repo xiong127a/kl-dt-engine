@@ -91,6 +91,15 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         APIResponse<?> response = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
 
+        if (response == null) {
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR,
+                    "Remote invoke error!!!   response [" + responseStr + "]");
+        }
+        if (StatusCode.SUCCESS.getCode() != response.getCode()) {
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR,
+                    response.getMessage());
+        }
+
         if (null == response.getData()) {
             return new DataSet();
         }

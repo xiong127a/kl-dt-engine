@@ -305,7 +305,11 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         List<QueryFilter> queryFilters = new ArrayList<>();
         for(Map.Entry<String, Object> entry : map.entrySet()){
             QueryFilter qf = new QueryFilter();
-            qf.setEquals(Map.of(entry.getKey(), entry.getValue()));
+            if (entry.getValue() instanceof List) {
+                qf.setIn(Map.of(entry.getKey(), entry.getValue()));
+            } else {
+                qf.setEquals(Map.of(entry.getKey(), entry.getValue()));
+            }
             queryFilters.add(qf);
         }
         return queryFilters;
@@ -379,7 +383,7 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         searchQuery.match(map);
         QueryFilter queryFilters = new QueryFilter();
         if (!fileCodeList.isEmpty()) {
-            queryFilters.setIn(Map.of("fileCode", fileCodeList));
+            queryFilters.setIn(Map.of("file_code", fileCodeList));
             BoolFilter boolFilter = new BoolFilter();
 //            boolFilter.addMustNotItem(queryFilters);
             boolFilter.addMustItem(queryFilters);
