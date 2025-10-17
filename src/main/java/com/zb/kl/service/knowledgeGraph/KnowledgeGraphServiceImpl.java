@@ -266,33 +266,58 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
              * 带时间的查询：
              * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE 1==1  AND ((a.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian >= datetime('2022-09-24')) AND (a.twin_entity_DT_2018262383.PROP_generalPropertyCode·Attr_jutishijian <= datetime('2025-09-10'))) RETURN properties(a) as startTag,properties(b) as endTag,e
              */
-            String ngql = "MATCH (a)-[e:"+edgeName+"]-(b) ";
+            String ngql = "MATCH (a)-[e:"+edgeName+"]-(b) WHERE 1==1 ";
 
             /**********************************度数控制-START************************************************/
-            StringBuilder degreeCondition = new StringBuilder();
+            StringBuilder degreeConditionNgql = new StringBuilder();
             if (CollUtil.isNotEmpty(degreeControls)){
-                //查询边的数据量
-                int edgeCount = graphDBOperations.getEdgeCount(edgeName);
-                for (KGDegreeControlDto degreeControlDto : degreeControls) {
-                    //最小数据量
-                    Integer minDataCount = degreeControlDto.getMinDataCount();
-                    //最大数据量
-                    Integer maxDataCount = degreeControlDto.getMaxDataCount();
-                    //查询的最小度数
-                    Integer minDegree = degreeControlDto.getMinDegree();
-                    //判断edgeCount是否在minDataCount、maxDataCount之间,如果在则添加度数条件,停止后续判断
-                    if (minDataCount != null && maxDataCount != null && minDegree != null
-                            && edgeCount >= minDataCount && edgeCount <= maxDataCount ) {
-                        degreeCondition.append(" WITH a, b, e,size((a)-[]-()) AS degree WHERE degree >= ").append(minDegree).append(" ");
-                        break;
+                int degree = 1;
+                /**
+                 * "degreeControls": [//度数查询控制
+                 *     {//0-10000条时显示>=1度的点
+                 *         "minDataCount":0,
+                 *         "maxDataCount":10000,
+                 *         "minDegree":1
+                 *     },
+                 *     {//10000-20000条时显示>=2度的点
+                 *         "minDataCount":10000,//
+                 *         "maxDataCount":20000,
+                 *         "minDegree":2
+                 *     }
+                 * ]
+                 */
+                if(degreeControls.size() > 1) {
+                    //查询边的数据量
+                    int edgeCount = graphDBOperations.getEdgeCount(edgeName);
+                    for (KGDegreeControlDto degreeControlDto : degreeControls) {
+                        //最小数据量
+                        Integer minDataCount = degreeControlDto.getMinDataCount();
+                        //最大数据量
+                        Integer maxDataCount = degreeControlDto.getMaxDataCount();
+                        //查询的最小度数
+                        Integer minDegree = degreeControlDto.getMinDegree();
+                        //判断edgeCount是否在minDataCount、maxDataCount之间,如果在则添加度数条件,停止后续判断
+                        if (minDataCount != null && maxDataCount != null && minDegree != null
+                                && edgeCount >= minDataCount && edgeCount <= maxDataCount ) {
+                            degree = minDegree;
+                            break;
+                        }
                     }
+                } else {
+                    /** 只有一个元素时,不判断数据量,直接控制全量数据的度数,如：
+                     * "degreeControls": [//度数查询控制,只传一个元素的minDegree
+                     *     {
+                     *         "minDegree":2
+                     *     }
+                     * ]
+                     */
+                    KGDegreeControlDto degreeControlDto = degreeControls.get(0);
+                    degree = degreeControlDto.getMinDegree();
                 }
-            }
-
-            if (degreeCondition.length() > 0){
-                ngql += degreeCondition;
-            }else{
-                ngql += " WHERE 1==1 ";
+                //有度数时使用多match查询,先过滤度数再过滤其它条件
+                degreeConditionNgql.append("MATCH (a)-[e:").append(edgeName).append("]-(b) WITH a, count(e) AS degree ")
+                        .append(" WHERE degree >= ").append(degree).append(" ");
+                ngql = degreeConditionNgql + ngql;
             }
             /**********************************度数控制-END************************************************/
 
@@ -364,6 +389,9 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     .nGQL(ngql)
                     .build();
             Response response = graphDBOperations.executeNGQL(request);
+            if (response.getCode() != Response.success().getCode()){
+                return APIResponse.failure(-1, "查询异常:" + response.getMessage());
+            }
             return APIResponse.success(response.getData());
         } catch (Exception e) {
             log.error("queryKnowledgeGraph异常,e={}", e);
@@ -1336,6 +1364,45 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }
         } catch (Exception e) {
             log.error("getRelaEntitiesByEntityCodeAndRelation异常,e={}", e);
+        }
+        return null;
+    }
+
+    /**
+     * 通过实体code查询直接关联实体详情和关系属性
+     *
+     * @param graphCode
+     * @param entityCode
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getRelaEntitiesAndRelationsByEntityCode(String graphCode, String entityCode) {
+        try {
+            //组装关系条件
+            StringBuilder relationCondition = new StringBuilder();
+
+            //接拼后的格式：MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE id(a)== 'ENTITY_DT_lianmengouyajingjilianmeng' RETURN properties(b) as endTag
+            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== '" + entityCode + "'"
+                    + " RETURN properties(b) as endTag, e as relation ";
+
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            //取data->data中每个元素的row response={"code":0,"msg":"请求成功！","data":[{"latencyInUs":13832,"spaceName":"kl_ability_center","data":[{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_1744633905c73b4a82039ceccf7f5b76\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_107327175\\\"]\",\"code\":\"ENTITY_1744633905c73b4a82039ceccf7f5b76\",\"entityCode\":\"ENTITY_1744633905c73b4a82039ceccf7f5b76\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"9b6b32f1-f784-4b48-8fc5-cb805fd2924c\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"性格特征_精英主义\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"entityName\":\"精英主义\",\"name\":\"精英主义\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"精英主义\",\"PROP_generalPropertyCode·Attr_xinggemiaoshu\":\"精英主义\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_xinggetezheng\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"性格特征\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_66fa103921b03ed1bb83c0af7e8db285\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_1040131149\\\"]\",\"code\":\"ENTITY_66fa103921b03ed1bb83c0af7e8db285\",\"entityCode\":\"ENTITY_66fa103921b03ed1bb83c0af7e8db285\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"6632bf5c-21a6-454b-ab94-1aa5c3495efc\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"决策偏好_绿色转型\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"PROP_generalPropertyCode·Attr_juecepianhaomiaoshu\":\"绿色转型\",\"entityName\":\"绿色转型\",\"name\":\"绿色转型\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"绿色转型\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_juecepianhao\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"决策偏好\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_8b803438b0bc38fda0680ad36d094be4\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_1040131149\\\"]\",\"code\":\"ENTITY_8b803438b0bc38fda0680ad36d094be4\",\"entityCode\":\"ENTITY_8b803438b0bc38fda0680ad36d094be4\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"2c7fe474-a753-4032-b648-506a84a74ff7\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"决策偏好_技术主权\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"PROP_generalPropertyCode·Attr_juecepianhaomiaoshu\":\"技术主权\",\"entityName\":\"技术主权\",\"name\":\"技术主权\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"技术主权\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_juecepianhao\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"决策偏好\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_8c9d8c311f2d34b5b4d401dd754491f2\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_107327175\\\"]\",\"code\":\"ENTITY_8c9d8c311f2d34b5b4d401dd754491f2\",\"entityCode\":\"ENTITY_8c9d8c311f2d34b5b4d401dd754491f2\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"8932ea27-f58a-4081-ad51-9bfc13973832\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"性格特征_理想主义\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"entityName\":\"理想主义\",\"name\":\"理想主义\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"理想主义\",\"PROP_generalPropertyCode·Attr_xinggemiaoshu\":\"理想主义\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_xinggetezheng\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"性格特征\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_93cb5ece0af03186ab1022ec67290793\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_107327175\\\"]\",\"code\":\"ENTITY_93cb5ece0af03186ab1022ec67290793\",\"entityCode\":\"ENTITY_93cb5ece0af03186ab1022ec67290793\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"4edca947-f026-453b-9be7-f8d8ed352fbd\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"性格特征_亲欧\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"entityName\":\"亲欧\",\"name\":\"亲欧\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"亲欧\",\"PROP_generalPropertyCode·Attr_xinggemiaoshu\":\"亲欧\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_xinggetezheng\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"性格特征\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_bbd95dec44c931e68512e1f186881f72\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_1040131149\\\"]\",\"code\":\"ENTITY_bbd95dec44c931e68512e1f186881f72\",\"entityCode\":\"ENTITY_bbd95dec44c931e68512e1f186881f72\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"819fe5e1-6455-447f-82fe-02485b7e7399\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"决策偏好_欧洲战略自主\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"PROP_generalPropertyCode·Attr_juecepianhaomiaoshu\":\"欧洲战略自主\",\"entityName\":\"欧洲战略自主\",\"name\":\"欧洲战略自主\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"欧洲战略自主\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_juecepianhao\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"决策偏好\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_d3344b4946c6327584d77e2e92c4d37b\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_1040131149\\\"]\",\"code\":\"ENTITY_d3344b4946c6327584d77e2e92c4d37b\",\"entityCode\":\"ENTITY_d3344b4946c6327584d77e2e92c4d37b\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"f46d420f-c4d0-4c4b-89e6-f883e0edb18b\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"决策偏好_欧洲一体化\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"PROP_generalPropertyCode·Attr_juecepianhaomiaoshu\":\"欧洲一体化\",\"entityName\":\"欧洲一体化\",\"name\":\"欧洲一体化\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"欧洲一体化\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_juecepianhao\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"决策偏好\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]},{"meta":["[]","{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_e77ce38b86213f31902aada5aae43f83\",\"src\":\"ENTITY_e23e3824111c3a5ba7648c9db56082eb\",\"type\":3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"],"row":["{\"lineage\":\"[\\\"DigitalTwin\\\",\\\"DT_domain\\\",\\\"DT_107327175\\\"]\",\"code\":\"ENTITY_e77ce38b86213f31902aada5aae43f83\",\"entityCode\":\"ENTITY_e77ce38b86213f31902aada5aae43f83\",\"abilityCode\":\"kl_ability_center\",\"entityId\":\"2e08d7be-25e1-4a00-9554-6daf6ce9a7b6\",\"organizationTree\":\"[[\\\"ENTITY_KnowledgeGraph\\\"]]\",\"PROP_generalPropertyCode·Attr_shitibianma\":\"性格特征_改革派\",\"parentName\":\"15ed62cafa294d759f6ead941379fa73\",\"entityName\":\"改革派\",\"name\":\"改革派\",\"PROP_generalPropertyCode·Attr_shitimingcheng\":\"改革派\",\"PROP_generalPropertyCode·Attr_xinggemiaoshu\":\"改革派\",\"alias\":\"[]\"}","{\"test\":\"NULL\",\"relationCode\":\"REF_xinggetezheng\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"性格特征\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"]}],"totalNum":0,"columns":["endTag","e"],"errors":{"code":0}}]}
+            Response response = graphDBOperations.executeNGQL(request);
+            if (Response.success().getCode() == response.getCode()) {
+                // 处理返回的row数据
+                List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                if (CollUtil.isNotEmpty(dataList)) {
+                    return APIResponse.success(dataList);
+                } else {
+                    log.info("执行ngql={}没有符合条件的数据", ngql);
+                    return APIResponse.failure(-1, "没有符合条件的数据");
+                }
+            }
+        } catch (Exception e) {
+            log.error("getRelaEntitiesAndRelationsByEntityCode异常,e={}", e);
+            return APIResponse.failure(-1, "查询异常:"+e);
         }
         return null;
     }
