@@ -96,6 +96,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
     @Resource
     private GraphDBOperations graphDBOperations;
+    @Resource
+    private EmbeddingSearchService embeddingSearchService;
 
     @Value("${minio.bucketName}")
     private String bucketName;
@@ -1216,8 +1218,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     continue;
                 }
                 DataSet dataSet = digitalTwin.getAspectValues(propertyCode, null);
-                if(dataSet.isEmpty()){
-                    log.error("当前孪生体 = {},没有此属性 = {}", entity.getTwinCode(), propertyCode);
+                if(dataSet == null || dataSet.isEmpty()){
+                    log.info("当前孪生体 = {},没有此属性 = {}", entity.getTwinCode(), propertyCode);
                     return ;
                 }
                 org.json.JSONObject property = new org.json.JSONObject();
