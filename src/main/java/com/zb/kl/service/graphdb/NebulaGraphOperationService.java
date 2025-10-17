@@ -897,7 +897,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .build();
             Response response = graphCommonService.executeJsonWithResponse(NebulaUtil.executeNGQL(graphRelationQuery), AttributeVo.class);
             if (response.getCode() != response.COMMON_SUCCESS){
-                log.error("executeNGQL失败,nGQL={}", request.getNGQL());
+                log.error("executeNGQL失败,nGQL={}", response.getMessage());
                 return Response.failure(-1, "执行nGQL失败:" + response.getMessage());
             }
             attributeVoList = (List<AttributeVo>) response.getData();

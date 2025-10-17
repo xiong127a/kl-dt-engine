@@ -58,7 +58,7 @@ public class CreateSubGraphTest {
         columnCodeList.add("REF_jieshushijian");
         log.info("全量知识图谱中字段有:{}", JSON.toJSON(columnCodeList));
 
-        String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]->(b) WHERE 1==1 ";
+        String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]-(b) WHERE 1==1 ";
         // 添加实体属性条件
         if (entityCondition.length() > 0) {
             ngql += entityCondition.toString();

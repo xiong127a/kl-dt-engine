@@ -723,7 +723,7 @@ public class NebulaUtil {
         }
         int skip = (graphPageEdge.getPageNum() - 1) * graphPageEdge.getPageSize();
         // RETURN properties(a) as startTag,properties(b) as endTag,e
-        String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN properties(a) as startTag,properties(b) as endTag,e " +
+        String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]-(b) RETURN properties(a) as startTag,properties(b) as endTag,e " +
                 " SKIP " + skip + " LIMIT " + graphPageEdge.getPageSize() + " ;", graphPageEdge.getSpace(), edge);
         log.info("分页查询创建的边 -gql语句:{}", edgePage);
         return edgePage;
@@ -739,7 +739,7 @@ public class NebulaUtil {
         if (StrUtil.isNotBlank(edgeName)) {
             edge = ":`" + edgeName + "`";
         }
-        String edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN COUNT(e);", spaceName, edge);
+        String edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]-(b) RETURN COUNT(e);", spaceName, edge);
         log.info("查询边数据总数 -gql语句:{}", edgeCount);
         return edgeCount;
     }
