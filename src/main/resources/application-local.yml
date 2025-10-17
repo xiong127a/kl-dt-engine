@@ -266,7 +266,7 @@ embedding:
   apiPath: /v1/embeddings
   model: Qwen3-Embedding
   apiKey: Bearer your-api-key
-  dim: 768
+  dim: 1024
 
 rerank:
   apiUrl: http://192.168.20.68:3004

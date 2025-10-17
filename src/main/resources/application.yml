@@ -155,7 +155,7 @@ knowledge:
   rerank:
     modelPath: D:/work/knowledge_base_system/rerank_models/bge-reranker-base/onnx/model.onnx
     tokenizerPath: D:/work/knowledge_base_system/rerank_models/bge-reranker-base/tokenizer.json
-    modelType: bce-reranker-base
+    modelType: bge-reranker-base
 
 super:
   ai:
