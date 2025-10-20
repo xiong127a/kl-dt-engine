@@ -1707,15 +1707,17 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
         //org.json.JSONObject转Map
         Map<String, Object> filterCollectionMap = new HashMap<>();
-        filterCollection.keySet().forEach(key -> {
-            filterCollectionMap.put(key, filterCollection.get(key));
-        });
+        if (filterCollection != null){
+            filterCollection.keySet().forEach(key -> {
+                filterCollectionMap.put(key, filterCollection.get(key));
+            });
+        }
         /*filterCollection.put("ability_code", entity.getAbilityCode());
         filterCollection.put("twin_code", entity.getTwinCode());*/
         //向量库中实体表名
         String vectorTableName = "digital_twin_entity";
         Object obj = manticoreSearchClientService.compoundQuery(limit, queryContent, "entity_attributes_vector", vectorTableName, filterCollectionMap);
-        System.out.println("向量结果 = "+ obj);
+        log.info("向量库查询结果 = {}", JSON.toJSON(obj));
 
         Map<String, String> attrEntity = new HashMap<>();
         Set<String> idList = new HashSet<>();
@@ -1737,20 +1739,20 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
         String result = manticoreSearchClientService.getReranker(queryContent, attributes);
 //            System.out.println("重排序结果："+ result);
-        JSONObject resJson = new JSONObject(result);
-        if(resJson.has("results")){
+        com.alibaba.fastjson.JSONObject resJson = JSON.parseObject(result);
+        if(resJson.containsKey("results")){
             // 将JSONArray转换为List进行排序
-            List<JSONObject> resultsList = new ArrayList<>();
-            JSONArray array = resJson.getJSONArray("results");
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject d = array.getJSONObject(i);
+            List<com.alibaba.fastjson.JSONObject> resultsList = new ArrayList<>();
+            com.alibaba.fastjson.JSONArray array = resJson.getJSONArray("results");
+            for (int i = 0; i < array.size(); i++) {
+                com.alibaba.fastjson.JSONObject d = array.getJSONObject(i);
                 resultsList.add(d);
             }
 
             // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
             resultsList = resultsList.stream()
                     .filter(j -> j.getDouble("relevance_score") > 0.1)
-                    .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
+                    .sorted(Comparator.comparingDouble((com.alibaba.fastjson.JSONObject j) -> j.getDouble("relevance_score")).reversed())
                     .toList();
             log.info("过滤>0.1并且倒序 重排序结果：{}"+ resultsList);
 
