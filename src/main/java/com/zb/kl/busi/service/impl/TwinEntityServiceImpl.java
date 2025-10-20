@@ -1207,6 +1207,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 .entityDataId(entity.getEntityCode())
                 .build();
         org.json.JSONObject map = new org.json.JSONObject();
+        map.put("entityCode", entity.getEntityCode());
         map.put("entityName", entity.getEntityName());
         org.json.JSONArray array = new org.json.JSONArray();
         map.put("propertyList", array);
