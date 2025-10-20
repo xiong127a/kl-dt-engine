@@ -155,9 +155,4 @@ knowledge:
   rerank:
     modelPath: D:/work/knowledge_base_system/rerank_models/bge-reranker-base/onnx/model.onnx
     tokenizerPath: D:/work/knowledge_base_system/rerank_models/bge-reranker-base/tokenizer.json
-    modelType: bce-reranker-base
-
-super:
-  ai:
-    datasourceId: 146
-    timeOut: 10 #超时时间 10分钟
+    modelType: bge-reranker-base

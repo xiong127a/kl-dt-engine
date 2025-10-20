@@ -453,7 +453,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             List<String> columnCodeList = nebulaGraphOperationService.getKnowledgeGraphEdgeColumnCodes(request);
             log.info("全量知识图谱中字段有:{}", JSON.toJSON(columnCodeList));
 
-            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]->(b) WHERE 1==1 ";
+            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]-(b) WHERE 1==1 ";
             // 添加实体属性条件
             if (twinCodeAndPropertiesCondition.length() > 0) {
                 ngql += twinCodeAndPropertiesCondition.toString();
@@ -498,7 +498,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
             /**
              * 最终生成的nGQL格式为:
-             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE e.relationName =~ '.*属于.*' RETURN 'INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql;
+             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE e.relationName =~ '.*属于.*' RETURN 'INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql;
              */
             log.info("createSubKnowledgeGraph-生成查询全量图谱的nGQL={}", ngql);
             NGQLQueryDto ngqlQueryDto = NGQLQueryDto.builder()
@@ -532,9 +532,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 });
                 //将生成的子图id返回给前端
                 return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
-
             }else{
-                return APIResponse.failure(-1, "生成子图失败：" + response.getData());
+                return APIResponse.failure(-1, "生成子图失败：" + response.getMessage());
             }
         } catch (Exception e) {
             log.error("createSubKnowledgeGraph异常,e={}", e);
@@ -581,8 +580,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         //逻辑操作符:AND、OR,属性间默认为OR
                         twinCodeAndPropertiesCondition.append(" ").append(property.getLogicOperator()).append(" ");
                     }
-                    twinCodeAndPropertiesCondition.append("a.twin_entity_").append(twinCode).append(".").append(propertyCode);
+                    //tag和字段名,如：a.twin_entity_DT_176331319.PROP_generalPropertyCode·Attr_suoshulingyu
+                    String tagAndPropName = "a.twin_entity_" + twinCode + "." + propertyCode;
                     if ("IN".equalsIgnoreCase(condition)) {
+                        twinCodeAndPropertiesCondition.append(tagAndPropName);
                         twinCodeAndPropertiesCondition.append(" IN [");
                         for (int j = 0; j < propertyValues.size(); j++) {
                             if (j > 0) {
@@ -597,7 +598,31 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             }
                         }
                         twinCodeAndPropertiesCondition.append("]");
+                    }else if ("LIKE".equalsIgnoreCase(condition)) {
+                        /**
+                         * 模糊查询,可传多个值,使用OR接拼,组装成下面结构
+                         * (a.twin_entity_DT_176331319.PROP_generalPropertyCode·Attr_suoshulingyu =~ '.*军.*'
+                         * OR a.twin_entity_DT_176331319.PROP_generalPropertyCode·Attr_suoshulingyu =~ '.*政.*'
+                         * )
+                         *
+                         */
+                        if (CollUtil.isNotEmpty(propertyValues)){
+                            twinCodeAndPropertiesCondition.append(" ( ");
+                            condition = " =~ ";
+                            for (int j = 0; j < propertyValues.size(); j++) {
+                                if (j > 0) {
+                                    twinCodeAndPropertiesCondition.append(" OR ");
+                                }
+                                twinCodeAndPropertiesCondition.append(tagAndPropName);
+                                twinCodeAndPropertiesCondition.append(condition);
+                                String propertyValue = propertyValues.get(j);
+                                twinCodeAndPropertiesCondition.append(" '.*").append(propertyValue).append(".*'");
+                            }
+                            twinCodeAndPropertiesCondition.append(" ) ");
+                        }
                     } else {
+                        twinCodeAndPropertiesCondition.append(tagAndPropName);
+                        //其它条件:=、<=、<、>、<=、>=
                         if("=".equals(condition.trim())){
                             condition = "==";
                         }
@@ -734,7 +759,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             List<String> columnCodeList = nebulaGraphOperationService.getKnowledgeGraphEdgeColumnCodes(request);
             log.info("全量知识图谱中字段有:{}", JSON.toJSON(columnCodeList));
 
-            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]->(b) WHERE 1==1 ";
+            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]-(b) WHERE 1==1 ";
             // 添加实体属性条件
             if (twinCodeAndPropertiesCondition.length() > 0) {
                 ngql += twinCodeAndPropertiesCondition.toString();
@@ -779,7 +804,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
             /**
              * 最终生成的nGQL格式为:
-             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE e.relationName =~ '.*属于.*' RETURN 'INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql;
+             * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE e.relationName =~ '.*属于.*' RETURN 'INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql;
              */
             log.info("createSubKnowledgeGraph-生成查询全量图谱的nGQL={}", ngql);
             NGQLQueryDto ngqlQueryDto = NGQLQueryDto.builder()
@@ -1339,8 +1364,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
                 relationCondition.append(")");
             }
-            //接拼后的格式：MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE id(a)== 'ENTITY_DT_lianmengouyajingjilianmeng' RETURN properties(b) as endTag
-            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== '" + entityCode + "'";
+            //接拼后的格式：MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE id(a)== 'ENTITY_DT_lianmengouyajingjilianmeng' RETURN properties(b) as endTag
+            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]-(b) WHERE id(a)== '" + entityCode + "'";
             // 添加关系属性条件,判断下为AND ()时不接拼
             if (relationCondition.length() > 0 && !relationCondition.toString().trim().equalsIgnoreCase("AND ()")) {
                 ngql += relationCondition.toString();
@@ -1381,8 +1406,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             //组装关系条件
             StringBuilder relationCondition = new StringBuilder();
 
-            //接拼后的格式：MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE id(a)== 'ENTITY_DT_lianmengouyajingjilianmeng' RETURN properties(b) as endTag
-            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE id(a)== '" + entityCode + "'"
+            //接拼后的格式：MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b) WHERE id(a)== 'ENTITY_DT_lianmengouyajingjilianmeng' RETURN properties(b) as endTag
+            String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]-(b) WHERE id(a)== '" + entityCode + "'"
                     + " RETURN properties(b) as endTag, e as relation ";
 
             NGQLQueryDto request = NGQLQueryDto.builder()
@@ -1617,12 +1642,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
                 /**
                  * 接拼后的nGQL
-                 * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)
+                 * MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]-(b)
                  * WHERE 1==1
                  * AND e.relationName =="包含"
                  * RETURN COUNT(e)
                  */
-                String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]->(b) WHERE 1==1 ";
+                String ngql = "MATCH (a)-[e:knowledge_"+graphCode+"]-(b) WHERE 1==1 ";
                 // 添加关系属性条件,判断下为AND ()时不接拼
                 if (relationCondition.length() > 0 && !relationCondition.toString().trim().equalsIgnoreCase("AND ()")) {
                     ngql += relationCondition.toString();

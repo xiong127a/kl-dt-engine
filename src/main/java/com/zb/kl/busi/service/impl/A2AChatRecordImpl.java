@@ -45,7 +45,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
     public void save(String sessionId, String content, String abilityCode, String entityCode, String userId, String question, int supplementFlag) {
         List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         if (!lineage.contains("CollaborativePlanningAgent")) {
-            log.info("不是协同规划智能体，略过");
+            log.info("不是协同规划智能体，不记入历史记录");
             return;
         }
 
@@ -87,7 +87,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
     public List<Map<String, Object>> get(String sessionId, String abilityCode, String entityCode) {
         List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         if (!lineage.contains("CollaborativePlanningAgent")) {
-            log.info("不是协同规划智能体，略过");
+            log.info("不是协同规划智能体，不记入历史记录");
             return new ArrayList<>();
         }
 
@@ -155,7 +155,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
     public boolean delete(String sessionId, String abilityCode, String entityCode) {
         List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         if (!lineage.contains("CollaborativePlanningAgent")) {
-            log.info("不是协同规划智能体，略过");
+            log.info("不是协同规划智能体，不记入历史记录");
             return false;
         }
 
@@ -192,7 +192,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
     public List<Map<String, Object>> list(String entityCode, String abilityCode, String userId, String sessionId) {
         List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         if (!lineage.contains("CollaborativePlanningAgent")) {
-            log.info("不是协同规划智能体，略过");
+            log.info("不是协同规划智能体，不记入历史记录");
             return new ArrayList<>();
         }
 
@@ -218,7 +218,7 @@ public class A2AChatRecordImpl implements A2AChatRecordAble {
             questionFilter.setValue("");
             questionFilter.setType("NE");
             filters.add(questionFilter);
-            if (null != sessionId){
+            if (null != sessionId) {
                 QueryConverter.Filter sessionIdFilter = new QueryConverter.Filter();
                 sessionIdFilter.setFieldName("ATTR_SESSIONID");
                 sessionIdFilter.setValue(sessionId);
