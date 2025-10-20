@@ -750,7 +750,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     .space(spaceName)//能力中心code
                     .attribute("edge")
                     .build();
-            List<AttributeVo> indexList = graphCommonService.executeJson(NebulaUtil.showIndexes(graphShowInfo), CommonVo.class);
+            List<AttributeVo> indexList = graphCommonService.executeJson(NebulaUtil.showIndexes(graphShowInfo), AttributeVo.class);
             for (AttributeVo attributeVo : indexList) {
                 List<AttributeVo.DataBean> deleteDataList = attributeVo.getData();
                 if (CollUtil.isNotEmpty(deleteDataList)) {
