@@ -26,10 +26,12 @@ import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
+import com.zb.kl.persistence.ManticoreSearchClientService;
 import com.zb.kl.service.graphdb.NebulaGraphOperationService;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Autowired
     private NebulaGraphOperationService nebulaGraphOperationService;
+    @Resource
+    private ManticoreSearchClientService manticoreSearchClientService;
     @Resource
     private YmlPropConfig ymlPropConfig;
 
@@ -337,7 +341,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     relationQuery = " =~ \".*" + queryContent + ".*\" ";
                 }else if ("3".equalsIgnoreCase(queryType)) {
                     //通过实体相似度查,使用向量库实现
-                    //entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(null, null, queryContent);
+                    //entityList = digitalTwinEntityMapper.getEntityListByEntityNameFuzzy(null, null, queryContent);
                 }
             }
 
@@ -1690,6 +1694,70 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             log.error("getEntityNumByGraphCodeAndRelaProperties异常,e={}", e);
             return APIResponse.failure(-1, "获取关系数量异常:"+e);
         }
+    }
+
+    /**
+     * @param limit
+     * @param queryContent
+     * @param filterCollection
+     * @return
+     */
+    @Override
+    public APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String queryContent, JSONObject filterCollection) {
+
+        //org.json.JSONObject转Map
+        Map<String, Object> filterCollectionMap = new HashMap<>();
+        filterCollection.keySet().forEach(key -> {
+            filterCollectionMap.put(key, filterCollection.get(key));
+        });
+        /*filterCollection.put("ability_code", entity.getAbilityCode());
+        filterCollection.put("twin_code", entity.getTwinCode());*/
+        //向量库中实体表名
+        String vectorTableName = "digital_twin_entity";
+        Object obj = manticoreSearchClientService.compoundQuery(limit, queryContent, "entity_attributes_vector", vectorTableName, filterCollectionMap);
+        System.out.println("向量结果 = "+ obj);
+
+        Map<String, String> attrEntity = new HashMap<>();
+        Set<String> idList = new HashSet<>();
+        //所有属性值
+        List<String> attributes = new ArrayList<>();
+
+        JSONObject object = new JSONObject( obj);
+        if(object.has("hits")){
+            object = object.getJSONObject("hits");
+            JSONArray hits = object.getJSONArray("hits");
+            for (int i = 0; i < hits.length(); i++) {
+                JSONObject hit = hits.getJSONObject(i);
+                JSONObject source = hit.getJSONObject("source");
+                attributes.add(source.getString("attributes"));
+                idList.add(source.getString("entity_id"));
+                attrEntity.put(source.getString("attributes"), source.getString("entity_id"));
+            }
+        }
+
+        String result = manticoreSearchClientService.getReranker(queryContent, attributes);
+//            System.out.println("重排序结果："+ result);
+        JSONObject resJson = new JSONObject(result);
+        if(resJson.has("results")){
+            // 将JSONArray转换为List进行排序
+            List<JSONObject> resultsList = new ArrayList<>();
+            JSONArray array = resJson.getJSONArray("results");
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject d = array.getJSONObject(i);
+                resultsList.add(d);
+            }
+
+            // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
+            resultsList = resultsList.stream()
+                    .filter(j -> j.getDouble("relevance_score") > 0.1)
+                    .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
+                    .toList();
+            log.info("过滤>0.1并且倒序 重排序结果：{}"+ resultsList);
+
+            return APIResponse.success(resultsList);
+        }
+
+        return APIResponse.failure(-1, "未查到数据");
     }
 
 }

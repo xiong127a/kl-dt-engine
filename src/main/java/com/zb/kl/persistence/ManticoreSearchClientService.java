@@ -12,6 +12,7 @@ import com.manticoresearch.client.api.IndexApi;
 import com.manticoresearch.client.api.SearchApi;
 import com.manticoresearch.client.api.UtilsApi;
 import com.manticoresearch.client.model.*;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import lombok.SneakyThrows;
