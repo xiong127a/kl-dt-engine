@@ -50,8 +50,8 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
     private final DigitalTwinEntityMapper entityMapper;
 
     @Override
-    public PageInfo<EntityAlignmentDto> similarityPage(String entityName, Long pageNo, Long pageSize) {
-        List<DigitalTwinEntityAlignment> alignmentList = this.getBaseMapper().similarityPage(entityName, pageNo, pageSize);
+    public PageInfo<EntityAlignmentDto> similarityPage(String twinCode, String entityName, Long pageNo, Long pageSize) {
+        List<DigitalTwinEntityAlignment> alignmentList = this.getBaseMapper().similarityPage(twinCode, entityName, pageNo, pageSize);
         if(alignmentList.isEmpty()){
             return new PageInfo<>();
         }
@@ -75,7 +75,7 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
             dto.setStatus(alignment.getStatusFlag());
             dtoList.add(dto);
         }
-        Long total = this.getBaseMapper().similarityCount(entityName);
+        Long total = this.getBaseMapper().similarityCount(twinCode, entityName);
 
         long totalPage = BigDecimal.valueOf(total) .divide(BigDecimal.valueOf(pageSize), RoundingMode.UP) .longValue();
 
@@ -302,13 +302,11 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
                 digitalTwin.setPropertyValues(entry.getKey(), entry.getValue(), alignment.getTargetEntityCode());
             }
         }catch (Exception e) {
-            throw new RuntimeException(e);
+            log.error("设置孪生体属性失败", e);
+            return false;
         }
         alignment.setStatusFlag(2);
         this.updateById(alignment);
-        DigitalTwinEntity entity = entityMapper.selectById(alignment.getTargetEntityId());
-        entity.setAudit(2);
-        entityMapper.updateById(entity);
         return true;
     }
 

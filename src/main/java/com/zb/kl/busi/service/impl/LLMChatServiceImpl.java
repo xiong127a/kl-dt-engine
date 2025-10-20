@@ -1,5 +1,6 @@
 package com.zb.kl.busi.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
@@ -7,16 +8,19 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.TypeReference;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.LLMChatService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMChat;
+import com.zb.kl.kldtcommons.entity.LLMKnowledgeTraceability;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityConfigMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
+import com.zb.kl.kldtskeleton.mapper.LLMKnowledgeTraceabilityMapper;
 import com.zb.kl.model.LLMConfigurationVo;
 import com.zb.kl.persistence.OpenTSDB;
 import jakarta.annotation.Resource;
@@ -44,6 +48,10 @@ public class LLMChatServiceImpl implements LLMChatService {
     private DigitalTwinEntityConfigMapper entityConfigMapper;
     @Resource
     private DigitalTwinEntityMapper digitalTwinEntityMapper;
+
+    @Resource
+    private LLMKnowledgeTraceabilityMapper traceabilityMapper;
+
     @Resource
     private OpenTSDB openTSDB;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -140,6 +148,24 @@ public class LLMChatServiceImpl implements LLMChatService {
         setDataSet(data0, vo);
         llmConfiguration.setConfigInfo(dataSet.toJSONString());
         return entityConfigMapper.updateById(llmConfiguration) > 0;
+    }
+
+    @Override
+    public org.json.JSONArray knowledgeTraceability(String taskId) {
+        LambdaQueryWrapper<LLMKnowledgeTraceability> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(LLMKnowledgeTraceability::getTaskId, taskId);
+        List<LLMKnowledgeTraceability> traceabilityList = traceabilityMapper.selectList(queryWrapper);
+        if(CollUtil.isEmpty(traceabilityList)){
+            return new org.json.JSONArray();
+        }
+        org.json.JSONArray data = new org.json.JSONArray();
+        traceabilityList.forEach(traceability -> {
+            if(StrUtil.isNotEmpty(traceability.getTraceability())){
+                JSONObject jsonObject = JSON.parseObject(traceability.getTraceability());
+                data.put(jsonObject);
+            }
+        });
+        return data;
     }
 
     public void setDataSet(JSONObject data0, LLMConfigurationVo vo) {

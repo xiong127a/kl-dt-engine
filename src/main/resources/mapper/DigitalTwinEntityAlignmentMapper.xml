@@ -4,6 +4,9 @@
     <select id="similarityPage" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment">
         SELECT * FROM DIGITAL_TWIN_ENTITY_ALIGNMENT
         WHERE 1 = 1
+        <if test="null != twinCode and '' != twinCode">
+            and TWIN_CODE = #{twinCode}
+        </if>
         <if test="null != entityName and '' != entityName">
             and TARGET_ENTITY_NAME = #{entityName}
         </if>
@@ -13,6 +16,9 @@
     <select id="similarityCount" resultType="java.lang.Long">
         SELECT count(1) FROM DIGITAL_TWIN_ENTITY_ALIGNMENT
         WHERE 1 = 1
+        <if test="null != twinCode and '' != twinCode">
+            and TWIN_CODE = #{twinCode}
+        </if>
         <if test="null != entityName and '' != entityName">
             and TARGET_ENTITY_NAME = #{entityName}
         </if>

@@ -81,4 +81,18 @@ public class LLMChatController {
         }
         return Response.failure();
     }
+
+    @Operation(summary = "溯源列表", description = "通过taskId查询溯源列表",
+            parameters = {
+                    @Parameter(name = "taskId", description = "任务id", required = true, example = "")
+            })
+    @GetMapping(value = "/knowledgeTraceability")
+    public Response<Object> knowledgeTraceability(String taskId) {
+        log.info("溯源列表接口参数 {}", taskId);
+
+        org.json.JSONArray result = llmChatService.knowledgeTraceability(taskId);
+        log.info("溯源列表接口参数 结果{}", result);
+
+        return Response.success(result);
+    }
 }

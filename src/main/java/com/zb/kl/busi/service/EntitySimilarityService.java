@@ -11,7 +11,7 @@ import com.zb.kl.kldtcommons.entity.dto.EntityAlignmentDto;
 import java.util.Map;
 
 public interface EntitySimilarityService extends IService<DigitalTwinEntityAlignment> {
-     PageInfo<EntityAlignmentDto> similarityPage(String entityName, Long pageNo, Long pageSize);
+     PageInfo<EntityAlignmentDto> similarityPage(String twinCode,String entityName, Long pageNo, Long pageSize);
      PageInfo<EntityAlignmentDetails> similarityDetailsPage(String id, Long pageNo, Long pageSize);
      boolean entityBlendIgnore(String id, String entityId);
      EntityAlignmentDetails similarityDetails(String id);

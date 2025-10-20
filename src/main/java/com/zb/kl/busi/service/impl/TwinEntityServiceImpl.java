@@ -1004,14 +1004,13 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             throw new RuntimeException("没有当前孪生体 " + query.getTwinCode());
         }
 
+        query.setAudit(2);
         PageInfo<DigitalTwinEntity> pageInfo = findPage(query);
         List<DigitalTwinEntity> twinEntities = pageInfo.getTotalList();
         if(twinEntities.isEmpty()){
             return PageInfo.page(new ArrayList<>(), 0L, 0L, query.getPageNo(), query.getPageSize());
         }
         String propertyName = query.getPropertyCode() ;//"PROP_event";  DS_PROP_eventRelationship_DT_MilitaryIncident
-        //TODO 下面代码作用未知，待耀庭确认
-        //propertyName = "DS_"+propertyName+"_"+query.getTwinCode();
         List<JSONObject> list = new ArrayList<>();
         for(DigitalTwinEntity entity : twinEntities){
             //设置上级组织与新建实体的包含关系
@@ -1047,7 +1046,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 }
                 list.add(map);
             } catch (Exception e) {
-                throw new RuntimeException(e);
+                log.error("获取孪生体属性异常", e);
             }
         }
         return PageInfo.page(list, pageInfo.getTotal(), pageInfo.getTotalPage(), query.getPageNo(), query.getPageSize());

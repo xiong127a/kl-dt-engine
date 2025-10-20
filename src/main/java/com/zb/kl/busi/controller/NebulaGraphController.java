@@ -276,8 +276,8 @@ public class NebulaGraphController {
      * 相似度检测分页
      */
     @GetMapping(value = "similarityPage")
-    public Response similarityPage(String entityName, Long pageNo, Long pageSize){
-        return Response.success(entitySimilarityService.similarityPage(entityName, pageNo, pageSize));
+    public Response similarityPage(String twinCode, String entityName, Long pageNo, Long pageSize){
+        return Response.success(entitySimilarityService.similarityPage(twinCode, entityName, pageNo, pageSize));
     }
 
     /**
@@ -285,7 +285,10 @@ public class NebulaGraphController {
      */
     @GetMapping(value = "similarityDeleteById")
     public Response similarityDeleteById(String id){
-        return Response.success(entitySimilarityService.removeById( id));
+        if(entitySimilarityService.removeById( id)){
+            return Response.success();
+        }
+        return Response.failure();
     }
 
     /**
