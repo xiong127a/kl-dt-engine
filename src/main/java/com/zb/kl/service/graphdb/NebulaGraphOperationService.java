@@ -738,21 +738,58 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response dropKnowledgeGraphEdge(KnowledgeGraphEdgeDropDto request) {
-        request.setAbilityCode(spaceName);
-        List list = null;
         try {
-            GraphDropEdge graphDropEdge = GraphDropEdge.builder()
-                    .space(request.getAbilityCode())//能力中心code
-                    .edgeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+            //表名：knowledge_【组织实体code】
+            String edgeName = "knowledge_" + request.getOrganizationEntityCode();
+
+            /**
+             * 1.删除索引，删除之前先查一下索引，得先删索引才能删表
+             * 由于Nebula没有能指定表删除索引的方法,只能查询所有索引匹配表删除
+             */
+            GraphShowIndex graphShowInfo = GraphShowIndex.builder()
+                    .space(spaceName)//能力中心code
+                    .attribute("edge")
                     .build();
-            list = graphCommonService.executeJson(NebulaUtil.dropEdge(graphDropEdge), CommonVo.class);
+            List<AttributeVo> indexList = graphCommonService.executeJson(NebulaUtil.showIndexes(graphShowInfo), CommonVo.class);
+            for (AttributeVo attributeVo : indexList) {
+                List<AttributeVo.DataBean> deleteDataList = attributeVo.getData();
+                if (CollUtil.isNotEmpty(deleteDataList)) {
+                    for (AttributeVo.DataBean dataBean : deleteDataList) {
+                        List<String> rowList = dataBean.getRow();
+                        if (CollUtil.isNotEmpty(rowList)) {
+                            /**
+                             * row里第一个是索引名称，第二个是EDGE名，第三个是索引字段
+                             * {"code":0,"data":[{"latencyInUs":1489,"spaceName":"kl_ability_center","data":[{"meta":[null,null,"[]"],"row":["i_knowledge_entity_294c37bf07e547d29b6818b8df1ff020_relationname","knowledge_ENTITY_294c37bf07e547d29b6818b8df1ff020","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_2976159ba23840329d0ede2fa38f1558_relationname","knowledge_ENTITY_2976159ba23840329d0ede2fa38f1558","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_2af7a2d1cf2e4fcaaab004855339c081_relationname","knowledge_ENTITY_2af7a2d1cf2e4fcaaab004855339c081","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_4f897e9ee2ec4177968029635a652eae_relationname","knowledge_ENTITY_4f897e9ee2ec4177968029635a652eae","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_5b8fb3fbda7d4385ab0a41ee150c678a_relationname","knowledge_ENTITY_5b8fb3fbda7d4385ab0a41ee150c678a","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_68f6209a65384f5bb0dd1717a1ff2863_relationname","knowledge_ENTITY_68f6209a65384f5bb0dd1717a1ff2863","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_7102a89e6c4c4662a7919550aeffad86_relationname","knowledge_ENTITY_7102a89e6c4c4662a7919550aeffad86","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_da277510214f460cb33213e3a7ffd210_relationname","knowledge_ENTITY_da277510214f460cb33213e3a7ffd210","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_knowledgegraph_relationcode","knowledge_ENTITY_KnowledgeGraph","[\"relationCode\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_knowledgegraph_relationname","knowledge_ENTITY_KnowledgeGraph","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["i_knowledge_entity_knowledgegraph_twin_relationname","knowledge_ENTITY_KnowledgeGraph_twin","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_069a11583823415481dfbe306d37a640_relationName","knowledge_ENTITY_069a11583823415481dfbe306d37a640","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_48b1267a356f4fea8c1f7f4b6e5a43fd_relationName","knowledge_ENTITY_48b1267a356f4fea8c1f7f4b6e5a43fd","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_4b84dfdd38204998b8dac774fc8116c7_relationCode","knowledge_ENTITY_4b84dfdd38204998b8dac774fc8116c7","[\"relationCode\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_4b84dfdd38204998b8dac774fc8116c7_relationName","knowledge_ENTITY_4b84dfdd38204998b8dac774fc8116c7","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_5123347f49f64fb183dfb29283fa2e16_relationName","knowledge_ENTITY_5123347f49f64fb183dfb29283fa2e16","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_53e8a3412899431cbceed843643c63c7_relationName","knowledge_ENTITY_53e8a3412899431cbceed843643c63c7","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_7b30bebb0f5f45c0b51b1ae9abd574b6_relationName","knowledge_ENTITY_7b30bebb0f5f45c0b51b1ae9abd574b6","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_891cd8fa434b489db55bbd230b4db62a_relationName","knowledge_ENTITY_891cd8fa434b489db55bbd230b4db62a","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_c6a198bb50f24f72b84e66ea00943d6d_relationName","knowledge_ENTITY_c6a198bb50f24f72b84e66ea00943d6d","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_ef42061d94ed419397a0918796d188c6_relationName","knowledge_ENTITY_ef42061d94ed419397a0918796d188c6","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt2_yjh_relationCode","knowledge_ENTITY_testzt2_yjh","[\"relationCode\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt2_yjh_relationName","knowledge_ENTITY_testzt2_yjh","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt3_yjh_relationCode","knowledge_ENTITY_testzt3_yjh","[\"relationCode\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt3_yjh_relationName","knowledge_ENTITY_testzt3_yjh","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt4_yjh_relationName","knowledge_ENTITY_testzt4_yjh","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt_relationCode","knowledge_ENTITY_testzt","[\"relationCode\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_testzt_relationName","knowledge_ENTITY_testzt","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_uuuuu_relationName","knowledge_ENTITY_uuuuu","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh09281348_relationName","knowledge_ENTITY_yjh09281348","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh09281400_relationName","knowledge_ENTITY_yjh09281400","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh_10141041_relationCode","knowledge_ENTITY_yjh_10141041","[\"relationCode\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh_10141041_relationName","knowledge_ENTITY_yjh_10141041","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh_10151749_relationName","knowledge_ENTITY_yjh_10151749","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh_10171746_relationName","knowledge_ENTITY_yjh_10171746","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_knowledge_ENTITY_yjh_10171822_relationName","knowledge_ENTITY_yjh_10171822","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["idx_relationName","knowledge_ENTITY_yjh09281330","[\"relationName\"]"]},{"meta":[null,null,"[]"],"row":["index","twin_entity_rela_DT_test1_REF_entity_belong_org","[]"]}],"totalNum":0,"columns":["Index Name","By Edge","Columns"],"errors":{"code":0}}],"message":"请求成功！"}
+                             */
+                            String rowIndexName = rowList.get(0);
+                            String rowEdgeName = rowList.get(1);
+                            //是当前EDGE表的话删除索引
+                            if (edgeName.equalsIgnoreCase(rowEdgeName)){
+                                //删除索引
+                                GraphDropAttribute graphDropIndex = GraphDropAttribute.builder()
+                                        .space(spaceName)//能力中心code
+                                        .attributeName(rowIndexName)//索引名
+                                        .attribute("edge")//索引类型
+                                        .build();
+                                graphCommonService.executeJson(NebulaUtil.dropIndex(graphDropIndex), CommonVo.class);
+                            }
+                        }
+                    }
+                }
+            }
+
+            GraphDropEdge graphDropEdge = GraphDropEdge.builder()
+                    .space(spaceName)//能力中心code
+                    .edgeName(edgeName)
+                    .build();
+            List list = graphCommonService.executeJson(NebulaUtil.dropEdge(graphDropEdge), CommonVo.class);
             if (list.isEmpty()) {
                 return Response.failure();
             }
         } catch (Exception e) {
-            return Response.failure(e.getMessage());
+            log.error("dropKnowledgeGraphEdge异常：{}", e);
         }
-        return Response.success(list);
+        return Response.success();
     }
 
     /**
