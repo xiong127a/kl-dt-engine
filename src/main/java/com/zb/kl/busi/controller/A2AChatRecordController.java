@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,6 +30,9 @@ public class A2AChatRecordController {
     @Resource
     private A2AChatRecordAble a2AChatRecordAble;
 
+    @Value("${super.ai.abilityCode:18961714392032}")
+    private String abilityCode;
+
     @Operation(summary = "会话列表",
             description = "会话列表",
             parameters = {@Parameter(name = "userId", description = "用户id", required = true, example = "189617"),
@@ -37,7 +41,7 @@ public class A2AChatRecordController {
     public Response<List<Map<String, Object>>> list(String userId, String entityCode) {
         log.info("list,userId={} entityCode={}", userId, entityCode);
 
-        List<Map<String, Object>> list = a2AChatRecordAble.list(entityCode, "18961714392032", userId, null);
+        List<Map<String, Object>> list = a2AChatRecordAble.list(entityCode, abilityCode, userId, null);
 
         log.info("list,list={}", list);
 
@@ -52,7 +56,7 @@ public class A2AChatRecordController {
     public Response<List<Map<String, Object>>> getById(String sessionId, String entityCode) {
         log.info("getById,sessionId={}", sessionId);
 
-        List<Map<String, Object>> list = a2AChatRecordAble.get(sessionId, "18961714392032", entityCode);
+        List<Map<String, Object>> list = a2AChatRecordAble.get(sessionId, abilityCode, entityCode);
 
         log.info("getById,list={}", list);
 
@@ -67,7 +71,7 @@ public class A2AChatRecordController {
     public Response<Boolean> deleteById(String sessionId, String entityCode) {
         log.info("getById,sessionId={}", sessionId);
 
-        boolean delete = a2AChatRecordAble.delete(sessionId, "18961714392032", entityCode);
+        boolean delete = a2AChatRecordAble.delete(sessionId, abilityCode, entityCode);
 
         log.info("deleteById,deleteById={}", delete);
 
