@@ -23,6 +23,7 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
+import com.zb.kl.kldtskeleton.skeleton.service.DigitalTwinSkeletonService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.*;
 import com.zb.kl.nebulagraph.util.NebulaUtil;
@@ -55,6 +56,8 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     private NebulaGraphOperationService nebulaGraphOperationService;
     @Resource
     private ManticoreSearchClientService manticoreSearchClientService;
+    @Resource
+    private DigitalTwinSkeletonService digitalTwinSkeletonService;
     @Resource
     private YmlPropConfig ymlPropConfig;
 
@@ -1768,6 +1771,26 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
         }
 
         return APIResponse.failure(-1, "未查到数据");
+    }
+
+    /**
+     * 将所有实体保存到manticore
+     *
+     * @return
+     */
+    @Override
+    public APIResponse<Object> saveAllEntityToManticore(String abilityCode) {
+        try {
+            //查询所有元素实体
+            List<DigitalTwinEntity> elementEntityList = digitalTwinEntityMapper.getAllElementEntity(abilityCode);
+            for (DigitalTwinEntity digitalTwinEntity : elementEntityList) {
+                digitalTwinSkeletonService.saveEntityToVectorDB(digitalTwinEntity);
+            }
+        } catch (Exception e) {
+            log.error("saveAllEntityToManticore异常,e={}", e);
+            return APIResponse.failure(-1, "保存实体异常:"+e);
+        }
+        return APIResponse.success();
     }
 
 }

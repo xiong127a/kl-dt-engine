@@ -1,9 +1,12 @@
 package com.zb.kl.busi.controller;
 
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
 import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtppp.entity.dto.UpdateTableData;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
+import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
@@ -25,6 +28,7 @@ import java.util.Map;
 public class ManticoreSearchTestController {
 
     private final EmbeddingSearchService embeddingSearchService;
+    private final KnowledgeGraphService knowledgeGraphService;
 
     /**
      * desc tableName
@@ -92,4 +96,15 @@ public class ManticoreSearchTestController {
     public Object compoundQuery(int limit, String queryParam, String vectorField, String tableName, @RequestBody Map<String, Object> queryConditions){
         return embeddingSearchService.compoundQuery(limit, queryParam, vectorField, tableName, queryConditions);
     }
+
+    /**
+     * 将所有实体保存到manticore
+     * @return
+     */
+    @Operation(summary = "将所有元素实体保存到manticore")
+    @GetMapping("/saveAllEntityToManticore")
+    public APIResponse<Object> saveAllEntityToManticore(@RequestParam(required = false) String abilityCode){
+        return knowledgeGraphService.saveAllEntityToManticore(abilityCode);
+    }
+
 }

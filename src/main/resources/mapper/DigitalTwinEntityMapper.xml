@@ -342,6 +342,13 @@
         SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ABILITY_CODE = #{entityCode}
     </select>
 
+    <select id="getAllElementEntity" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
+        SELECT * FROM DIGITAL_TWIN_ENTITY WHERE ENTITY_TYPE = 2
+        <if test="null != abilityCode and '' != abilityCode">
+            and ABILITY_CODE = #{abilityCode}
+        </if>
+    </select>
+
     <!-- 根据创建时间、实体名称精确查询所有实体 -->
     <select id="getAllEntityByTimeAndEntityName" resultType="com.zb.kl.kldtcommons.entity.DigitalTwinEntity">
         SELECT * FROM DIGITAL_TWIN_ENTITY
