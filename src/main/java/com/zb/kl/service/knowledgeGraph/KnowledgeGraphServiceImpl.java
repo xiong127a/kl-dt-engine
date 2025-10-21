@@ -1699,11 +1699,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     /**
      * @param limit
      * @param queryContent
+     * @param minScore
      * @param filterCollection
      * @return
      */
     @Override
-    public APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String queryContent, JSONObject filterCollection) {
+    public APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String queryContent, Double minScore, JSONObject filterCollection) {
 
         //org.json.JSONObject转Map
         Map<String, Object> filterCollectionMap = new HashMap<>();
@@ -1749,9 +1750,16 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 resultsList.add(d);
             }
 
-            // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
+            /**
+             * 按relevance_score（评分）降序排列（最大的在第一个）
+             * 评分0-1之间,越大越精确,空时默认为0.1
+             */
+            if (minScore == null){
+                minScore = 0.1;
+            }
+            Double finalMinScore = minScore;
             resultsList = resultsList.stream()
-                    .filter(j -> j.getDouble("relevance_score") > 0.1)
+                    .filter(j -> j.getDouble("relevance_score") >= finalMinScore)
                     .sorted(Comparator.comparingDouble((com.alibaba.fastjson.JSONObject j) -> j.getDouble("relevance_score")).reversed())
                     .toList();
             log.info("过滤>0.1并且倒序 重排序结果：{}"+ resultsList);
