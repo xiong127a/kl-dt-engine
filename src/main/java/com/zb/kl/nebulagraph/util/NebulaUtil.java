@@ -730,16 +730,40 @@ public class NebulaUtil {
     }
 
     /**
-     * @Description 查询EDGE表总条数
-     * @param edgeName
+     * @Description 分页查询创建的边
+     * @param graphPageEdge
      * @return
      */
-    public static String getEdgeCountNgql(String spaceName, String edgeName) {
+    public static String getEdgePageByVidAndRelationProps(GraphPageEdge graphPageEdge) {
+        String edge = "";
+        if (StrUtil.isNotBlank(graphPageEdge.getEdge())) {
+            edge = ":`" + graphPageEdge.getEdge() + "`";
+        }
+        int skip = (graphPageEdge.getPageNum() - 1) * graphPageEdge.getPageSize();
+        // RETURN properties(a) as startTag,properties(b) as endTag,e
+        String edgePage = String.format("USE `%s`;MATCH (a)-[e %s]-(b) RETURN properties(a) as startTag,properties(b) as endTag,e " +
+                " SKIP " + skip + " LIMIT " + graphPageEdge.getPageSize() + " ;", graphPageEdge.getSpace(), edge);
+        log.info("分页查询创建的边 -gql语句:{}", edgePage);
+        return edgePage;
+    }
+
+    /**
+     * @param edgeName
+     * @param whereCondition
+     * @return
+     * @Description 查询EDGE表总条数
+     */
+    public static String getEdgeCountNgql(String spaceName, String edgeName, String whereCondition) {
         String edge = "";
         if (StrUtil.isNotBlank(edgeName)) {
             edge = ":`" + edgeName + "`";
         }
-        String edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]-(b) RETURN COUNT(e);", spaceName, edge);
+        String edgeCount;
+        if (StrUtil.isNotEmpty(whereCondition)){
+            edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]-(b) WHERE 1==1 %s RETURN COUNT(e);", spaceName, edge, whereCondition);
+        }else{
+            edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]-(b) %s RETURN COUNT(e);", spaceName, edge, whereCondition);
+        }
         log.info("查询边数据总数 -gql语句:{}", edgeCount);
         return edgeCount;
     }

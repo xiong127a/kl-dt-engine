@@ -75,7 +75,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     public APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> degreeControl, List<JSONObject> twinCodeAndProperties) {
         try {
             //查询边的数据量
-            int edgeCount = graphDBOperations.getEdgeCount("knowledge_ENTITY_KnowledgeGraph");
+            int edgeCount = graphDBOperations.getEdgeCount("knowledge_ENTITY_KnowledgeGraph", null);
 
             /**
              * 带时间的查询：
@@ -295,7 +295,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                  */
                 if(degreeControls.size() > 1) {
                     //查询边的数据量
-                    int edgeCount = graphDBOperations.getEdgeCount(edgeName);
+                    int edgeCount = graphDBOperations.getEdgeCount(edgeName, null);
                     for (KGDegreeControlDto degreeControlDto : degreeControls) {
                         //最小数据量
                         Integer minDataCount = degreeControlDto.getMinDataCount();
@@ -367,11 +367,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
                 String entityCodesStr = entityCodesBuilder.toString();
 
-                ngql += " AND id(a) IN " + entityCodesStr +
+                ngql += " AND ( id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql += " OR e.relationName " + relationQuery;
                 }
+                ngql += " ) ";
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){

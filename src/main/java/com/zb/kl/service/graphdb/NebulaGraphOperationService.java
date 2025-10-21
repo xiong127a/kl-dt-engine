@@ -4,11 +4,12 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import com.zb.kl.nebulagraph.dto.*;
 import com.zb.kl.nebulagraph.service.GraphCommonService;
@@ -42,6 +43,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
     SpaceService spaceService;
     @Resource
     GraphCommonService graphCommonService;
+    @Resource
+    DigitalTwinEntityMapper digitalTwinEntityMapper;
     @Value("${nebula.abilityCenterName}")
     private String abilityCenterName;
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("NebulaGraphOperationService");
@@ -512,8 +515,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      * @param graphCode@return
      */
     @Override
-    public int getEdgeCount(String edgeName) {
-        return graphCommonService.getEdgeCount(NebulaUtil.getEdgeCountNgql(spaceName, edgeName));
+    public int getEdgeCount(String edgeName, String whereCondition) {
+        return graphCommonService.getEdgeCount(NebulaUtil.getEdgeCountNgql(spaceName, edgeName, whereCondition));
     }
 
     /**
@@ -890,23 +893,61 @@ public class NebulaGraphOperationService extends GraphDBOperations {
      */
     @Override
     public Response getKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataQueryDto request) {
+        //查询条件
+        String queryContent = request.getQueryContent();
+        String edgeName = "knowledge_" + request.getGraphEntityCode();
+        String ngql = "USE "+spaceName+"; MATCH (a)-[e:" + edgeName + "]-(b) WHERE 1==1";
+
         List<Map<String, Object>> result = new ArrayList<>();
         List<AttributeVo> attributeVoList;
+        String whereCondition = "";
         try {
-            //空间名没传时使用配置文件中的
-            GraphPageEdge graphPageEdge = GraphPageEdge.builder()
-                    .space(spaceName)
-                    .edge("knowledge_"+request.getGraphEntityCode())
-                    .build();
-            graphPageEdge.setPageNum(request.getPageNum());
-            graphPageEdge.setPageSize(request.getPageSize());
-            attributeVoList = graphCommonService.executeJson(NebulaUtil.getEdgePage(graphPageEdge), AttributeVo.class);
-            if (CollUtil.isEmpty(attributeVoList)) {
-                return Response.failure();
+            //符合条件的实体
+            List<DigitalTwinEntity> entityList = null;
+            //有搜索条件时
+            if (StrUtil.isNotEmpty(queryContent)) {
+                //通过实体名模糊查实体
+                entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(null, null, queryContent);
+                // 如果有实体code，则构建NGQL查询语句
+                if (CollUtil.isNotEmpty(entityList)) {
+                    // 收集所有实体代码
+                    List<String> entityCodes = new ArrayList<>();
+                    for (DigitalTwinEntity digitalTwinEntity : entityList) {
+                        entityCodes.add(digitalTwinEntity.getEntityCode());
+                    }
+                    StringBuilder entityCodesBuilder = new StringBuilder();
+                    entityCodesBuilder.append("[");
+                    for (int i = 0; i < entityCodes.size(); i++) {
+                        entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
+                        if (i < entityCodes.size() - 1) {
+                            entityCodesBuilder.append(", ");
+                        }
+                    }
+                    entityCodesBuilder.append("]");
+
+                    String entityCodesStr = entityCodesBuilder.toString();
+
+                    whereCondition += " AND ( id(a) IN " + entityCodesStr +
+                            " OR id(b) IN " + entityCodesStr;
+                    if (StrUtil.isNotEmpty(queryContent)) {
+                        whereCondition += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                    }
+                    whereCondition += " ) ";
+                }
+            }
+            int skip = (request.getPageNum() - 1) * request.getPageSize();
+            ngql += whereCondition + " RETURN properties(a) as startTag,properties(b) as endTag,e " +
+                    " SKIP " + skip + " LIMIT " + request.getPageSize() + " ;";
+            //attributeVoList = graphCommonService.executeJson(NebulaUtil.getEdgePage(graphPageEdge), AttributeVo.class);
+            Response<AttributeVo> response = graphCommonService.executeJsonWithResponse(ngql, AttributeVo.class);
+            if (response.COMMON_SUCCESS != response.getCode()) {
+                return response;
             }
 
+            attributeVoList = (List<AttributeVo>) response.getData();
+
             //查询总条数
-            int edgeCount = graphCommonService.getEdgeCount(NebulaUtil.getEdgeCountNgql(spaceName, "knowledge_"+request.getGraphEntityCode()));
+            int edgeCount = graphCommonService.getEdgeCount(NebulaUtil.getEdgeCountNgql(spaceName, edgeName, whereCondition));
             attributeVoList.get(0).setTotalNum(edgeCount);
 
         } catch (Exception e) {
