@@ -325,4 +325,15 @@ public class NebulaGraphController {
         }
         return Response.failure();
     }
+
+    /**
+     * 合并
+     */
+    @GetMapping(value = "merge")
+    public Response merge(String entityCode){
+        if(entitySimilarityService.merge(entityCode)){
+            return Response.success();
+        }
+        return Response.failure();
+    }
 }

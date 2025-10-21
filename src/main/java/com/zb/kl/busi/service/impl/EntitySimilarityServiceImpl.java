@@ -248,7 +248,6 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
                         throw new RuntimeException("当前孪生体 = " + alignment.getTwinCode()+", 没有此属性 = "+propertyCode);
                     }
                     KVCollection kv = dataSet.getFirstRow();
-                    JSONArray array = new JSONArray();
                     List<FieldDefinition> list1 = dataSet.getSchema().getFields();
                     for (FieldDefinition fieldDefinition : list1) {
                         Object value = kv.getValue(fieldDefinition.getCode());
@@ -272,37 +271,11 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
     }
 
     @Override
-    public boolean SetEntityProperties(String id, Map<String, JSONObject> properties) {
-        DigitalTwinEntityAlignment alignment = this.getById( id);
+    public boolean merge(String entityCode){
+        LambdaQueryWrapper<DigitalTwinEntityAlignment> qWrapper = new LambdaQueryWrapper<>();
+        qWrapper.eq(DigitalTwinEntityAlignment::getTargetEntityCode, entityCode);
+        DigitalTwinEntityAlignment alignment = this.getOne( qWrapper);
         if(alignment == null){
-            return false;
-        }DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(alignment.getTwinCode());
-        if (null == digitalTwin) {
-            log.error("没有当前孪生体 {}", alignment.getTwinCode());
-            throw new RuntimeException("没有当前孪生体 " + alignment.getTwinCode());
-        }
-        Map<String, org.json.JSONObject> propMap = new HashMap<>();
-        for(Map.Entry<String, JSONObject> entry : properties.entrySet()){
-            String fieldCode = entry.getKey();
-            JSONObject property = entry.getValue();
-            String propertyCode = property.getString("propertyCode");
-            org.json.JSONObject json = propMap.computeIfAbsent(propertyCode, k -> new org.json.JSONObject());
-            json.put(fieldCode, property.getString("fieldValue"));
-        }
-
-        // 设置实体作用域
-        LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
-                .abilityCode(alignment.getAbilityCode())
-                .twinCode(alignment.getTwinCode())
-                .entityCode(alignment.getTargetEntityCode())
-                .entityDataId(alignment.getTargetEntityCode())
-                .build();
-        try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-            for(Map.Entry<String, org.json.JSONObject> entry : propMap.entrySet()){
-                digitalTwin.setPropertyValues(entry.getKey(), entry.getValue(), alignment.getTargetEntityCode());
-            }
-        }catch (Exception e) {
-            log.error("设置孪生体属性失败", e);
             return false;
         }
         alignment.setStatusFlag(2);
