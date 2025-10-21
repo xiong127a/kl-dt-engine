@@ -1005,8 +1005,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             log.error("没有当前孪生体 {}", query.getTwinCode());
             throw new RuntimeException("没有当前孪生体 " + query.getTwinCode());
         }
-
-        query.setAudit(2);
+//        query.setAudit(2);
         PageInfo<DigitalTwinEntity> pageInfo = findPage(query);
         List<DigitalTwinEntity> twinEntities = pageInfo.getTotalList();
         if(twinEntities.isEmpty()){
