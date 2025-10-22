@@ -1766,7 +1766,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     .filter(j -> j.getDouble("relevance_score") >= finalMinScore)
                     .sorted(Comparator.comparingDouble((com.alibaba.fastjson.JSONObject j) -> j.getDouble("relevance_score")).reversed())
                     .toList();
-            log.info("过滤>0.1并且倒序 重排序结果：{}"+ resultsList);
+            log.info("过滤评分>{}并且倒序 重排序结果：{}", minScore, resultsList);
 
             return APIResponse.success(resultsList);
         }
