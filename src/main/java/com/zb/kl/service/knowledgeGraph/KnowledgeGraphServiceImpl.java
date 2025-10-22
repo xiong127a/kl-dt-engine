@@ -268,6 +268,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             KGQueryParamsDto graphQueryParamsDto = JSON.parseObject(queryParamsString, KGQueryParamsDto.class);
             List<TwinCodeAndPropertiesDto> twinCodeAndProperties = graphQueryParamsDto.getTwinCodeAndProperties();
             List<KGDegreeControlDto> degreeControls = graphQueryParamsDto.getDegreeControls();
+            Double minScore = graphQueryParamsDto.getMinScore();
 
             /**
              * 带时间的查询：
@@ -333,28 +334,58 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             String relationQuery = " == \"" + queryContent + "\" ";;
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
-            //有搜索条件时
+            //有搜索条件时,最终筛选的实体code
+            List<String> entityCodes = new ArrayList<>();
             if (StrUtil.isNotEmpty(queryContent)) {
                 if ("1".equalsIgnoreCase(queryType)) {
                     //通过实体名精确查
                     entityList = digitalTwinEntityMapper.getAllEntityByTimeAndEntityName(null, null, queryContent);
+                    // 查询出的实体code
+                    for (DigitalTwinEntity digitalTwinEntity : entityList) {
+                        entityCodes.add(digitalTwinEntity.getEntityCode());
+                    }
                 } else if ("2".equalsIgnoreCase(queryType)) {
                     //通过实体名、关系名模糊查
                     entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(null, null, queryContent);
                     relationQuery = " =~ \".*" + queryContent + ".*\" ";
+                    // 查询出的实体code
+                    for (DigitalTwinEntity digitalTwinEntity : entityList) {
+                        entityCodes.add(digitalTwinEntity.getEntityCode());
+                    }
                 }else if ("3".equalsIgnoreCase(queryType)) {
-                    //通过实体相似度查,使用向量库实现
-                    //entityList = digitalTwinEntityMapper.getEntityListByEntityNameFuzzy(null, null, queryContent);
+                    //通过实体相似度查,使用向量库+重排模型实现
+                    APIResponse response = this.getEntityFromVectorDBAndRerank(100, queryContent, minScore, null);
+                    if (response.getCode() != APIResponse.success().getCode()){
+                        return APIResponse.failure(-1, "查询相似实体失败："+response.getMessage());
+                    }
+                    Object dataObj = response.getData();
+                    if (dataObj != null){
+                        // 从response中提取entityCode放到entityCodes中
+                        List<com.alibaba.fastjson.JSONObject> entityJsonObjList = (List) dataObj;
+                        for (com.alibaba.fastjson.JSONObject jsonObject : entityJsonObjList) {
+                            if (jsonObject.containsKey("document")) {
+                                com.alibaba.fastjson.JSONObject document = jsonObject.getJSONObject("document");
+                                if (document.containsKey("text")) {
+                                    String text = document.getString("text");
+                                    // 解析text中的JSON字符串
+                                    JSONObject textJson = new JSONObject(text);
+                                    if (textJson.has("entityCode")) {
+                                        entityCodes.add(textJson.getString("entityCode"));
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
             // 如果有实体code，则构建NGQL查询语句
-            if (CollUtil.isNotEmpty(entityList)) {
+            if (CollUtil.isNotEmpty(entityCodes)) {
                 // 收集所有实体代码
-                List<String> entityCodes = new ArrayList<>();
+                /*List<String> entityCodes = new ArrayList<>();
                 for (DigitalTwinEntity digitalTwinEntity : entityList) {
                     entityCodes.add(digitalTwinEntity.getEntityCode());
-                }
+                }*/
                 StringBuilder entityCodesBuilder = new StringBuilder();
                 entityCodesBuilder.append("[");
                 for (int i = 0; i < entityCodes.size(); i++) {
@@ -1705,7 +1736,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @param queryContent
      * @param minScore
      * @param filterCollection
-     * @return
+     * @return {"code":0,"data":[{"document":{"text":"{\"entityCode\":\"ENTITY_9b928a12210948ffbf1ad626e53094c3\",\"entityName\":\"台海事件\",\"propertyList\":[]}"},"index":1,"relevance_score":0.7734375},{"document":{"text":"{\"entityCode\":\"ENTITY_cc3d1690f89a4055af271cd5006012df\",\"entityName\":\"台海事件\",\"propertyList\":[]}"},"index":0,"relevance_score":0.75830078125},{"document":{"text":"{\"entityCode\":\"ENTITY_4d83fc3986183720b064f56aec021ab1\",\"entityName\":\"海峡导弹试射演习\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1996-03-08夜间，二炮向高雄西南30-150海里、基隆外海29海里各射3枚东风-15，共4枚弹头飞越台岛上空。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_海峡导弹试射演习_中华人民共和国_19960308\",\"Attr_shitimingcheng\":\"海峡导弹试射演习\",\"Attr_shijianyingxiang\":\"岛内民航改道、股市跌停；美急调\“独立\”\“尼米兹\”2航母战斗群抵台东海域。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":73,"relevance_score":0.73779296875},{"document":{"text":"{\"entityCode\":\"ENTITY_1e55677ecf2937d09c25531599dfa9fe\",\"entityName\":\"解放军台海联合演训\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"2022年8月4日至10日，中国人民解放军东部战区在台岛周边海空域开展大规模联合军事行动，进行联合封控、对海突击、对陆打击、联合反潜等科目演练，突破所谓\“海峡中线\”，部分区域进入台湾\“12海里领海线\”，对台湾形成事实封锁。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_台海联合演训_中国_20220804\",\"Attr_shitimingcheng\":\"解放军台海联合演训\",\"Attr_shijianyingxiang\":\"展示中国军事实力，震慑\“台独\”势力和外部干涉，改变台海地区军事态势，提升联合作战能力，强化对台海地区的实际控制力。\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":10,"relevance_score":0.73583984375},{"document":{"text":"{\"entityCode\":\"ENTITY_5172a326f397367f916b5ee5dee0932e\",\"entityName\":\"解放军宣布12海里领海\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1958-09-04，中国政府发表《关于领海的声明》，首次划定12海里领海线，并明确\“金门、马祖位于中国内水\”。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_解放军宣布12海里领海_中华人民共和国_19580904\",\"Attr_shitimingcheng\":\"解放军宣布12海里领海\",\"Attr_shijianyingxiang\":\"美台军舰若再靠近即构成\“入侵\”，为后续\“护航\—反护航\”提供法理依据；国际航运界高度关注。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"政治\"}}]}"},"index":25,"relevance_score":0.71337890625},{"document":{"text":"{\"entityCode\":\"ENTITY_9312054fd9df36749c0a3aac10a4f9bb\",\"entityName\":\"美方双航母逼近台海\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1996-03-16至03-30，\“独立\”号、\“尼米兹\”号会合于台岛以东200海里，共载机180架，编队含巡洋舰、驱逐舰12艘。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_美方双航母逼近台海_美国_19960316\",\"Attr_shitimingcheng\":\"美方双航母逼近台海\",\"Attr_shijianyingxiang\":\"中美海军48年来最接近实战对峙；后随中方3-25演习结束而撤离，危机落幕。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":30,"relevance_score":0.70654296875},{"document":{"text":"{\"entityCode\":\"ENTITY_a04881d305dd3834b35645291a1bd437\",\"entityName\":\"海峡登陆作战演习\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1996-03-12至03-25，解放军在福建沿海出动驱逐舰、护卫舰、扫雷舰、登陆舰百余艘，联合空军、陆航、导弹火力演练大举登陆。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_海峡登陆作战演习_中华人民共和国_19960312\",\"Attr_shitimingcheng\":\"海峡登陆作战演习\",\"Attr_shijianyingxiang\":\"美航母逼近至台岛以东200海里；台军成立\“永固\”战备小组，岛内出现挤兑美元、抢购粮食。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":67,"relevance_score":0.69775390625},{"document":{"text":"{\"entityCode\":\"ENTITY_b6a9159e31053220aafac213b85a8142\",\"entityName\":\"解放军空军入闽\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1958-07-27至08-13，6个歼击师520余架米格-17、歼-5转场福建一线机场，夺取制空权。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_解放军空军入闽_中华人民共和国_19580727\",\"Attr_shitimingcheng\":\"解放军空军入闽\",\"Attr_shijianyingxiang\":\"空战13次，击落击伤国民党军机23架，为后续大规模炮击提供空中掩护。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":93,"relevance_score":0.693359375},{"document":{"text":"{\"entityCode\":\"ENTITY_b99de51b07723dcbbc5dc005d6d823b9\",\"entityName\":\"美舰首次护航入侵领海\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1958-09-07，美第七舰队2艘重巡洋舰+5艘驱逐舰进入金门料罗湾12海里内，为国民党军\“中\”字号运输舰护航。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_美舰首次护航入侵领海_美国_19580907\",\"Attr_shitimingcheng\":\"美舰首次护航入侵领海\",\"Attr_shijianyingxiang\":\"直接触发9月8日大规模炮击；中美首次出现\“舰对炮\”正面摩擦，危机升级。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":75,"relevance_score":0.6787109375},{"document":{"text":"{\"entityCode\":\"ENTITY_63584c714f9d397cbf5cbe652a56a390\",\"entityName\":\"闽南三军联合作战演习\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1995-11-25至12-05，南京军区陆海空10余万人于闽南举行登陆、抗登陆、山地进攻实兵实弹演练，为历次规模最大。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_闽南三军联合作战演习_中华人民共和国_19951125\",\"Attr_shitimingcheng\":\"闽南三军联合作战演习\",\"Attr_shijianyingxiang\":\"形成对台\“南北夹击\”高压态势；岛内出现换汇挤兑。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":70,"relevance_score":0.6748046875},{"document":{"text":"{\"entityCode\":\"ENTITY_c2e2bf02ccd23e93ab7f6801e137df5a\",\"entityName\":\"环台联合演训\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"2022-08-04 12:00-08-07 12:00，东部战区在台岛周边六大海空域同步展开联合封控、对海突击、对陆打击、制空作战等多科目演练，并组织远火与常规导弹实弹射击。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_东部战区环台联合演训_中华人民共和国_20220804\",\"Attr_shitimingcheng\":\"环台联合演训\",\"Attr_shijianyingxiang\":\"首次在台岛以东海域设立靶区，岛内股市、汇市下挫；美\“里根\”号航母后撤约200海里。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":17,"relevance_score":0.67431640625},{"document":{"text":"{\"entityCode\":\"ENTITY_bb1f8b315db637afbe7de7d901da5199\",\"entityName\":\"第一次台海危机\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1954年9月3日起，解放军对金门等岛实施大规模炮击；11月击沉\“太平号\”驱逐舰；12月美台签署《共同防御条约》。1955年1月攻占一江山岛，2月国民党军执行\“金刚计划\”撤出大陈岛，8月中美日内瓦大使级会谈落幕。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_第一次台海危机_美国_195412\",\"Attr_shitimingcheng\":\"第一次台海危机\",\"Attr_shijianyingxiang\":\"美台军事同盟公开化；大陆收复浙东全部岛屿；中美首次官方对话渠道建立；台海军事格局重塑。\",\"Attr_biaoqian\":\"台海危机、典型事件\",\"Attr_suoshulingyu\":\"军事/政治\"}}]}"},"index":23,"relevance_score":0.63916015625},{"document":{"text":"{\"entityCode\":\"ENTITY_3823b92d9ea8383093a37faf92e0aad5\",\"entityName\":\"第二次台海危机\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1958年8月23日\—1959年1月7日，因美台强化合作，解放军展开大规模炮击金门及海空封锁，最终形成\“单打双停\”长期炮战模式。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_第二次台海危机_美国_195808\",\"Attr_shitimingcheng\":\"第二次台海危机\",\"Attr_shijianyingxiang\":\"美台联合护航模式出现；大陆确立\“炮击+政治战\”长期策略；台海军事对峙常态化。\",\"Attr_biaoqian\":\"台海危机、典型事件\",\"Attr_suoshulingyu\":\"军事/政治\"}}]}"},"index":62,"relevance_score":0.63720703125},{"document":{"text":"{\"entityCode\":\"ENTITY_a522a2efdcb43948bc448e202f314b7c\",\"entityName\":\"美台共同防御条约\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1954-12-02美台在华盛顿签署《共同防御条约》，正式将台湾及\“双方确认之邻近岛屿\”纳入双边军事保护，并授权美军驻台。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_美台共同防御条约_美国_19541202\",\"Attr_shitimingcheng\":\"美台共同防御条约\",\"Attr_shijianyingxiang\":\"美国对台军事承诺公开化；直接触发大陆后续炮击与夺岛行动；成为危机最直接战略诱因。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"政治\"}}]}"},"index":48,"relevance_score":0.62841796875},{"document":{"text":"{\"entityCode\":\"ENTITY_73d3edfdb43432dba563439955b9559f\",\"entityName\":\"第四次台海危机\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"2022年7月30日\—8月7日，因美众议长佩洛西窜台，解放军在台岛周边展开环台联合演训、导弹实弹射击等反制行动，中美对话机制再度冻结。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_第四次台海危机_美国_202208\",\"Attr_shitimingcheng\":\"第四次台海危机\",\"Attr_shijianyingxiang\":\"中美官方对话通道再次冻结；大陆首次在台岛以东海域设靶区，台海军事对峙升级；岛内股市、汇市下挫。\",\"Attr_biaoqian\":\"台海危机、典型事件\",\"Attr_suoshulingyu\":\"军事/政治\"}}]}"},"index":16,"relevance_score":0.61865234375},{"document":{"text":"{\"entityCode\":\"ENTITY_47968dfce2263baba7d969b2da8ae549\",\"entityName\":\"东海导弹试射演习\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1995-07-21至07-26，二炮向台岛东北澎佳屿海域（距台40海里）连射6枚东风-15，全部命中10海里半径靶区。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_东海导弹试射演习_中华人民共和国_19950721\",\"Attr_shitimingcheng\":\"东海导弹试射演习\",\"Attr_shijianyingxiang\":\"首次对台岛周边进行实弹弹道导弹射击，岛内股市、汇市重挫。\",\"Attr_biaoqian\":\"台海\",\"Attr_suoshulingyu\":\"军事\"}}]}"},"index":53,"relevance_score":0.61474609375},{"document":{"text":"{\"entityCode\":\"ENTITY_e3425c7c29123cf99b0566b22740df94\",\"entityName\":\"第三次台海危机\",\"propertyList\":[{\"propertyCode\":\"基本信息\",\"attributes\":{\"Attr_shijianneirong\":\"1995年7月\—1996年3月，因李登辉访美及台湾首次直选，解放军展开大规模导弹试射与联合登陆演习，美双航母逼近台海，危机最终随演习结束而降温。\",\"Attr_zhanlvefangxiang\":\"台海\",\"Attr_shitibianma\":\"威胁事件_第三次台海危机_美国_199507\",\"Attr_shitimingcheng\":\"第三次台海危机\",\"Attr_shijianyingxiang\":\"美台联合护航模式再现；大陆展示\“导弹+登陆\”威慑力；中美官方对话冻结半年后重启。\",\"Attr_biaoqian\":\"台海危机、典型事件\",\"Attr_suoshulingyu\":\"军事/政治\"}}]}"},"index":91,"relevance_score":0.595703125}],"message":"请求成功！"}
      */
     @Override
     public APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String queryContent, Double minScore, JSONObject filterCollection) {
