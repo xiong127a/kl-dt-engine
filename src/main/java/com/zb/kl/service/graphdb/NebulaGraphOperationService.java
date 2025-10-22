@@ -935,9 +935,13 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     whereCondition += " ) ";
                 }
             }
-            int skip = (request.getPageNum() - 1) * request.getPageSize();
-            ngql += whereCondition + " RETURN properties(a) as startTag,properties(b) as endTag,e " +
-                    " SKIP " + skip + " LIMIT " + request.getPageSize() + " ;";
+
+            ngql += whereCondition + " RETURN properties(a) as startTag,properties(b) as endTag,e ";
+            if (request.getPageNum() != null && request.getPageSize() !=  null){
+                int skip = (request.getPageNum() - 1) * request.getPageSize();
+                String pageNgql = " SKIP " + skip + " LIMIT " + request.getPageSize() + " ;";
+                ngql += pageNgql;
+            }
             //attributeVoList = graphCommonService.executeJson(NebulaUtil.getEdgePage(graphPageEdge), AttributeVo.class);
             Response<AttributeVo> response = graphCommonService.executeJsonWithResponse(ngql, AttributeVo.class);
             if (response.COMMON_SUCCESS != response.getCode()) {
