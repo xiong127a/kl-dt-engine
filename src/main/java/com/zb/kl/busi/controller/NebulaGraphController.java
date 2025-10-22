@@ -265,6 +265,16 @@ public class NebulaGraphController {
     }
 
     /**
+     * 查询图谱关系表属性字段
+     * @param request
+     * @return
+     */
+    @PostMapping(value = "getRelationProperties")
+    public Response getRelationProperties(@RequestBody KnowledgeGraphEdgeCreateDto request){
+        return graphDBOperations.getRelationProperties(request);
+    }
+
+    /**
      * 实体关系管理-编辑回显
      */
     @PostMapping(value = "getKnowledgeGraphEdgeData")

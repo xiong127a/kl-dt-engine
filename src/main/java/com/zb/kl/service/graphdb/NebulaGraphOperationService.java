@@ -1444,4 +1444,102 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         }
     }
 
+    /**
+     * 查询图谱关系表属性字段
+     * @param request
+     * @return
+     */
+    @Override
+    public Response getRelationProperties(KnowledgeGraphEdgeCreateDto request) {
+        request.setAbilityCode(spaceName);
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            GraphShowInfo graphShowInfo = GraphShowInfo.builder()
+                    .space(spaceName)
+                    .attribute("edge")
+                    .attributeName("knowledge_" + request.getOrganizationEntityCode())//表名：knowledge_【组织实体code】
+                    .build();
+            //{"code":100000,"message":"请求成功","data":[{"spaceName":"kl_ability_center","latencyInUs":1112,"totalNum":0,"errors":{"code":0},"data":[{"meta":[null,null,null,null,null],"row":["abilityCode","string","YES","NULL","能力中心code"]},{"meta":[null,null,null,null,null],"row":["relationCode","string","YES","NULL","关联code"]},{"meta":[null,null,null,null,null],"row":["relationName","string","YES","NULL","关联名称"]},{"meta":[null,null,null,null,null],"row":["linkType","string","YES","NULL","关联类型"]},{"meta":[null,null,null,null,null],"row":["REF_guanxileixing","string","YES","NULL","关系类型"]},{"meta":[null,null,null,null,null],"row":["REF_xianxingyinxing","string","YES","NULL","显性隐性"]},{"meta":[null,null,null,null,null],"row":["REF_kaishishijian","string","YES","NULL","开始时间"]},{"meta":[null,null,null,null,null],"row":["REF_jieshushijian","string","YES","NULL","结束时间"]},{"meta":[null,null,null,null,null],"row":["REF_guanxiquanzhong","string","YES","NULL","关系权重"]},{"meta":[null,null,null,null,null],"row":["test","string","YES","NULL","test"]},{"meta":[null,null,null,null,null],"row":["REF_ceshiguanxiheshuxingdingyi1010","string","YES","NULL","测试关系和属性定义1010"]},{"meta":[null,null,null,null,null],"row":["REF_ceshiguanxiheshuxingdingyi1017","string","YES","NULL","关系和属性定义测试1017"]}],"columns":["Field","Type","Null","Default","Comment"]}]}
+            List<AttributeVo> attributeVoList = graphCommonService.executeJson(NebulaUtil.showAttributeInfo(graphShowInfo), AttributeVo.class);
+            if (CollUtil.isEmpty(attributeVoList)) {
+                return Response.failure(-1, "没有符合要求的数据");
+            }
+            //
+            List<Map<String, Object>> mapList = convertAttributeVoListToMapList(attributeVoList);
+            return Response.success(mapList);
+        }catch (Exception e){
+            log.error("showKnowledgeGraphEdgeColumns异常：{}", e.getMessage());
+            return Response.failure(e.getMessage());
+        }
+    }
+
+    /**
+     * 将AttributeVo列表中的数据转换为List<Map>格式
+     * @param attributeVoList 包含数据的AttributeVo列表
+     * @return 转换后的List<Map>列表
+     */
+    public List<Map<String, Object>> convertAttributeVoListToMapList(List<AttributeVo> attributeVoList) {
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        //attributeVoList结构：{"code":100000,"message":"请求成功","data":[{"spaceName":"kl_ability_center","latencyInUs":1112,"totalNum":0,"errors":{"code":0},"data":[{"meta":[null,null,null,null,null],"row":["abilityCode","string","YES","NULL","能力中心code"]},{"meta":[null,null,null,null,null],"row":["relationCode","string","YES","NULL","关联code"]},{"meta":[null,null,null,null,null],"row":["relationName","string","YES","NULL","关联名称"]},{"meta":[null,null,null,null,null],"row":["linkType","string","YES","NULL","关联类型"]},{"meta":[null,null,null,null,null],"row":["REF_guanxileixing","string","YES","NULL","关系类型"]},{"meta":[null,null,null,null,null],"row":["REF_xianxingyinxing","string","YES","NULL","显性隐性"]},{"meta":[null,null,null,null,null],"row":["REF_kaishishijian","string","YES","NULL","开始时间"]},{"meta":[null,null,null,null,null],"row":["REF_jieshushijian","string","YES","NULL","结束时间"]},{"meta":[null,null,null,null,null],"row":["REF_guanxiquanzhong","string","YES","NULL","关系权重"]},{"meta":[null,null,null,null,null],"row":["test","string","YES","NULL","test"]},{"meta":[null,null,null,null,null],"row":["REF_ceshiguanxiheshuxingdingyi1010","string","YES","NULL","测试关系和属性定义1010"]},{"meta":[null,null,null,null,null],"row":["REF_ceshiguanxiheshuxingdingyi1017","string","YES","NULL","关系和属性定义测试1017"]}],"columns":["Field","Type","Null","Default","Comment"]}]}
+        if (CollUtil.isEmpty(attributeVoList)) {
+            return result;
+        }
+        
+        try {
+            for (AttributeVo attributeVo : attributeVoList) {
+                Map<String, Object> resultMap = new HashMap<>();
+                
+                // 将columns放入resultMap的"columns"键中，并添加"是否可删除"列
+                List<String> columns = attributeVo.getColumns();
+                if (CollUtil.isNotEmpty(columns)) {
+                    // 添加"是否可删除"列
+                    List<String> newColumns = new ArrayList<>(columns);
+                    newColumns.add("deletable");
+                    resultMap.put("columns", newColumns);
+                }
+                
+                // 处理data部分，改为List<List<String>>，每行数据作为一个数组
+                List<List<String>> dataList = new ArrayList<>();
+                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
+                if (CollUtil.isNotEmpty(dataBeanList)) {
+                    for (AttributeVo.DataBean dataBean : dataBeanList) {
+                        List<String> row = dataBean.getRow();
+                        if (CollUtil.isNotEmpty(row)) {
+                            // row中包含5个元素：["字段名","数据类型","是否为空","默认值","注释"]
+                            // 如果columns存在且与row大小一致，则使用column名称作为key
+                            if (CollUtil.isNotEmpty(columns) && columns.size() == row.size()) {
+                                // 创建新的行，包含原有数据和删除标志
+                                List<String> newRow = new ArrayList<>(row);
+                                
+                                // 判断row第一个元素是否是abilityCode、relationCode、relationName、linkType
+                                // 如果是这些系统字段，则添加"0"（不可删除），否则添加"1"（可删除）
+                                String firstElement = row.get(0);
+                                if ("abilityCode".equals(firstElement) || 
+                                    "relationCode".equals(firstElement) || 
+                                    "relationName".equals(firstElement) || 
+                                    "linkType".equals(firstElement)) {
+                                    newRow.add("0"); // 不可删除
+                                } else {
+                                    newRow.add("1"); // 可删除
+                                }
+                                
+                                // 将新行添加到dataList中
+                                dataList.add(newRow);
+                            }
+                        }
+                    }
+                }
+                
+                // 将处理后的data放入resultMap的"data"键中
+                resultMap.put("data", dataList);
+                result.add(resultMap);
+            }
+        } catch (Exception e) {
+            log.error("convertAttributeVoListToMapList异常：{}", e.getMessage());
+        }
+        
+        return result;
+    }
+
 }
