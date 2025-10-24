@@ -107,4 +107,8 @@ public class ManticoreSearchTestController {
         return knowledgeGraphService.saveAllEntityToManticore(abilityCode);
     }
 
+    @GetMapping("/getEntityFromVectorDBAndRerank")
+    public APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String queryContent, Double minScore, @RequestBody JSONObject filterCollection){
+        return knowledgeGraphService.getEntityFromVectorDBAndRerank(limit, queryContent, minScore, filterCollection);
+    }
 }

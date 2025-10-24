@@ -359,11 +359,11 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
                 .setApiKey(embeddingApiKey)
                 .setDim(embeddingDim);
 
-//        return new EmbeddingParam().setBaseUrl("http://192.168.20.68:3001")
+//        return new EmbeddingParam().setBaseUrl("http://192.168.20.68:3003")
 //                .setApiPath("/v1/embeddings")
-//                .setModel("bce-embedding-base_v1")
+//                .setModel("Qwen3-Embedding")
 //                .setApiKey("Bearer your-api-key")
-//                .setDim(768);
+//                .setDim(1024);
     }
 
     @Override
@@ -446,54 +446,29 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         SearchApi searchApi = new SearchApi(defaultClient);
 
         ManticoreSearchClientService service = new ManticoreSearchClientService(utilsApi, indexApi, searchApi);
-//        matchQuery(service);
-        Map<String,Object> map = new HashMap<>();
-        map.put("chunktext", "加班");
-        SearchQuery searchQuery = new SearchQuery();
-        searchQuery.match(map);
-        QueryFilter queryFilters = new QueryFilter();
-        ArrayList fileCodeList = new ArrayList<>();
 
-        fileCodeList.add(37019);
-        fileCodeList.add(39720);
-        if (!fileCodeList.isEmpty()) {
-            queryFilters.setIn(Map.of("endoffset", fileCodeList));
-            BoolFilter boolFilter = new BoolFilter();
-//            boolFilter.addMustNotItem(queryFilters);
-            boolFilter.addMustItem(queryFilters);
-            searchQuery.bool(boolFilter);
-        }
-        System.out.println(searchQuery);
-        SearchResponse resp = null;
-        try{
-            SearchRequest req = new SearchRequest()
-                    .table("knowledge_base_chunk_vector").query(searchQuery);
-            resp = searchApi.search(req);
-            System.out.println(resp);
-        }catch (Exception e){
-            throw new RuntimeException(e);
-        }
+        Map<String, Object> filterCollection = new HashMap<>();
+        filterCollection.put("ability_code", "19061610247648");
+        filterCollection.put("twin_code", "KnowledgeChunkItem");
+        Object obj = service.compoundQuery(20, "年假", "entity_attributes_vector", "digital_twin_entity", filterCollection);
 
-
-
-
-
-//        Map<String, Object> filterCollection = new HashMap<>();
-//        filterCollection.put("abilityCode", "15523003548256");
-//        filterCollection.put("twinCode", "DT_MilitaryIncident");
-////        filterCollection.put("organizationCode", "ENTITY_tupu");
-//        String string = "{\"entityName\":\"瓷器\",\"propertyList\":[{\"propertyCode\":\"PROP_eventRelationship\",\"attributes\":{\"Attr_name\":\"瓷器\",\"Attr_supportingText\":\"景德镇瓷器，江西省景德镇市特产，中国国家地理标志产品\"}}]}";
-//        Object obj = service.compoundQuery(10, string, "entityAttributesVector", "digital_twin_entity", null);
-//        org.json.JSONObject object = new org.json.JSONObject( obj);
-//        if(object.has("hits")){
-//            object = object.getJSONObject("hits");
-//            org.json.JSONArray hits = object.getJSONArray("hits");
-//            for (int i = 0; i < hits.length(); i++) {
-//                org.json.JSONObject hit = hits.getJSONObject(i);
+        List<org.json.JSONObject> resultsList = new ArrayList<>();
+        org.json.JSONObject object = new org.json.JSONObject( obj);
+        if(object.has("hits")){
+            object = object.getJSONObject("hits");
+            org.json.JSONArray hits = object.getJSONArray("hits");
+            for (int i = 0; i < hits.length(); i++) {
+                org.json.JSONObject hit = hits.getJSONObject(i);
+                double knnDist = hit.getDouble("knnDist");
+                if(knnDist > 0.4){
+                    continue;
+                }
 //                org.json.JSONObject source = hit.getJSONObject("source");
-//                System.out.println(source.getString("entityid"));
-//            }
-//        }
+                resultsList.add(hit);
+            }
+        }
+//        System.out.println( resultsList);
+        resultsList.forEach(System.out::println);
     }
 
     /**
