@@ -591,7 +591,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                     abilityCode,
                     entityCode);
 
-            /**************入表：SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE******************/
+            /**************入表：PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE******************/
             try {
                 Map<String, Object> requestMap = Maps.newHashMap();
                 requestMap.put("propCode", "PROP_functionTree");
@@ -607,7 +607,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
                 log.error("addDataTable PROP_functionTree error [e={}].", e);
             }
 
-            /**************入表：SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE******************/
+            /**************入表：PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE******************/
             try {
                 // 根据Attr_functionid和Attr_paramname组合键，防止出现一个节点上挂多个重复参数
                 functionParamList = functionParamList.stream()
@@ -651,7 +651,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     private void insertVectorDB(String abilityCode, String entityCode, String userId) {
         try {
             // 表名
-            String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+            String tableName = "PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE";
             // 根据实体查所有要入向量库的叶子节点
             String sql = "select * from "+ tableName + " where ATTR_LEAF_FLAG = '1' AND ENTITY_CODE = ?";
             List<Map<String, Object>> resultList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), entityCode);
@@ -763,7 +763,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     private void buildPath(String id, String entityCode, List<String> pathNames) {
         // 表名
-        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        String tableName = "PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result;
@@ -821,7 +821,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     private void buildPathDesc(String id, String entityCode, List<String> pathDesc) {
         // 表名
-        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        String tableName = "PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result;
@@ -876,7 +876,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      */
     private void buildPathWithIds(String id, List<String> pathNames, String entityCode, List<String> functionIdList) {
         // 表名
-        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        String tableName = "PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE";
         // 构建查询语句
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result;
@@ -990,10 +990,10 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
      * @return
      */
     private Map<String, Object> buildFunctionTree(String entityCode, String functionTreeJson, String taskId) {
-        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE表中已有的功能树节点,合并后的树中有这些id的排除,不要重复插入
+        //通过ENTITY_CODE查询PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE表中已有的功能树节点,合并后的树中有这些id的排除,不要重复插入
         List<String> existFunctionIdList = magicAgentTaskToolsMapper.getFunctionIdList(entityCode);
 
-        //通过ENTITY_CODE查询SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE表中已有的节点参数,不要重复插入
+        //通过ENTITY_CODE查询PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE表中已有的节点参数,不要重复插入
         List<String> existParamFunctionIdList = magicAgentTaskToolsMapper.getFunctionParamIdList(entityCode);
 
         //功能树节点
@@ -1162,7 +1162,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
             /**
              * 根据id查询功能节点
              */
-            String tableName = "SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE";
+            String tableName = "PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE";
             // 构建查询语句，使用 IN 查询多个 functionId
             String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID IN (" + String.join(",", Collections.nCopies(allFunctionIdList.size(), "?")) + ")";
             List<Map<String, Object>> paramList = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), allFunctionIdList.toArray());
@@ -1214,7 +1214,7 @@ public class MagicAgentTaskToolsServiceImpl extends ServiceImpl<MagicAgentTaskTo
     @Override
     public APIResponse deleteNode(String entityCode, String id, String treeJson) {
         //1.更新当前节点下所有节点的pid为当前节点的pid
-        String tableName = "SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE";
+        String tableName = "PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE";
         String sql = "select * from "+ tableName + " where ATTR_FUNCTIONID = ?";
         List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
         if (CollUtil.isEmpty(result)){
