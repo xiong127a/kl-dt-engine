@@ -308,6 +308,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                         //判断edgeCount是否在minDataCount、maxDataCount之间,如果在则添加度数条件,停止后续判断
                         if (minDataCount != null && maxDataCount != null && minDegree != null
                                 && edgeCount >= minDataCount && edgeCount <= maxDataCount ) {
+                            //设置了最小、最大数据量范围时
+                            degree = minDegree;
+                            break;
+                        }else if(minDataCount != null && maxDataCount == null && minDegree != null
+                                && edgeCount >= minDataCount){
+                            //只设置了最小数据量时
                             degree = minDegree;
                             break;
                         }
@@ -986,7 +992,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }
 
             //生成插入子图的nGQL,子图名为:knowledge_【twinCode】
-            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 5000";
+            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e";
             log.info("生成查询子图的nGQL={}", ngql);
 
             NGQLQueryDto request = NGQLQueryDto.builder()
