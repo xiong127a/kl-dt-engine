@@ -22,7 +22,9 @@ public class NebulaSession {
     @PostConstruct
     void init(){
         try {
-            sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(), nebulaGraphProperties.getHostAddresses(),
+            sessionPool = new SessionPool(nebulaGraphProperties.getMaxConnSize(), nebulaGraphProperties.getMinConnsSize(),
+                    nebulaGraphProperties.getIdleTime(), nebulaGraphProperties.getTimeout(),
+                    nebulaGraphProperties.getHostAddresses(),
                     nebulaGraphProperties.getUserName(), nebulaGraphProperties.getPassword());
         }catch (Exception e) {
             throw new RuntimeException(e);
@@ -31,6 +33,10 @@ public class NebulaSession {
 
     public Session session() {
         return sessionPool.borrow();
+    }
+
+    public void returnSession(Session session) {
+        sessionPool.returnSession(session);
     }
 
     @PreDestroy

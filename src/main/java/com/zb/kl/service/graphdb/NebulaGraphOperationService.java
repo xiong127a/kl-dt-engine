@@ -1375,6 +1375,10 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     //执行创建tag
                     Response response = this.executeNGQL(createTagRequest);
 
+                    //创建完tag后等待10s待TAG可用
+                    log.info("等待10s待tag可用,tag名：{}", targetTagName);
+                    Thread.sleep(10000);
+
                     //给entityName创建索引
                     List<String> propertyNameList = Arrays.asList("entityName");
                     createIndex("tag", targetTagName, propertyNameList);
