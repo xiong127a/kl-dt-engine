@@ -29,6 +29,8 @@ public class SessionPool {
      *
      * @param maxCountSession 默认创建连接数
      * @param minCountSession 最大创建连接数
+     * @param idleTime
+     * @param timeout
      * @param hostAndPort     机器端口列表
      * @param userName        用户名
      * @param passWord        密码
@@ -37,13 +39,15 @@ public class SessionPool {
      * @throws IOErrorException
      * @throws AuthFailedException
      */
-    public SessionPool(int maxCountSession, int minCountSession, String hostAndPort, String userName, String passWord) throws UnknownHostException, NotValidConnectionException, IOErrorException, AuthFailedException, ClientServerIncompatibleException {
+    public SessionPool(int maxCountSession, int minCountSession, int idleTime, int timeout, String hostAndPort, String userName, String passWord) throws UnknownHostException, NotValidConnectionException, IOErrorException, AuthFailedException, ClientServerIncompatibleException {
         this.minCountSession = minCountSession;
         this.maxCountSession = maxCountSession;
+        this.idleTime = idleTime;
+        this.timeout = timeout;
         this.userName = userName;
         this.passWord = passWord;
         this.queue = new LinkedBlockingQueue<>(minCountSession);
-        this.pool = this.initGraphClient(hostAndPort, maxCountSession, minCountSession);
+        this.pool = this.initGraphClient(hostAndPort, maxCountSession, minCountSession, idleTime, timeout);
         initSession();
     }
 
@@ -53,10 +57,18 @@ public class SessionPool {
             return se;
         }
         try {
+            // 当连接池中没有可用连接时，直接从NebulaPool获取新连接
             return this.pool.getSession(userName, passWord, false);
         } catch (Exception e) {
             log.error("execute borrow session fail, detail: ", e);
             throw new RuntimeException(e);
+        }
+    }
+
+    public void returnSession(Session session) {
+        // 尝试将连接返回连接池，如果连接池已满则直接关闭连接
+        if (!queue.offer(session)) {
+            session.release();
         }
     }
 
@@ -83,14 +95,18 @@ public class SessionPool {
         }
     }
 
-    private NebulaPool initGraphClient(String hostAndPort, int maxConnSize, int minCount) throws UnknownHostException {
+    private NebulaPool initGraphClient(String hostAndPort, int maxConnSize, int minCount, int idleTime, int timeout) throws UnknownHostException {
         List<HostAddress> hostAndPorts = getGraphHostPort(hostAndPort);
         NebulaPool pool = new NebulaPool();
         NebulaPoolConfig nebulaPoolConfig = new NebulaPoolConfig();
-        nebulaPoolConfig = nebulaPoolConfig.setMaxConnSize(maxConnSize);
-        nebulaPoolConfig = nebulaPoolConfig.setMinConnSize(minCount);
-        //不设置idleTime时永不删除
-        //nebulaPoolConfig = nebulaPoolConfig.setIdleTime(1000 * 3600);
+        nebulaPoolConfig.setMaxConnSize(maxConnSize);
+        nebulaPoolConfig.setMinConnSize(minCount);
+        // 设置连接超时时间
+        nebulaPoolConfig.setTimeout(timeout);
+        // 设置空闲时间，超过该时间未使用的连接将被移除
+        nebulaPoolConfig.setIdleTime(idleTime);
+        // 启用连接检查
+        nebulaPoolConfig.setEnableSsl(false);
         pool.init(hostAndPorts, nebulaPoolConfig);
         return pool;
     }
@@ -112,6 +128,10 @@ public class SessionPool {
     private int minCountSession;
 
     private int maxCountSession;
+
+    private int idleTime;
+
+    private int timeout;
 
     private NebulaPool pool;
 

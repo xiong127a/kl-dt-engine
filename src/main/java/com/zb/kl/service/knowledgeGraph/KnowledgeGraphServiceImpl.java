@@ -146,11 +146,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
                 String entityCodesStr = entityCodesBuilder.toString();
 
-                ngql += " AND id(a) IN " + entityCodesStr +
+                ngql += " AND ( id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql += " OR e.relationName " + relationQuery;
                 }
+                ngql += " ) ";
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
@@ -748,6 +749,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
     /**
      * 创建知识图谱子图-复制实体(物化子图)
      *
+     * @param sourceGraphCode
      * @param subGraphCode
      * @param subGraphName
      * @param subGraphDesc
@@ -756,7 +758,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> createSubKnowledgeGraphByCopyEntities(String subGraphCode, String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams) {
+    public APIResponse<Object> createSubKnowledgeGraphByCopyEntities(String sourceGraphCode, String subGraphCode, String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams) {
         try {
             String abilityCode = ThreadLocalUtil.getAbilityCode();
             if (StrUtil.isEmpty(abilityCode)){
@@ -789,16 +791,13 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             //组装关系查询条件
             StringBuilder relationCondition = createRelationCondition(createSubGraphParamsDto.getRelations());
 
-            //全量图谱编码
-            String organizationEntityCode = "ENTITY_KnowledgeGraph";
-
             //查询knowledge_ENTITY_KnowledgeGraph的字段有哪些,动态生成字段
             KnowledgeGraphEdgeCreateDto request = new KnowledgeGraphEdgeCreateDto();
-            request.setOrganizationEntityCode(organizationEntityCode);
+            request.setOrganizationEntityCode(sourceGraphCode);
             List<String> columnCodeList = nebulaGraphOperationService.getKnowledgeGraphEdgeColumnCodes(request);
             log.info("全量知识图谱中字段有:{}", JSON.toJSON(columnCodeList));
 
-            String ngql = "MATCH (a)-[e:knowledge_"+organizationEntityCode+"]-(b) WHERE 1==1 ";
+            String ngql = "MATCH (a)-[e:knowledge_"+sourceGraphCode+"]-(b) WHERE 1==1 ";
             // 添加实体属性条件
             if (twinCodeAndPropertiesCondition.length() > 0) {
                 ngql += twinCodeAndPropertiesCondition.toString();
@@ -1136,10 +1135,59 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
                 if (CollUtil.isNotEmpty(innerDataList)) {
                     for (AttributeVo.DataBean dataBean : innerDataList) {
+                        //meta中是节点,row中是关联属性
+                        /**
+                         * {
+                         *     "meta": [
+                         *         "{\"type\":\"edge\",\"id\":{\"dst\":\"ENTITY_d572d0fe939531aabb7e703e0612b489\",\"src\":\"ENTITY_028357c7f8873d79812b605dfc18b900\",\"type\":-3684,\"name\":\"knowledge_ENTITY_KnowledgeGraph\",\"ranking\":1}}"
+                         *     ],
+                         *     "row": [
+                         *         "{\"relationCode\":\"REF_juecepianhao\",\"abilityCode\":\"kl_ability_center\",\"REF_ceshiguanxiheshuxingdingyi1010\":\"NULL\",\"REF_xianxingyinxing\":\"显性\",\"REF_jieshushijian\":\"NULL\",\"REF_guanxileixing\":\"\",\"relationName\":\"决策偏好\",\"REF_guanxiquanzhong\":\"NULL\",\"REF_kaishishijian\":\"NULL\",\"linkType\":\"NULL\"}"
+                         *     ]
+                         * }
+                         */
+                        List<String> metaList = dataBean.getMeta();
                         List<String> rowList = dataBean.getRow();
-                        if (CollUtil.isNotEmpty(rowList)) {
-                            //插入新EDGE的语句
-                            String insertNgql = rowList.get(0);
+                        if (CollUtil.isNotEmpty(metaList) && CollUtil.isNotEmpty(rowList)) {
+                            // 从meta中解析出src和dst
+                            String metaJson = metaList.get(0);
+                            JSONObject metaObj = new JSONObject(metaJson);
+                            JSONObject idObj = metaObj.getJSONObject("id");
+                            String src = idObj.getString("src");
+                            String dst = idObj.getString("dst");
+                            String edgeName = "knowledge_" + subGraphCode;
+                            
+                            // 从row中解析出属性
+                            String rowJson = rowList.get(0);
+                            JSONObject rowObj = new JSONObject(rowJson);
+                            
+                            // 构建字段名和值的列表
+                            StringBuilder fieldNames = new StringBuilder();
+                            StringBuilder fieldValues = new StringBuilder();
+                            
+                            Iterator<String> keys = rowObj.keys();
+                            boolean first = true;
+                            while (keys.hasNext()) {
+                                String key = keys.next();
+                                String value = rowObj.getString(key);
+                                
+                                if (!first) {
+                                    fieldNames.append(", ");
+                                    fieldValues.append(", ");
+                                }
+                                
+                                fieldNames.append("`").append(key).append("`");
+                                if ("NULL".equals(value)) {
+                                    fieldValues.append("NULL");
+                                } else {
+                                    fieldValues.append("'").append(value).append("'");
+                                }
+                                
+                                first = false;
+                            }
+                            
+                            // 组装插入新EDGE的语句
+                            String insertNgql = "INSERT EDGE `" + edgeName + "` (" + fieldNames.toString() + ") VALUES '" + src + "'->'" + dst + "'@0:(" + fieldValues.toString() + ");";
                             log.info("extractSubGraphByCopyEntities-执行插入子图的nGQL语句={}", insertNgql);
                             //执行ngql
                             this.executeNgql(null, insertNgql);
@@ -1148,12 +1196,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                 }
             }
 
-            /**********************************复制子图中的点到新的TAG-START****************************************/
             /**
              * 复制实体：1.复制tag 2.复制vid
              */
             copyTagAndData(subGraphCode);
-
 
         } catch (Exception e) {
             log.error("extractSubGraphByCopyEntities异常,e={}", e);
