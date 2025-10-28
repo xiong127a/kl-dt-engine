@@ -331,7 +331,9 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
         JSONArray embeddingArray = getTextEmbedding(queryParam);
         List<BigDecimal> queryVector = embeddingArray.toList(BigDecimal.class);
         KnnQuery knnQuery = new KnnQuery();
-        knnQuery.k(limit).field(vectorField.toLowerCase()).queryVector(queryVector);
+        knnQuery.k(limit)
+                .field(vectorField.toLowerCase())
+                .queryVector(queryVector);
         if(combinedFilter != null){
             knnQuery.filter(combinedFilter);
         }
@@ -343,7 +345,9 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
             //aggs默认设置宽余对象,会导致出参中没有返回余弦距离_knn_dist,设置成null即可
             req.setAggs(null);
             req.source(fields);
-            req.table(tableName).knn(knnQuery).limit(limit);
+            req.table(tableName);
+            req.knn(knnQuery);
+            req.limit(limit);
 //            System.out.println("search req:"+ req);
             return searchApi.search(req);
         }catch (Exception e){
