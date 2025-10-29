@@ -510,6 +510,8 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                     }
 
                 }
+            } else {
+                log.warn("当前知识库默认配置不存在！请保存默认配置！twinCode: {}, entityCode: {}, abilityCode: {}", twinCode, entityCode, abilityCode);
             }
             node.setKnowledgeBaseData(data);
         }
@@ -518,9 +520,11 @@ public class TwinEntityServiceImpl implements TwinEntityService {
     private JSONObject getKnowledgeBasePropertyValues(String twinCode, String propCodes, String entityCode, String abilityCode) {
         DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == knowledgeBase) {
+            log.error("twinCode = {}, 没有获取到实例", twinCode);
             return null;
         }
         if (!knowledgeBase.getTwinningDefinition().getLineages().contains("KnowledgeBase")) {
+            log.error("该本体[{}]不属于知识库", twinCode);
             return null;
         }
         JSONObject retObj = new JSONObject();
@@ -541,12 +545,16 @@ public class TwinEntityServiceImpl implements TwinEntityService {
             DataSet dataSet = (DataSet) knowledgeBase.executeService("dataQueryList", params);
             log.info("数据表分页列表结果DataSet => " + JSON.toJSONString(dataSet.toJSONFormatMap()));
             if (null == dataSet || dataSet.isEmpty()) {
-                return null;
+                retObj.put("size", 0);
+                retObj.put("fileNum", 0);
+                return retObj;
             }
 
             LinkedList list = (LinkedList) dataSet.getFirstRow().getValue("result");
             if (list.isEmpty()) {
-                return null;
+                retObj.put("size", 0);
+                retObj.put("fileNum", 0);
+                return retObj;
             }
             org.json.JSONObject jsonObject = (org.json.JSONObject) list.get(0);
             List<Map<String, Object>> mapList = (List<Map<String, Object>>) jsonObject.get("result");
