@@ -18,6 +18,7 @@ import com.zb.kl.nebulagraph.util.NebulaUtil;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.CommonVo;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ignite.internal.util.typedef.internal.S;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -896,7 +897,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
         //查询条件
         String queryContent = request.getQueryContent();
         String edgeName = "knowledge_" + request.getGraphEntityCode();
-        String ngql = "USE "+spaceName+"; MATCH (a)-[e:" + edgeName + "]-(b) WHERE 1==1";
+        //String ngql = "USE "+spaceName+"; MATCH (a)-[e:" + edgeName + "]-(b) WHERE 1==1";
 
         List<Map<String, Object>> result = new ArrayList<>();
         List<AttributeVo> attributeVoList;
@@ -933,10 +934,25 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                         whereCondition += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
                     }
                     whereCondition += " ) ";
+                }else{
+                    //实体为空时只查关系
+                    whereCondition += " AND e.relationName =~ \".*" + queryContent + ".*\" ";
                 }
             }
 
-            ngql += whereCondition + " RETURN properties(a) as startTag,properties(b) as endTag,e ";
+            String ngql = "USE "+spaceName+"; ";
+            if (StrUtil.isNotEmpty(whereCondition)){
+                ngql += "MATCH (a)-[e:" + edgeName + "]-(b) WHERE 1==1 " + whereCondition;
+            }else{
+                ngql += "MATCH (a)-[e:" + edgeName + "]->(b) WHERE 1==1";
+            }
+            ngql += "  RETURN  " +
+                    "  CASE WHEN src(e) == id(a) " +
+                    "       THEN properties(a) ELSE properties(b) END  AS startTag," +
+                    "  CASE WHEN src(e) == id(a) " +
+                    "       THEN properties(b) ELSE properties(a) END  AS endTag," +
+                    "  e ";
+
             if (request.getPageNum() != null && request.getPageSize() !=  null){
                 int skip = (request.getPageNum() - 1) * request.getPageSize();
                 String pageNgql = " SKIP " + skip + " LIMIT " + request.getPageSize() + " ;";
