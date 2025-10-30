@@ -1110,7 +1110,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             JSONObject idObj = metaObj.getJSONObject("id");
                             String src = idObj.getString("src");
                             String dst = idObj.getString("dst");
-                            String rank = idObj.getString("ranking");
+                            Integer rank = idObj.getInt("ranking");
+                            if (rank == null){
+                                rank = 0;
+                            }
 
                             // 从row中解析出属性
                             String rowJson = rowList.get(0);
