@@ -65,12 +65,12 @@ public class SessionPool {
         }
     }
 
-    public void returnSession(Session session) {
+    /*public void returnSession(Session session) {
         // 尝试将连接返回连接池，如果连接池已满则直接关闭连接
         if (!queue.offer(session)) {
             session.release();
         }
-    }
+    }*/
 
     @PreDestroy
     public void release() {

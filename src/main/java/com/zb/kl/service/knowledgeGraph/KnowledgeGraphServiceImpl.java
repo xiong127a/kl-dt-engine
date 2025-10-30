@@ -308,39 +308,35 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                  *     }
                  * ]
                  */
-                if(degreeControls.size() > 1) {
-                    //查询边的数据量
-                    int edgeCount = graphDBOperations.getEdgeCount(edgeName, null);
-                    for (KGDegreeControlDto degreeControlDto : degreeControls) {
-                        //最小数据量
-                        Integer minDataCount = degreeControlDto.getMinDataCount();
-                        //最大数据量
-                        Integer maxDataCount = degreeControlDto.getMaxDataCount();
-                        //查询的最小度数
-                        Integer minDegree = degreeControlDto.getMinDegree();
-                        //判断edgeCount是否在minDataCount、maxDataCount之间,如果在则添加度数条件,停止后续判断
-                        if (minDataCount != null && maxDataCount != null && minDegree != null
-                                && edgeCount >= minDataCount && edgeCount <= maxDataCount ) {
-                            //设置了最小、最大数据量范围时
-                            degree = minDegree;
-                            break;
-                        }else if(minDataCount != null && maxDataCount == null && minDegree != null
-                                && edgeCount >= minDataCount){
-                            //只设置了最小数据量时
-                            degree = minDegree;
-                            break;
-                        }
+                //查询边的数据量
+                int edgeCount = graphDBOperations.getEdgeCount(edgeName, null);
+                for (KGDegreeControlDto degreeControlDto : degreeControls) {
+                    //最小数据量
+                    Integer minDataCount = degreeControlDto.getMinDataCount();
+                    //最大数据量
+                    Integer maxDataCount = degreeControlDto.getMaxDataCount();
+                    //查询的最小度数
+                    Integer minDegree = degreeControlDto.getMinDegree();
+                    //判断edgeCount是否在minDataCount、maxDataCount之间,如果在则添加度数条件,停止后续判断
+                    if (minDataCount != null && maxDataCount != null && minDegree != null
+                            && edgeCount >= minDataCount && edgeCount <= maxDataCount ) {
+                        //设置了最小、最大数据量范围时
+                        degree = minDegree;
+                        break;
+                    }else if(minDataCount != null && maxDataCount == null && minDegree != null
+                            && edgeCount >= minDataCount){
+                        //只设置了最小数据量时
+                        degree = minDegree;
+                        break;
+                    } else if (minDataCount == null && maxDataCount == null && minDegree != null) {
+                        /** 只有一个元素时,不判断数据量,直接控制全量数据的度数,如：
+                         * "degreeControls": [//度数查询控制,只传一个元素的minDegree
+                         *     {"minDegree":2}
+                         * ]
+                         */
+                        degree = minDegree;
+                        break;
                     }
-                } else {
-                    /** 只有一个元素时,不判断数据量,直接控制全量数据的度数,如：
-                     * "degreeControls": [//度数查询控制,只传一个元素的minDegree
-                     *     {
-                     *         "minDegree":2
-                     *     }
-                     * ]
-                     */
-                    KGDegreeControlDto degreeControlDto = degreeControls.get(0);
-                    degree = degreeControlDto.getMinDegree();
                 }
                 //有度数时使用多match查询,先过滤度数再过滤其它条件
                 degreeConditionBuffer.append("MATCH (a)-[e:").append(edgeName).append("]-(b) WITH a, count(e) AS degree ")
@@ -1110,7 +1106,10 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             JSONObject idObj = metaObj.getJSONObject("id");
                             String src = idObj.getString("src");
                             String dst = idObj.getString("dst");
-                            String rank = idObj.getString("ranking");
+                            Integer rank = idObj.getInt("ranking");
+                            if (rank == null){
+                                rank = 0;
+                            }
 
                             // 从row中解析出属性
                             String rowJson = rowList.get(0);

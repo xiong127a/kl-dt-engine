@@ -435,10 +435,10 @@ public class NebulaUtil {
             srcVid = "'" + srcVid.toString() + "'";
             dstVid = "'" + dstVid.toString() + "'";
         }
-        String rank = StrUtil.isNotEmpty(graphDeleteEdge.getRank()) ? graphDeleteEdge.getRank() : "0";
+        int rank = StrUtil.isNotEmpty(graphDeleteEdge.getRank()) ? Integer.parseInt(graphDeleteEdge.getRank()) : 0;
         //DELETE EDGE knowledge_ENTITY_KnowledgeGraph "ENTITY_2025nian3yueyinduduizhongguoEVzhengshoufanb"->"ENTITY_2025nian7yueyindujujuezhongguo5Gshebei"@1;
-        String deleteEdge = String.format("USE `%s`; DELETE EDGE `%s` %s -> %s @"+rank+";"
-                , graphDeleteEdge.getSpace(), graphDeleteEdge.getEdgeName(), srcVid, dstVid);
+        String deleteEdge = String.format("USE `%s`; DELETE EDGE `%s` %s -> %s @%s;"
+                , graphDeleteEdge.getSpace(), graphDeleteEdge.getEdgeName(), srcVid, dstVid, rank);
         log.info("删除边 -gql语句:{}", deleteEdge);
         return deleteEdge;
     }
@@ -762,7 +762,7 @@ public class NebulaUtil {
         if (StrUtil.isNotEmpty(whereCondition)){
             edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]-(b) WHERE 1==1 %s RETURN COUNT(e);", spaceName, edge, whereCondition);
         }else{
-            edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]->(b) %s RETURN COUNT(e);", spaceName, edge, whereCondition);
+            edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN COUNT(e);", spaceName, edge);
         }
         log.info("查询边数据总数 -gql语句:{}", edgeCount);
         return edgeCount;
