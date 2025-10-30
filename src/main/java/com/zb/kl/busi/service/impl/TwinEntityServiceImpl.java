@@ -45,6 +45,7 @@ import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
+import com.zb.kl.kldtskeleton.skeleton.KnowledgeBase;
 import com.zb.kl.kldtskeleton.utils.*;
 import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
@@ -620,9 +621,52 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         //若该组织实体的本体是【知识图谱】,则删除相应的Nebula中EDGE
         deleteKnowledgeGraphEdge(abilityCode, id);
 
+        // 若该组织实体的本体是知识库及子知识库，则删除对应的知识库配置和知识库向量表
+        deleteKnowledgeBaseRelated(abilityCode, id);
+
         // 删除具体实体
         digitalTwinEntityMapper.deleteById(id);
         return true;
+    }
+
+    /**
+     * 删除知识库周边；若该组织实体的本体是知识库及子知识库，则删除对应的知识库配置和知识库向量表
+     * @param abilityCode 能力中心code
+     * @param id 组织实体id
+     */
+    private void deleteKnowledgeBaseRelated(String abilityCode, String id) {
+        try {
+            DigitalTwin knowledgeBaseDigitalTwin = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
+            if (null == knowledgeBaseDigitalTwin) {
+                log.error("内置知识库缺失！ [{}]", "KnowledgeBase");
+                throw new RuntimeException("内置知识库缺失！ [KnowledgeBase]");
+            }
+            StringBuilder lineagesPathBuilder = new StringBuilder();
+            List<String> lineagesList = knowledgeBaseDigitalTwin.getTwinningDefinition().getEntityReferences().getLineages();
+            lineagesList.forEach(lineage -> {
+                lineagesPathBuilder.append("/").append(lineage);
+            });
+            lineagesPathBuilder.append("/");
+            String lineages = lineagesPathBuilder.toString();
+            DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.getById(id);
+            if (null == digitalTwinEntity) {
+                log.info("当前要删除的实体不存在！ id: {}", id);
+                return;
+            }
+            if (!digitalTwinEntity.getLineagesPath().startsWith(lineages)) {
+                log.info("当前实体不是知识库实体！ entityCode: {}, twinCode: {}, abilityCode: {}", digitalTwinEntity.getEntityCode(), digitalTwinEntity.getTwinCode(), digitalTwinEntity.getAbilityCode());
+                log.info("当前实体的本体血缘：{} ； 知识库本体血缘：{}", digitalTwinEntity.getLineagesPath(), lineages);
+                return;
+            }
+            // 删除知识库向量表
+            String tableName = KnowledgeBase.VECTOR_TABLE_NAME_PREFIX + digitalTwinEntity.getEntityCode().toLowerCase();
+            embeddingSearchService.deleteTable(tableName);
+            // 删除知识库配置
+            configMapper.deleteByEntityId(digitalTwinEntity.getId());
+        } catch (Exception e) {
+            log.error("知识库组织实体删除异常！ deleteKnowledgeBase异常,e = {}", e.getMessage());
+            throw new RuntimeException("知识库组织实体删除异常！ e = " + e.getMessage());
+        }
     }
 
     /**

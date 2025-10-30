@@ -260,6 +260,13 @@ public class ManticoreSearchClientService implements EmbeddingSearchService {
 
     @SneakyThrows
     @Override
+    public SqlResponse deleteTable(String tableName) {
+        String sql = "DROP TABLE IF EXISTS " + tableName;
+        return utilsApi.sql(sql, true);
+    }
+
+    @SneakyThrows
+    @Override
     public SearchResponse search(int limit, String queryParam, String vectorField, String tableName) {
         // 字符向量化
         JSONArray embeddingArray = getTextEmbedding(queryParam);
