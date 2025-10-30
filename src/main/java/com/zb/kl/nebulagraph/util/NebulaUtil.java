@@ -762,7 +762,7 @@ public class NebulaUtil {
         if (StrUtil.isNotEmpty(whereCondition)){
             edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]-(b) WHERE 1==1 %s RETURN COUNT(e);", spaceName, edge, whereCondition);
         }else{
-            edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]->(b) %s RETURN COUNT(e);", spaceName, edge, whereCondition);
+            edgeCount = String.format("USE `%s`;MATCH (a)-[e %s]->(b) RETURN COUNT(e);", spaceName, edge);
         }
         log.info("查询边数据总数 -gql语句:{}", edgeCount);
         return edgeCount;

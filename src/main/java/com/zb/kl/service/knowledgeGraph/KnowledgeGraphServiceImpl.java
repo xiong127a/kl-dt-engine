@@ -334,7 +334,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                          *     {"minDegree":2}
                          * ]
                          */
-                        degree = degreeControlDto.getMinDegree();
+                        degree = minDegree;
                         break;
                     }
                 }
