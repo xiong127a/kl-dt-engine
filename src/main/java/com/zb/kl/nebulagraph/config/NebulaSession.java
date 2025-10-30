@@ -35,9 +35,9 @@ public class NebulaSession {
         return sessionPool.borrow();
     }
 
-    public void returnSession(Session session) {
+    /*public void returnSession(Session session) {
         sessionPool.returnSession(session);
-    }
+    }*/
 
     @PreDestroy
     void destroy(){

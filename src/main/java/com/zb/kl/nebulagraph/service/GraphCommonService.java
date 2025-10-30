@@ -60,7 +60,7 @@ public class GraphCommonService {
             return null;
             //throw new GraphExecuteException("execute gql error, gql: " + gql, e);
         }finally {
-            if (session != null){
+            /*if (session != null){
                 // 修改为正确归还连接到连接池
                 try {
                     nebulaSession.returnSession(session);
@@ -68,6 +68,9 @@ public class GraphCommonService {
                     log.warn("Failed to return session to pool", e);
                     session.release();
                 }
+            }*/
+            if (session != null){
+                session.release();
             }
         }
     }
@@ -100,7 +103,7 @@ public class GraphCommonService {
             log.error("executeJson gql[{}] error, msg [{}]", gql, e);
             return Response.failure(-1, String.format("execute gql error, gql: %s, error:%s", gql, e));
         }finally {
-            if (session != null){
+            /*if (session != null){
                 // 修改为正确归还连接到连接池
                 try {
                     nebulaSession.returnSession(session);
@@ -108,6 +111,9 @@ public class GraphCommonService {
                     log.warn("Failed to return session to pool", e);
                     session.release();
                 }
+            }*/
+            if (session != null){
+                session.release();
             }
         }
     }
