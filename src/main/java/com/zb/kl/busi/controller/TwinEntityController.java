@@ -103,6 +103,22 @@ public class TwinEntityController {
         return Response.success();
     }
 
+    @Operation(summary = "根据实体id删除实体",
+            description = "根据实体id删除实体",
+            parameters = {
+                    @Parameter(name = "id", description = "实体id", required = true, example = "0fc5295b-c850-4d41-9c20-2473fad8d27b")
+            })
+    @GetMapping(value = "/deleteEntityByCode")
+    public Response<Void> deleteEntityByCode(@RequestParam("entityCode") List<String> entityCodeList) {
+        log.info("Twin entity deleteEntityByCode entityCode : [{}]", entityCodeList);
+        for (String entityCode : entityCodeList) {
+            entityService.deleteEntityByCode(entityCode);
+        }
+        log.info("Twin entity deleteEntityByCode completed.");
+
+        return Response.success();
+    }
+
     @Operation(summary = "根据编排后的孪生体id集合查询实体总数",
             description = "根据编排后的孪生体id集合查询实体总数",
             parameters = {

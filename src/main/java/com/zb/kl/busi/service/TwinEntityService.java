@@ -33,6 +33,8 @@ public interface TwinEntityService {
 
     void deleteById(String id);
 
+    void deleteEntityByCode(String entityCode);
+
     void updateDeleteFlag(String id);
 
     Long countTwinEntity(List<String> arrangeTwinIdList);

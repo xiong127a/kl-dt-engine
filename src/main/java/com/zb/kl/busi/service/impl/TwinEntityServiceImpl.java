@@ -309,6 +309,44 @@ public class TwinEntityServiceImpl implements TwinEntityService {
         }
     }
 
+    /**
+     * 根据实体编码删除实体
+     * @param entityCode
+     */
+    @Override
+    public void deleteEntityByCode(String entityCode) {
+        try {
+            LambdaQueryWrapper <DigitalTwinEntity> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(DigitalTwinEntity::getEntityCode, entityCode);
+            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.selectOne(queryWrapper);
+
+            if (null == twinEntity) {
+                log.error("This entity[entityCode={}] does not exist in the database.", entityCode);
+
+                throw CommonException.error(String.format("This entity[entityCode=%s] does not exist in the database.", entityCode));
+            }
+
+            String id = twinEntity.getId();
+
+            String abilityCode = twinEntity.getAbilityCode();
+            String twinCode = twinEntity.getTwinCode();
+
+            //删除实体关系
+            relationMapper.deleteEntityRelation(entityCode, abilityCode, null);
+            aliasMapper.deleteByEntityId(twinEntity.getId());
+//            configMapper.deleteByEntityId(twinEntity.getId());
+//            mcpMapper.deleteByEntityId(twinEntity.getId());
+            //删除实体数据
+            digitalTwinEntityMapper.deleteById(id);
+
+            deleteOther(twinCode, entityCode, twinEntity, abilityCode);
+        } catch (Exception e) {
+            log.error("Delete twin entity error.", e);
+
+            throw CommonException.error("Delete twin entity error.", e);
+        }
+    }
+
     private void deleteOther(String twinCode, String entityCode, DigitalTwinEntity twinEntity, String abilityCode) {
         // 删除实体事件
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
