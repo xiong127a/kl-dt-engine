@@ -108,8 +108,8 @@ public class TwinEntityController {
             parameters = {
                     @Parameter(name = "id", description = "实体id", required = true, example = "0fc5295b-c850-4d41-9c20-2473fad8d27b")
             })
-    @GetMapping(value = "/deleteEntityByCode")
-    public Response<Void> deleteEntityByCode(@RequestParam("entityCode") List<String> entityCodeList) {
+    @PostMapping(value = "/deleteEntityByCode")
+    public Response<Void> deleteEntityByCode(@RequestParam("entityCodeList") List<String> entityCodeList) {
         log.info("Twin entity deleteEntityByCode entityCode : [{}]", entityCodeList);
         for (String entityCode : entityCodeList) {
             entityService.deleteEntityByCode(entityCode);
