@@ -360,6 +360,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
 
         //删除图数据库实体数据
         graphDBOperations.deleteTwinEntityData(TwinEntityDataInsertUpdateDto.builder()
+                .twinCode(twinCode)
                 .entityCode(entityCode)
                 .build());
         //删除图数据库中该实体建立的关系,这段暂时不用了,使用WITH EDGE删除点时会同步删除EDGE关系,不用单独删关系

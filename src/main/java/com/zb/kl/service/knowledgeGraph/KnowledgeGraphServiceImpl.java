@@ -480,6 +480,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * 创建子图
      *
      * @param organizationId
+     * @param sourceGraphCode
      * @param subGraphCode
      * @param subGraphName
      * @param subGraphDesc
@@ -488,7 +489,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
      * @return
      */
     @Override
-    public APIResponse<Object> createSubKnowledgeGraph(String abilityCode, String organizationId, String subGraphCode,
+    public APIResponse<Object> createSubKnowledgeGraph(String abilityCode, String organizationId, String sourceGraphCode, String subGraphCode,
                                                        String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams){
         try {
             if (StrUtil.isEmpty(abilityCode)){
@@ -500,6 +501,12 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             }
             if (queryParams == null){
                 return APIResponse.failure(-1, "查询条件不能为空");
+            }
+
+            //全量图谱编码,有值时取入参,没有时默认ENTITY_KnowledgeGraph
+            String organizationEntityCode = "ENTITY_KnowledgeGraph";
+            if (StrUtil.isNotEmpty(sourceGraphCode)){
+                organizationEntityCode = sourceGraphCode;
             }
 
             /**
@@ -520,9 +527,6 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
 
             //组装关系查询条件
             StringBuilder relationCondition = createRelationCondition(createSubGraphParamsDto.getRelations());
-
-            //全量图谱编码
-            String organizationEntityCode = "ENTITY_KnowledgeGraph";
 
             //查询knowledge_ENTITY_KnowledgeGraph的字段有哪些,动态生成字段
             KnowledgeGraphEdgeCreateDto request = new KnowledgeGraphEdgeCreateDto();
@@ -789,6 +793,9 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             String abilityCode = ThreadLocalUtil.getAbilityCode();
             if (StrUtil.isEmpty(abilityCode)){
                 return APIResponse.failure(-1, "能力中心code不能为空");
+            }
+            if (StrUtil.isEmpty(sourceGraphCode)){
+                return APIResponse.failure(-1, "sourceGraphCode不能为空");
             }
             //subGraphCode必须以ENTITY_开头
             if (!subGraphCode.startsWith("ENTITY_")){

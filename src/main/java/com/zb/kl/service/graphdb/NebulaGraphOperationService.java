@@ -1454,7 +1454,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
                 if (CollUtil.isNotEmpty(dataList) && dataList.size() == 1) {
                     if (CollUtil.isEmpty(dataList.get(0).getData())) {
-                        log.info("createSubKnowledgeGraph-执行ngql={}没有符合条件的数据,不构建子图", ngql);
+                        log.info("copyTagDataByVid-执行ngql={}没有符合条件的数据,不构建子图", ngql);
                     }
                 }
             }
