@@ -200,8 +200,9 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
                 if (ymlPropConfig.getNebulaEnabled()) {
                     try {
                         Set<String> prePropertiesSet = preDigitalTwin.getPropName2AspectCollection().keySet();
+                        //注释掉下面，不能直接删tag，有历史数据会导致数据丢失,直接在本体定义里手动添加属性即可
                         // 如果更新前实体表定义字段不包括现在实体表定义字段，则新建实体表定义
-                        if (!originPropertiesSet.containsAll(prePropertiesSet)) {
+                        /*if (!originPropertiesSet.containsAll(prePropertiesSet)) {
                             // 先删除原来创建的实体定义表
                             graphOperationService.dropTwinEntity(TwinEntityCreateDto.builder()
                                     .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
@@ -209,7 +210,7 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
 
                             // 新建实体定义表
                             createTwinTagDefinition(preDigitalTwin);
-                        }
+                        }*/
 
                         List<String> relationCodes = preDigitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
                                 .filter(relationshipDefinition -> MemberType.Relation == relationshipDefinition.getMemberType())
@@ -376,10 +377,11 @@ public class DigitalTwinServiceImpl implements DigitalTwinService {
         DigitalTwinManager.getInstance().stopDigitalTwin(digitalTwin);
         DigitalTwinManager.getInstance().cleanupEntity(digitalTwin);
 
-        if (ymlPropConfig.getNebulaEnabled()) {
+        //注释掉下面，不能直接删tag，有历史数据会导致数据丢失
+        /*if (ymlPropConfig.getNebulaEnabled()) {
             graphOperationService.dropTwinEntity(TwinEntityCreateDto.builder()
                     .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                     .twinCode(twinCode).build());
-        }
+        }*/
     }
 }
