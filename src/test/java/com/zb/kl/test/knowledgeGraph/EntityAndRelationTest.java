@@ -107,6 +107,45 @@ public class EntityAndRelationTest {
                 }
             }
         }
+
+
+        // 3.建立反向关系
+        for (int i = 0; i < RELATION_COUNT; i++) {
+            String entityCode = entityCodes.get(ENTITY_COUNT - 1 - i);
+            String relaEntityCode = entityCodes.get(i);
+
+            // 构造请求参数
+            JSONObject requestBody = new JSONObject();
+            requestBody.put("graphEntityCode", "ENTITY_KnowledgeGraph2");
+            requestBody.put("entityCode", entityCode);
+            requestBody.put("relaEntityCode", relaEntityCode);
+
+            // 构造关联属性列表
+            List<JSONObject> relaPropList = new ArrayList<>();
+
+            JSONObject prop1 = new JSONObject();
+            prop1.put("entityRelaPropCode", "relationCode");
+            prop1.put("entityRelaPropValue", "REF_shuyu");
+            relaPropList.add(prop1);
+
+            JSONObject prop2 = new JSONObject();
+            prop2.put("entityRelaPropCode", "relationName");
+            prop2.put("entityRelaPropValue", "属于");
+            relaPropList.add(prop2);
+
+            requestBody.put("relaPropList", relaPropList);
+
+            // 发送POST请求
+            try (HttpResponse response = HttpRequest.post(ADD_RELATION_URL)
+                    .body(requestBody.toJSONString())
+                    .execute()) {
+                if (response.isOk()) {
+                    log.info("实体关系添加成功: {} <-> {}", entityCode, relaEntityCode);
+                } else {
+                    log.error("实体关系添加失败: {} <-> {}, 响应码: {}", entityCode, relaEntityCode, response.getStatus());
+                }
+            }
+        }
         
         log.info("测试完成");
     }
