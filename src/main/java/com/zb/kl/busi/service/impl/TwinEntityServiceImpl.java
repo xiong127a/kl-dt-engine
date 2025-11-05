@@ -1347,7 +1347,7 @@ public class TwinEntityServiceImpl implements TwinEntityService {
                 }
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            log.error("entityPropToVector异常：{}", e);
         }
     }
 
