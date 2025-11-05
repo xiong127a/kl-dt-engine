@@ -1110,12 +1110,23 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             // 从meta中解析出src和dst
                             String metaJson = metaList.get(0);
                             JSONObject metaObj = new JSONObject(metaJson);
+                            //idObj：{"ranking":0,"type":-4073,"dst":"yjh_11031342","src":"yjh_11031341","name":"knowledge_ENTITY_KnowledgeGraph2"}
                             JSONObject idObj = metaObj.getJSONObject("id");
-                            String src = idObj.getString("src");
-                            String dst = idObj.getString("dst");
+
+                            //type为正时为正向关系，负时为反向关系,src和dst是无方向的,
+                            Integer directionType = idObj.getInt("type");
                             Integer rank = idObj.getInt("ranking");
                             if (rank == null){
                                 rank = 0;
+                            }
+                            String src;
+                            String dst;
+                            if(directionType > 0){
+                                src = idObj.getString("src");
+                                dst = idObj.getString("dst");
+                            }else{
+                                src = idObj.getString("dst");
+                                dst = idObj.getString("src");
                             }
 
                             // 从row中解析出属性
@@ -1252,8 +1263,17 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             String metaJson = metaList.get(0);
                             JSONObject metaObj = new JSONObject(metaJson);
                             JSONObject idObj = metaObj.getJSONObject("id");
-                            String src = idObj.getString("src");
-                            String dst = idObj.getString("dst");
+                            //type为正时为正向关系，负时为反向关系,src和dst是无方向的,
+                            Integer directionType = idObj.getInt("type");
+                            String src;
+                            String dst;
+                            if(directionType > 0){
+                                src = idObj.getString("src");
+                                dst = idObj.getString("dst");
+                            }else{
+                                src = idObj.getString("dst");
+                                dst = idObj.getString("src");
+                            }
 
                             // 从row中解析出属性
                             String rowJson = rowList.get(0);
@@ -1354,11 +1374,13 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
             if (tagAndVidsResponse.getCode() == Response.COMMON_SUCCESS) {
                 //要复制的tag和vid
                 List<Map<String, String>> sourceTagAndVidList = new ArrayList<>();
+                //要复制的tag,可能有重复的,用set去重
+                Set<String> sourceTagSet = new HashSet<>();
 
-                List<AttributeVo.DataBean> tagAndVidsDataList = (List<AttributeVo.DataBean>) tagAndVidsResponse.getData();
-                if (CollUtil.isNotEmpty(tagAndVidsDataList)) {
+                List<AttributeVo> dataList = (List<AttributeVo>) tagAndVidsResponse.getData();
+                if (CollUtil.isNotEmpty(dataList)) {
                     //提取出要复制的tag和vid
-                    for (AttributeVo.DataBean dataBean : tagAndVidsDataList) {
+                    for (AttributeVo.DataBean dataBean : dataList.get(0).getData()) {
                         /**
                          * [
                          *   "[\"twin_entity_DT_1729045807\"]", //tag,一个点在多个vid中时有多个值
@@ -1380,6 +1402,7 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                             tagAndVid.put("tag", tag);
                             tagAndVid.put("vid", vid);
                             sourceTagAndVidList.add(tagAndVid);
+                            sourceTagSet.add(tag);
                         }
                     }
 
@@ -1388,13 +1411,11 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                      * 先创建tag表结构再插入数据,不要同时进行
                      */
                     //1.创建新TAG表结构
-                    for (Map<String, String> tagAndVid : sourceTagAndVidList) {
-                        String sourceTagName = tagAndVid.get("tag");
-                        //复制后的tag名称,原来的tag名前面加上copy_【子图编码】_
-                        String targetTagName = "copy_" +subGraphCode + "_" + sourceTagName;
+                    for (String sourceTagName : sourceTagSet) {
+                        //复制后的tag名称,copy_【原tag名】_【子图编码】
+                        String targetTagName = "copy_" + sourceTagName + "_" + subGraphCode;
                         //复制tag表结构
                         nebulaGraphOperationService.copyTagDefinition(ymlPropConfig.getNebulaAbilityCenterCode(), sourceTagName, targetTagName);
-
                     }
 
                     /**
@@ -1408,19 +1429,15 @@ public class KnowledgeGraphServiceImpl implements KnowledgeGraphService {
                     for (Map<String, String> tagAndVid : sourceTagAndVidList) {
                         String sourceTagName = tagAndVid.get("tag");
                         //复制后的tag名称,原来的tag名前面加上copy_【子图编码】_
-                        String targetTagName = "copy_" +subGraphCode + "_" + sourceTagName;
+                        String targetTagName = "copy_" + sourceTagName + "_" + subGraphCode;
                         String vid = tagAndVid.get("vid");
                         //复制tag数据到新tag
                         nebulaGraphOperationService.copyTagDataByVid(ymlPropConfig.getNebulaAbilityCenterCode(), sourceTagName, targetTagName, vid);
-
-
                     }
-
-
                 }
             }
         } catch (Exception e) {
-
+            log.error("extractSubGraphByCopyEntities-复制TAG表异常,e：{}", e);
         }
     }
 

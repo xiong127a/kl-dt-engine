@@ -1089,7 +1089,7 @@ public class NebulaUtil {
      * @return
      */
     public static String getTagAndVidsFromEdge(String space, String edge) {
-        String ngql = String.format("USE `%s`; MATCH (v)-[e:%s]->(n) WHERE id(v) == '%s' RETURN tags(v), properties(v)"
+        String ngql = String.format("USE `%s`; MATCH (v)-[e:%s]->(n) RETURN tags(v), properties(v)"
                 , space, edge);
         log.info("从edge中查询tag和vid-gql语句:{}", ngql);
         return ngql;

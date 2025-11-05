@@ -1338,19 +1338,11 @@ public class NebulaGraphOperationService extends GraphDBOperations {
             if (attributeVoList.isEmpty()) {
                 return Response.failure();
             }
-            for (AttributeVo attributeVo : attributeVoList) {
-                List<AttributeVo.DataBean> dataBeanList = attributeVo.getData();
-                for (AttributeVo.DataBean dataBean : dataBeanList) {
-                    List<String> row = dataBean.getRow();
-                    Map<String, Object> map = convertRowToMap(row);
-                    result.add(map);
-                }
-            }
+            return Response.success(attributeVoList);
         } catch (Exception e) {
             log.error("getTagAndVidsFromEdge异常,e={}", e);
             return Response.failure(e.getMessage());
         }
-        return Response.success(result);
     }
 
     /**
@@ -1382,7 +1374,7 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                      *  `alias` string NULL COMMENT "别名"
                      * ) ttl_duration = 0, ttl_col = "", comment = "孪生体实体"
                      */
-                    String createTagNgql = row.get(0);
+                    String createTagNgql = row.get(1);
                     //将创建的tag名换为复制的tag名
                     createTagNgql = createTagNgql.replace(sourceTagName, targetTagName);
                     NGQLQueryDto createTagRequest = NGQLQueryDto.builder()
@@ -1392,12 +1384,12 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                     Response response = this.executeNGQL(createTagRequest);
 
                     //创建完tag后等待10s待TAG可用
-                    log.info("等待10s待tag可用,tag名：{}", targetTagName);
+                    /*log.info("等待10s待tag可用,tag名：{}", targetTagName);
                     Thread.sleep(10000);
 
                     //给entityName创建索引
                     List<String> propertyNameList = Arrays.asList("entityName");
-                    createIndex("tag", targetTagName, propertyNameList);
+                    createIndex("tag", targetTagName, propertyNameList);*/
 
                 }
             }
@@ -1438,7 +1430,8 @@ public class NebulaGraphOperationService extends GraphDBOperations {
                 }
             }
 
-            String ngql = "MATCH (v:"+sourceTagName+") WHERE id(v) == " + vid;
+            String ngql = "MATCH (v:"+sourceTagName+") WHERE id(v) == '" + vid + "'";
+            // ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType) VALUES \\\"' + id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + rank(e) + ':(\\\"' + e.abilityCode + '\\\",\\\"' + e.relationCode + '\\\",\\\"' + e.relationName + '\\\",\\\"' + e.linkType + '\\\");' AS insert_stmt";
             // 动态字段接拼：生成插入子图的nGQL, 子图名为: knowledge_【子图实体code】
             ngql += " RETURN 'INSERT VERTEX " + targetTagName + "(" + fieldBuilder.toString() + ") VALUES \"' " +
                     " (' " + valueBuilder.toString() + " + '\\\");' AS insert_stmt";
