@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.TableData;
+import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDataInsertDto;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.model.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -127,4 +128,13 @@ public interface TwinEntityService {
     void entityPropToVector(DigitalTwinEntity entity, DigitalTwin digitalTwin, TableData tableData);
 
     void deleteEntityFromVectorByEntityCode(String entityCode);
+
+    boolean addUpdateEntityRela(String abilityCode, String twinCode, KnowledgeGraphEdgeDataInsertDto dto);
+
+    /**
+     *  相似度检测
+     * @param entityCode
+     */
+    void similarityDetection(String entityCode);
+
 }

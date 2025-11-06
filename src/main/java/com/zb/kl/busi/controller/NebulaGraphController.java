@@ -340,7 +340,7 @@ public class NebulaGraphController {
      * 合并
      */
     @GetMapping(value = "merge")
-    public Response merge(String entityCode){
+    public Response<Void> merge(String entityCode){
         if(entitySimilarityService.merge(entityCode)){
             return Response.success();
         }

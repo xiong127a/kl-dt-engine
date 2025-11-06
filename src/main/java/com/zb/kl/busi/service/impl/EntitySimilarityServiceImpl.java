@@ -14,6 +14,7 @@ import com.zb.kl.busi.service.EntitySimilarityService;
 import com.zb.kl.common.PageInfo;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlignmentDetails;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlignmentDto;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -23,9 +24,11 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAlignmentMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -48,6 +51,11 @@ import java.util.Map;
 public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAlignmentMapper, DigitalTwinEntityAlignment> implements EntitySimilarityService {
 
     private final DigitalTwinEntityMapper entityMapper;
+    @Resource
+    private DigitalTwinEntityRelationMapper relationMapper;
+
+    @Resource
+    private TwinEntityServiceImpl twinEntityService;
 
     @Override
     public PageInfo<EntityAlignmentDto> similarityPage(String twinCode, String entityName, Long pageNo, Long pageSize) {
@@ -165,20 +173,30 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
             log.error("没有当前alignment对象 {}", id);
             return false;
         }
-        List<JSONObject> toRemove = new ArrayList<>();
         JSONArray blendArray = JSON.parseArray(alignment.getEntityBlend());
-        for (int i = 0; i < blendArray.size(); i++){
-            JSONObject item = blendArray.getJSONObject( i);
-            if(item.getString("entityId").equals(entityId)){
-                toRemove.add(item);
+        // 倒序遍历
+        for (int i = blendArray.size() - 1; i >= 0; i--) {
+            JSONObject item = blendArray.getJSONObject(i);
+            if (item.getString("entityId").equals(entityId)) {
+                blendArray.remove(i);
                 break;
             }
         }
-        for (JSONObject item : toRemove) {
-            blendArray.remove(item);
-        }
         alignment.setEntityBlend(blendArray.toJSONString());
-        return this.updateById(alignment);
+        updateById(alignment);
+
+        DigitalTwinEntity entity = entityMapper.selectById(entityId);
+        entity.setAudit(1);
+        entityMapper.updateById(entity);
+
+        LambdaQueryWrapper<DigitalTwinEntityRelation> qw = new LambdaQueryWrapper<>();
+        qw.eq(DigitalTwinEntityRelation::getEntityId, entityId);
+        List<DigitalTwinEntityRelation> relationList = relationMapper.selectList(qw);
+        for(DigitalTwinEntityRelation relation : relationList){
+            relation.setAudit(1);
+        }
+        relationMapper.updateById(relationList);
+        return true;
     }
 
     @Override
@@ -271,15 +289,18 @@ public class EntitySimilarityServiceImpl extends ServiceImpl<DigitalTwinEntityAl
     }
 
     @Override
-    public boolean merge(String entityCode){
-        LambdaQueryWrapper<DigitalTwinEntityAlignment> qWrapper = new LambdaQueryWrapper<>();
-        qWrapper.eq(DigitalTwinEntityAlignment::getTargetEntityCode, entityCode);
-        DigitalTwinEntityAlignment alignment = this.getOne( qWrapper);
-        if(alignment == null){
+    public boolean merge(String entityCode) {
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(entityCode);
+        if (null == entity || entity.getAudit() == null) {
             return false;
         }
-        alignment.setStatusFlag(2);
-        this.updateById(alignment);
+        // 获取孪生体实例对象
+        DigitalTwin digitalTwin = twinEntityService.getDigitalTwin(entity.getTwinCode());
+        if (null == digitalTwin) {
+            return false;
+        }
+        // 添加数据到图数据库
+        twinEntityService.dataToGraphDB(entity, digitalTwin);
         return true;
     }
 

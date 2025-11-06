@@ -1,7 +1,6 @@
 package com.zb.kl.busi.controller;
 
 import cn.hutool.core.collection.CollUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.busi.service.TwinEntityService;
@@ -13,6 +12,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.entity.dto.EntityAlias;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDataInsertDto;
 import com.zb.kl.model.DigitalTwinEntityVo;
 import com.zb.kl.model.Node;
 import com.zb.kl.model.TwinBaseVo;
@@ -438,4 +438,24 @@ public class TwinEntityController {
         entityService.entityPropertyToVectorDB(entityId);
         return Response.success();
     }
+
+    @Operation(summary = "添加实体关系",description = "添加实体关系（此关系没有入图库）")
+    @PostMapping(value = "/addUpdateEntityRela")
+    public Response<Void> addUpdateEntityRela(String abilityCode, String twinCode, @RequestBody KnowledgeGraphEdgeDataInsertDto dto){
+        if(entityService.addUpdateEntityRela(abilityCode, twinCode, dto)){
+            return Response.success();
+        }
+        return Response.failure();
+    }
+
+    @Operation(summary = "相似性检测", description = "相似性检测",
+            parameters = {
+                    @Parameter(name = "entityCode", description = "实体code", required = true)
+            })
+    @GetMapping(value = "/similarityDetection")
+    public Response<Void> similarityDetection(String entityCode){
+        entityService.similarityDetection(entityCode);
+        return Response.success();
+    }
+
 }
